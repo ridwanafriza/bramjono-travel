@@ -5,6 +5,7 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+/STEP.md
 /.codex
 /.cursor/
 /.idea
