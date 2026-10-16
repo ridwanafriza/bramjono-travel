@@ -4,7 +4,6 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {{-- judul halaman, diisi dari halaman anak --}}
     <title>@yield('title', 'Bramjono Transwisata')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -14,7 +13,7 @@
     {{-- navbar --}}
     <header class="border-b border-gray-100 bg-white">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <a href="{{ url('/') }}" class="flex items-center gap-2.5">
+            <a href="/index.html" class="flex items-center gap-2.5">
                 <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono Transwisata"
                     class="h-10 w-10 rounded-full object-cover">
                 <span class="leading-tight">
@@ -26,40 +25,46 @@
             {{-- hamburger, cuma muncul di layar kecil --}}
             <button type="button" data-nav-toggle class="rounded-md p-2 text-ink hover:bg-gray-100 md:hidden"
                 aria-label="Buka menu">
-                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                </svg>
+                <i data-lucide="menu" class="h-6 w-6"></i>
             </button>
 
             <nav data-nav-menu class="hidden flex-col gap-5 text-sm font-medium md:flex md:flex-row md:items-center">
-                <a href="{{ url('/') }}" class="hover:text-brand-600">Beranda</a>
+                <a href="/index.html" class="hover:text-brand-600">Beranda</a>
 
                 {{-- dropdown layanan --}}
                 <div class="group relative">
                     <button type="button" class="inline-flex items-center gap-1 hover:text-brand-600">
                         Layanan
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                        </svg>
+                        <i data-lucide="chevron-down" class="h-4 w-4"></i>
                     </button>
                     <div
                         class="invisible absolute left-0 top-full z-10 mt-2 w-40 rounded-lg border border-gray-100 bg-white py-1 opacity-0 shadow-sm transition group-hover:visible group-hover:opacity-100">
-                        {{-- TODO: halaman belum ada --}}
-                        <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Open Trip</a>
-                        <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Custom Trip</a>
-                        <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Sewa Travel</a>
+                        <a href="/packages.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Open Trip</a>
+                        <a href="/custom.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Custom Trip</a>
+                        <a href="/rental.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Sewa Travel</a>
                     </div>
                 </div>
 
-                {{-- TODO: halaman belum dibuat --}}
-                <a href="#" class="hover:text-brand-600">About</a>
-                <a href="#" class="hover:text-brand-600">Galeri</a>
-                <a href="#" class="hover:text-brand-600">Kontak</a>
+                <a href="/about.html" class="hover:text-brand-600">About</a>
+                <a href="/gallery.html" class="hover:text-brand-600">Galeri</a>
+                <a href="/index.html#kontak" class="hover:text-brand-600">Kontak</a>
 
-                {{-- sudah login → Dashboard, belum → Masuk/Daftar --}}
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-outline">Dashboard</a>
+                    {{-- chip profil: icon + nama, klik ke halaman profil --}}
+                    <a href="/profile.html"
+                        class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50">
+                        <i data-lucide="circle-user-round" class="h-5 w-5 text-brand-500"></i>
+                        <span class="max-w-[140px] truncate font-semibold">{{ auth()->user()->name }}</span>
+                    </a>
+
+                    {{-- logout: form POST biasa --}}
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" title="Keluar" aria-label="Keluar"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-red-500 hover:bg-red-50">
+                            <i data-lucide="log-out" class="h-4 w-4"></i>
+                        </button>
+                    </form>
                 @else
                     <div class="flex items-center gap-2.5">
                         <a href="{{ route('login') }}" class="btn-outline">Masuk</a>
@@ -70,12 +75,10 @@
         </div>
     </header>
 
-    {{-- konten halaman --}}
     <main class="flex-1">
         @yield('content')
     </main>
 
-    {{-- footer --}}
     <footer class="border-t border-gray-100 bg-white">
         <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -88,17 +91,17 @@
             <div>
                 <h4 class="text-sm font-semibold">Layanan</h4>
                 <div class="mt-3 flex flex-col gap-2 text-sm text-gray-500">
-                    <a href="#" class="hover:text-brand-600">Open Trip</a>
-                    <a href="#" class="hover:text-brand-600">Custom Trip</a>
-                    <a href="#" class="hover:text-brand-600">Sewa Travel</a>
+                    <a href="/packages.html" class="hover:text-brand-600">Open Trip</a>
+                    <a href="/custom.html" class="hover:text-brand-600">Custom Trip</a>
+                    <a href="/rental.html" class="hover:text-brand-600">Sewa Travel</a>
                 </div>
             </div>
             <div>
                 <h4 class="text-sm font-semibold">Informasi</h4>
                 <div class="mt-3 flex flex-col gap-2 text-sm text-gray-500">
-                    <a href="#" class="hover:text-brand-600">Tentang Kami</a>
-                    <a href="#" class="hover:text-brand-600">Galeri & Dokumentasi</a>
-                    <a href="#" class="hover:text-brand-600">Pesanan Saya</a>
+                    <a href="/about.html" class="hover:text-brand-600">Tentang Kami</a>
+                    <a href="/gallery.html" class="hover:text-brand-600">Galeri & Dokumentasi</a>
+                    <a href="/history.html" class="hover:text-brand-600">Pesanan Saya</a>
                 </div>
             </div>
             <div>
@@ -115,6 +118,12 @@
             &copy; {{ date('Y') }} Bramjono Transwisata. Travel & transportasi wisata.
         </div>
     </footer>
+
+    {{-- lucide lokal (hasil npm install lucide), sama dengan halaman statis --}}
+    <script src="{{ asset('js/vendor/lucide.min.js') }}"></script>
+    <script>
+        lucide.createIcons();
+    </script>
 </body>
 
 </html>

@@ -12,7 +12,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // user sudah login tapi buka /login atau /register -> kembalikan ke halamannya
+        $middleware->redirectUsersTo(function ($request) {
+            $user = $request->user();
+
+            return match ($user?->role) {
+                'superadmin' => '/superadmin.html',
+                'administrator', 'admin' => '/admin.html',
+                default => '/index.html',
+            };
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
