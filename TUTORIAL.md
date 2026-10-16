@@ -90,6 +90,7 @@ CREATE TABLE `ms_users` (
   `email` varchar(150) NOT NULL,
   `phone` varchar(20) NOT NULL,
   `password` varchar(255) NOT NULL,
+  `remember_token` varchar(100) DEFAULT NULL,
   `role` enum('customer','administrator','superadmin') NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,

@@ -3,39 +3,34 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* definisi warna & font brand — dipakai sebagai bg-brand-500, text-ink, dll di Tailwind */
+/* warna & font brand */
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-brand-500: #e8890c; /* orange utama (tombol, link) */
-    --color-brand-600: #cf7a08; /* orange gelap (hover) */
-    --color-ink: #1b1b18;       /* warna teks utama */
-    --color-paper: #f8f8f6;     /* warna background halaman */
+    --color-brand-500: #e8890c; /* orange */
+    --color-brand-600: #cf7a08; /* orange hover */
+    --color-ink: #1b1b18;       /* teks */
+    --color-paper: #f8f8f6;     /* background */
 }
 
-/* class kustom yang dipakai berulang di banyak form — biar ga duplikasi utility panjang */
+/* class kustom biar ga duplikasi di tiap form */
 @layer components {
-    /* textbox bawaan semua form */
     .input {
         @apply w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
     }
 
-    /* tambahan gaya kalau field kena error validasi */
     .input-error {
         @apply border-red-300 focus:border-red-500 focus:ring-red-500/20;
     }
 
-    /* tombol oranye lebar penuh (untuk submit form) */
     .btn-brand {
         @apply inline-flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600;
     }
 
-    /* tombol oranye di navbar (lebih kecil) */
     .btn-brand-nav {
         @apply inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-600;
     }
 
-    /* tombol putih garis tepi (Masuk, Keluar, dll) */
     .btn-outline {
         @apply inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-semibold text-ink transition hover:border-gray-300 hover:bg-gray-50;
     }

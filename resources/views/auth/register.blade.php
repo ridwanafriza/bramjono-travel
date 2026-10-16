@@ -5,7 +5,7 @@
 @section('content')
     <div class="mx-auto max-w-md px-4 py-14">
         <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
-            {{-- bagian atas: logo + judul --}}
+            {{-- logo + judul --}}
             <div class="flex flex-col items-center text-center">
                 <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono"
                     class="h-20 w-20 rounded-full object-cover">
@@ -13,11 +13,11 @@
                 <p class="mt-1.5 text-sm text-gray-500">Daftar untuk memudahkan proses pemesanan.</p>
             </div>
 
-            {{-- POST ke route register.store, nanti diproses AuthController@register --}}
+            {{-- form register, POST ke route register.store --}}
             <form method="POST" action="{{ route('register.store') }}" class="mt-8 space-y-4">
-                @csrf {{-- wajib, kalau lupa bakal error 419 --}}
+                @csrf
 
-                {{-- name attr harus sama dengan yang di-validate di controller (name, email, phone, password) --}}
+                {{-- name attr harus sama dengan yang di-validate di controller --}}
                 <div>
                     <label for="name" class="mb-1.5 block text-sm font-semibold">Nama lengkap</label>
                     <input id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Nama lengkap" autofocus
@@ -27,7 +27,7 @@
                     @enderror
                 </div>
 
-                {{-- email harus unique, kalau udah terdaftar bakal muncul error di sini --}}
+                {{-- email unique --}}
                 <div>
                     <label for="email" class="mb-1.5 block text-sm font-semibold">Email</label>
                     <input id="email" name="email" type="email" value="{{ old('email') }}" placeholder="nama@email.com"
@@ -37,7 +37,7 @@
                     @enderror
                 </div>
 
-                {{-- no HP: angka saja 9-15 digit, juga unique (ga boleh sama orang lain) --}}
+                {{-- no HP: angka 9-15 digit, unique --}}
                 <div>
                     <label for="phone" class="mb-1.5 block text-sm font-semibold">No. WhatsApp</label>
                     <input id="phone" name="phone" type="text" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx"
@@ -47,7 +47,7 @@
                     @enderror
                 </div>
 
-                {{-- min 8 karakter, hash-nya otomatis di model User --}}
+                {{-- min 8 karakter --}}
                 <div>
                     <label for="password" class="mb-1.5 block text-sm font-semibold">Password</label>
                     <input id="password" name="password" type="password" placeholder="Minimal 8 karakter"

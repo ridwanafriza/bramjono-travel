@@ -4,18 +4,16 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {{-- @yield('title') = ambil judul dari halaman anak (@section('title', ...)) --}}
+    {{-- judul halaman, diisi dari halaman anak --}}
     <title>@yield('title', 'Bramjono Transwisata')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-{{-- bg-paper & text-ink = warna dari @theme di app.css --}}
 <body class="flex min-h-screen flex-col bg-paper font-sans text-ink">
 
-    {{-- ==================== NAVBAR ==================== --}}
+    {{-- navbar --}}
     <header class="border-b border-gray-100 bg-white">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            {{-- brand: logo + nama, link ke beranda --}}
             <a href="{{ url('/') }}" class="flex items-center gap-2.5">
                 <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono Transwisata"
                     class="h-10 w-10 rounded-full object-cover">
@@ -25,8 +23,7 @@
                 </span>
             </a>
 
-            {{-- tombol hamburger, cuma muncul di layar kecil (md:hidden) --}}
-            {{-- diklik → app.js toggle class 'hidden' di nav menu --}}
+            {{-- hamburger, cuma muncul di layar kecil --}}
             <button type="button" data-nav-toggle class="rounded-md p-2 text-ink hover:bg-gray-100 md:hidden"
                 aria-label="Buka menu">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -38,7 +35,7 @@
             <nav data-nav-menu class="hidden flex-col gap-5 text-sm font-medium md:flex md:flex-row md:items-center">
                 <a href="{{ url('/') }}" class="hover:text-brand-600">Beranda</a>
 
-                {{-- dropdown Layanan: muncul pas di-hover (group-hover di Tailwind) --}}
+                {{-- dropdown layanan --}}
                 <div class="group relative">
                     <button type="button" class="inline-flex items-center gap-1 hover:text-brand-600">
                         Layanan
@@ -48,19 +45,19 @@
                     </button>
                     <div
                         class="invisible absolute left-0 top-full z-10 mt-2 w-40 rounded-lg border border-gray-100 bg-white py-1 opacity-0 shadow-sm transition group-hover:visible group-hover:opacity-100">
-                        {{-- TODO: halaman ini belum ada, href masih '#' --}}
+                        {{-- TODO: halaman belum ada --}}
                         <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Open Trip</a>
                         <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Custom Trip</a>
                         <a href="#" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Sewa Travel</a>
                     </div>
                 </div>
 
-                {{-- TODO: halaman About/Galeri/Kontak belum dibuat --}}
+                {{-- TODO: halaman belum dibuat --}}
                 <a href="#" class="hover:text-brand-600">About</a>
                 <a href="#" class="hover:text-brand-600">Galeri</a>
                 <a href="#" class="hover:text-brand-600">Kontak</a>
 
-                {{-- @auth = kalau user sudah login, tampilin Dashboard. @else = tampilin Masuk/Daftar --}}
+                {{-- sudah login → Dashboard, belum → Masuk/Daftar --}}
                 @auth
                     <a href="{{ route('dashboard') }}" class="btn-outline">Dashboard</a>
                 @else
@@ -73,13 +70,12 @@
         </div>
     </header>
 
-    {{-- ==================== KONTEN HALAMAN ==================== --}}
-    {{-- @yield('content') = slot yang diisi sama halaman anak (@section('content')) --}}
+    {{-- konten halaman --}}
     <main class="flex-1">
         @yield('content')
     </main>
 
-    {{-- ==================== FOOTER ==================== --}}
+    {{-- footer --}}
     <footer class="border-t border-gray-100 bg-white">
         <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -115,7 +111,6 @@
                 </div>
             </div>
         </div>
-        {{-- date('Y') = otomatis ambil tahun sekarang --}}
         <div class="border-t border-gray-100 py-5 text-center text-sm text-gray-500">
             &copy; {{ date('Y') }} Bramjono Transwisata. Travel & transportasi wisata.
         </div>
