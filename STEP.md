@@ -477,54 +477,51 @@ php artisan tinker
 
 ---
 
-## 7. Git Workflow: Branch Fitur
+## 7. Git Workflow: Develop & Main
 
-Aturan main Git di proyek ini: **jangan pernah kerja langsung di `main`**.
-`main` harus selalu stabil. Semua fitur dikerjakan di branch terpisah.
+Aturan main Git di proyek ini cuma **2 branch**:
 
-### Alur bikin fitur baru
+| Branch | Fungsi |
+|---|---|
+| `develop` | Semua aktivitas kerja sehari-hari — push/pull bebas di sini |
+| `main` | Cuma untuk hasil akhir (final). **Jangan pernah kerja langsung di `main`** |
+
+### Alur kerja sehari-hari
 
 ```powershell
-# 1. Pastikan main sudah bersih & updated
-git checkout main
-git pull origin main
+# 1. SEBELUM mulai kerja — selalu tarik terbaru dari develop
+git checkout develop
+git pull origin develop
 
-# 2. Bikin branch baru + langsung pindah ke sana
-git checkout -b fitur/nama-fitur
-
-# 3. Kerja: edit file, commit berkala
+# 2. Kerja: edit file, commit berkala
 git add .
 git commit -m "feat: deskripsi singkat"
 
-# 4. Push branch ke GitHub (pertama kali pakai -u biar tracking ke-set)
-git push -u origin fitur/nama-fitur
-
-# 5. Buka Pull Request di GitHub: fitur/nama-fitur → main
-# 6. Setelah di-merge, sync lokal + hapus branch
-git checkout main
-git pull origin main
-git branch -d fitur/nama-fitur              # hapus branch lokal
-git push origin --delete fitur/nama-fitur   # hapus branch remote
+# 3. Push ke develop
+git push origin develop
 ```
 
-### Penamaan branch
+> **Sebelum push, pastikan sudah `git pull` dulu** — biar nggak conflict
+> kalau temen baru saja push juga.
+
+### Kalau mau rilis / final
+
+`main` cuma diisi dari `develop` kalau tim sudah sepakat "ini versi final":
+
+```powershell
+git checkout main
+git pull origin main
+git merge develop
+git push origin main
+```
+
+### Penamaan commit (biar rapi)
 
 | Pola | Contoh | Kapan |
 |---|---|---|
-| `fitur/xxx` | `fitur/booking`, `fitur/daftar-paket` | Fitur baru |
-| `fix/xxx` | `fix/validasi-booking` | Bug fix |
-| `docs/xxx` | `docs/update-tutorial` | Cuma ubah dokumentasi |
-
-### Kalau branch sudah ada di GitHub tapi belum di lokal
-
-Kalau temen bikin branch di GitHub web, kamu perlu fetch dulu:
-
-```powershell
-git fetch origin              # tarik info branch dari remote
-git checkout fitur/nama-fitur # bikin branch lokal otomatis
-```
-
-Tanda branch lokal: `git branch` (tanpa argumen) — yang ada `*` = sedang aktif.
+| `feat: ...` | `feat: tambah halaman katalog` | Fitur baru |
+| `fix: ...` | `fix: error login remember me` | Bug fix |
+| `docs: ...` | `docs: update TUTORIAL` | Cuma ubah dokumentasi |
 
 ---
 
