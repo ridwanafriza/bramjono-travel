@@ -70,6 +70,49 @@ function demoAction(message) {
     return openModal('Informasi', message, 'Tutup');
 }
 
+/* ------------------------- toast notifikasi ------------------------- */
+
+var TOAST_MAP = {
+    login_success: ['success', 'Berhasil masuk! Selamat datang kembali.'],
+    register_success: ['success', 'Pendaftaran berhasil! Kamu sudah otomatis masuk.'],
+    logout_success: ['info', 'Kamu sudah keluar. Sampai jumpa!'],
+    reset_success: ['success', 'Password berhasil diganti! Silakan masuk dengan password baru.'],
+};
+
+function showToast(type, message) {
+    var toast = document.createElement('div');
+    toast.className = 'app-toast app-toast-' + type;
+    toast.innerHTML =
+        '<span class="app-toast-icon">' +
+        (type === 'success'
+            ? '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.3 3.3 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>'
+            : '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v.5a.75.75 0 001.5 0v-.5zM10 9a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 9z" clip-rule="evenodd"/></svg>') +
+        '</span><p>' + message + '</p>' +
+        '<button type="button" aria-label="Tutup">&times;</button>';
+    toast.querySelector('button').addEventListener('click', function () {
+        toast.remove();
+    });
+    document.body.appendChild(toast);
+    setTimeout(function () {
+        if (toast.parentNode) toast.remove();
+    }, 4000);
+}
+
+function initToast() {
+    var params = new URLSearchParams(window.location.search);
+    var status = params.get('status');
+    if (status && TOAST_MAP[status]) {
+        showToast(TOAST_MAP[status][0], TOAST_MAP[status][1]);
+        params.delete('status');
+        var query = params.toString();
+        window.history.replaceState(
+            {},
+            '',
+            window.location.pathname + (query ? '?' + query : '') + window.location.hash
+        );
+    }
+}
+
 /* ------------------------- csrf + request ------------------------- */
 
 var csrfToken = null;
@@ -285,7 +328,7 @@ async function logout(event) {
         // tetap dianggap keluar di sisi client
     }
 
-    window.location.href = 'index.html';
+    window.location.href = 'index.html?status=logout_success';
     return false;
 }
 
@@ -401,6 +444,7 @@ async function initAuth() {
 
 document.addEventListener('DOMContentLoaded', function () {
     refreshIcons();
+    initToast();
     initGalleryFilter();
     initBookingSummary();
 
