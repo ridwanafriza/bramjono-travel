@@ -1735,6 +1735,84 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 
+/* ---------------------------- toast notifikasi ---------------------------- */
+
+.app-toast {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 300;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 340px;
+  background: #fff;
+  border: 1px solid #ececea;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+  animation: toast-in 0.25s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-toast p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink, #1b1b18);
+  flex: 1;
+}
+
+.app-toast button {
+  background: none;
+  border: none;
+  color: #9b9b94;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.app-toast button:hover {
+  color: #1b1b18;
+}
+
+.app-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.app-toast-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app-toast-success .app-toast-icon {
+  background: #e7f6ec;
+  color: #1f8a4c;
+}
+
+.app-toast-info .app-toast-icon {
+  background: #e8f0fe;
+  color: #2f6fd0;
+}
+
 /* ---------------------------- modal ---------------------------- */
 
 .modal {

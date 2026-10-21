@@ -13,7 +13,7 @@
             </div>
 
             {{-- form login, POST ke route login.store --}}
-            <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-4">
+            <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-4" data-loading-form>
                 @csrf
 
                 {{-- name="login" dicari di AuthController (email atau no WA) --}}
@@ -25,6 +25,7 @@
                         type="text"
                         value="{{ old('login') }}" {{-- biar input tidak kosong kalau error --}}
                         placeholder="nama@email.com"
+                        required
                         autofocus
                         class="input @error('login') input-error @enderror"
                     >
@@ -40,6 +41,7 @@
                         name="password"
                         type="password"
                         placeholder="••••••••"
+                        required
                         class="input @error('password') input-error @enderror"
                     >
                     @error('password')
@@ -53,11 +55,10 @@
                         <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500">
                         Ingat saya
                     </label>
-                    {{-- TODO: lupa password belum ada --}}
-                    <a href="#" class="font-medium text-brand-600 hover:underline">Lupa password?</a>
+                    <a href="{{ route('password.request') }}" class="font-medium text-brand-600 hover:underline">Lupa password?</a>
                 </div>
 
-                <button type="submit" class="btn-brand">Masuk</button>
+                <button type="submit" class="btn-brand" data-loading-label="Masuk...">Masuk</button>
             </form>
 
             <p class="mt-6 text-center text-sm text-gray-500">

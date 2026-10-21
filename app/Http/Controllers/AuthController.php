@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -55,7 +56,11 @@ class AuthController extends Controller
             ]);
         }
 
-        return redirect()->intended($this->homePathFor(Auth::user()));
+        // redirect ke halaman tujuan + bawa status biar bisa ditampilkan toast
+        $target = session()->pull('url.intended') ?: $this->homePathFor(Auth::user());
+        $separator = str_contains($target, '?') ? '&' : '?';
+
+        return redirect()->to($target.$separator.'status=login_success');
     }
 
     public function showRegister(): View
@@ -69,7 +74,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
             'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         $user = User::create([
@@ -91,7 +96,77 @@ class AuthController extends Controller
             ]);
         }
 
-        return redirect()->to($this->homePathFor($user));
+        return redirect()->to($this->homePathFor($user).'?status=register_success');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    /**
+     * Kirim tautan reset password ke email user (broker bawaan Laravel).
+     */
+    public function sendResetLink(Request $request)
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+        ], [], ['email' => 'Email']);
+
+        if (! $this->hasPasswordResetTable()) {
+            return back()
+                ->withErrors(['email' => 'Fitur reset password belum aktif. Tabel password_reset_tokens belum dibuat di database.'])
+                ->onlyInput('email');
+        }
+
+        $status = Password::sendResetLink($request->only('email'));
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('status', 'reset_link_sent');
+        }
+
+        return back()
+            ->withErrors(['email' => __($status)])
+            ->onlyInput('email');
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email'),
+        ]);
+    }
+
+    /**
+     * Simpan password baru dari tautan reset.
+     */
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [], [
+            'email' => 'Email',
+            'password' => 'Password',
+            'password_confirmation' => 'Konfirmasi password',
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => $password])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->to(route('login').'?status=reset_success');
+        }
+
+        return back()
+            ->withErrors(['email' => __($status)])
+            ->onlyInput('email');
     }
 
     public function logout(Request $request)
@@ -105,7 +180,7 @@ class AuthController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        return redirect()->route('login');
+        return redirect()->to(route('login').'?status=logout_success');
     }
 
     /**
@@ -230,6 +305,18 @@ class AuthController extends Controller
         }
 
         return $hasColumn;
+    }
+
+    /**
+     * Cek tabel password_reset_tokens (wajib buat fitur lupa password).
+     */
+    private function hasPasswordResetTable(): bool
+    {
+        try {
+            return Schema::hasTable('password_reset_tokens');
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

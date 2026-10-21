@@ -20,6 +20,12 @@ Singkatnya:
 - Logout
 - Halaman dashboard (placeholder, nanti diisi fitur lain)
 - Validasi form (kosong, duplikat, password kurang panjang, dll)
+- **Toast notifikasi** sukses/gagal (login, register, logout, reset password)
+- **Loading state** di tombol submit (mencegah double-click)
+- **Konfirmasi password** saat register & reset password
+- **Lupa/reset password** via email (broker bawaan Laravel)
+- **Rate limiting** di route login/register/forgot-password (anti brute-force)
+- **Bahasa Indonesia** untuk semua pesan validasi (`APP_LOCALE=id`)
 
 ---
 
@@ -100,9 +106,15 @@ Route::get('/', function () {
 // Hanya untuk yang BELUM login (middleware 'guest')
 Route::middleware('guest')->group(function () {
     Route::get('login', ...)->name('login');         // tampilkan form login
-    Route::post('login', ...)->name('login.store');  // proses form login
+    Route::post('login', ...)->middleware('throttle:10,1')->name('login.store');
     Route::get('register', ...)->name('register');   // tampilkan form register
-    Route::post('register', ...)->name('register.store'); // proses form register
+    Route::post('register', ...)->middleware('throttle:5,1')->name('register.store');
+
+    // Lupa / reset password
+    Route::get('forgot-password', ...)->name('password.request');
+    Route::post('forgot-password', ...)->middleware('throttle:3,1')->name('password.email');
+    Route::get('reset-password/{token}', ...)->name('password.reset');
+    Route::post('reset-password', ...)->middleware('throttle:3,1')->name('password.update');
 });
 
 // Hanya untuk yang SUDAH login (middleware 'auth')
@@ -120,6 +132,7 @@ Route::middleware('auth')->group(function () {
 | `Route::post` | Route untuk metode POST (submit form) |
 | `middleware('guest')` | Penjaga: hanya izinkan yang BELUM login. Kalau sudah login → redirect ke dashboard |
 | `middleware('auth')` | Penjaga: hanya izinkan yang SUDAH login. Kalau belum → redirect ke login |
+| `middleware('throttle:10,1')` | Batasi maksimal 10 percobaan per menit per IP (anti brute-force). Kalau lebih → error 429 |
 | `->name('login')` | Kasih nama ke route. Di Blade panggil pakai `route('login')`, hasilnya: `/login` |
 | `Route::get('/', closure)` | Closure = fungsi anonim langsung, tanpa controller. Cocok buat route sederhana |
 
@@ -213,7 +226,7 @@ public function register(Request $request)
         'name' => ['required', 'string', 'max:150'],
         'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
         'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
-        'password' => ['required', 'string', 'min:8'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
     ]);
 
     // 2. SIMPAN KE DATABASE
@@ -245,6 +258,7 @@ public function register(Request $request)
 | `email` | Harus format email yang valid (ada @, domain, dll) |
 | `max:150` | Maksimal 150 karakter |
 | `min:8` | Minimal 8 karakter |
+| `confirmed` | Harus ada field `password_confirmation` yang isinya sama persis |
 | `unique:ms_users,email` | Nilai ini belum ada di kolom `email` tabel `ms_users` |
 | `regex:/^[0-9]{9,15}$/` | Harus angka saja, panjang 9-15 digit |
 
@@ -392,6 +406,101 @@ Kalau tambah class baru → jalankan `npm run build` (atau `npm run dev` untuk m
 | **Middleware `auth`/`guest`** | Penjaga route. Halaman yang butuh login tidak bisa diakses tanpa session valid. |
 | **`$fillable` di model** | Hanya kolom tertentu yang bisa diisi dari form. Mencegah mass assignment attack (user manipulasi form buat isi kolom `role` jadi `administrator`, misalnya). |
 | **Validasi server-side** | `validate()` di controller. Bukan cuma di browser (browser bisa di-bypass pakai DevTools/curl). |
+| **Rate limiting (`throttle`)** | Middleware bawaan Laravel. Login maks 10x/menit, register 5x/menit, forgot-password 3x/menit per IP. Mencegah brute-force password. |
+| **Reset password via token** | Token acak di-hash sebelum disimpan di DB, berlaku 60 menit. Tautan dikirim via email (pakai broker bawaan Laravel). |
+
+---
+
+## 4.5. Toast Notifikasi (sukses/gagal)
+
+Setelah login/register/logout/reset-password, user di-redirect dengan query `?status=...`
+(e.g. `index.html?status=login_success`). Query ini dibaca di dua tempat:
+
+1. **Halaman statis** (`public/js/app.js` → `initToast()`): bikin elemen `.app-toast`
+   di pojok kanan atas, auto-hapus setelah 4 detik, lalu bersihkan query dari URL.
+2. **Halaman Blade** (`layouts/app.blade.php`): render toast dari `request()->query('status')`
+   memakai Tailwind, auto-hapus via inline `<script>`.
+
+Status yang tersedia:
+
+| Status | Pesan |
+|---|---|
+| `login_success` | Berhasil masuk! Selamat datang kembali. |
+| `register_success` | Pendaftaran berhasil! Kamu sudah otomatis masuk. |
+| `logout_success` | Kamu sudah keluar. Sampai jumpa! |
+| `reset_success` | Password berhasil diganti! Silakan masuk dengan password baru. |
+
+Toast error (kredensial salah, validasi gagal) tetap ditampilkan inline di bawah field
+terkait memakai `@error` — bukan toast, biar user tahu field mana yang perlu diperbaiki.
+
+---
+
+## 4.6. Loading State & Validasi Client-Side
+
+- Semua input `required` — browser menolak submit form kosong sebelum sampai server.
+- `minlength="8"` di password, `pattern="[0-9]{9,15}"` di no. HP (hint awal, server tetap
+  validasi ulang).
+- Form punya atribut `data-loading-form`. Saat submit, tombol jadi `disabled` dan teksnya
+  berganti jadi "Memproses..."/"Mendaftar..." (lihat script di `layouts/app.blade.php`).
+  Ini mencegah user klik dua kali sehingga data terkirim dobel.
+- Konfirmasi password: field `password_confirmation` wajib diisi sama dengan `password`.
+  Divalidasi server-side pakai rule `confirmed`.
+
+---
+
+## 4.7. Lupa / Reset Password
+
+Alurnya:
+1. User klik "Lupa password?" di halaman login → ke `/forgot-password`
+2. Isi email → POST `/forgot-password` → Laravel bikin token acak, simpan hash-nya di
+   tabel `password_reset_tokens`, kirim email berisi tautan reset
+   (`MAIL_MAILER=log` → email masuk ke `storage/logs/laravel.log` saat development)
+3. User buka tautan → form `/reset-password/{token}` → isi password baru (min 8 + konfirmasi)
+4. Password di-update, token dihapus, redirect ke `/login` dengan toast `reset_success`
+
+**PENTING — tabel `password_reset_tokens` harus dibuat manual** (konsisten dengan
+convention project yang tidak pakai migration). Jalankan SQL ini di phpMyAdmin:
+
+```sql
+CREATE TABLE password_reset_tokens (
+    email VARCHAR(255) NOT NULL,
+    token VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Kalau tabel belum ada, form forgot-password menampilkan pesan error yang jelas
+(bukan crash) berkat pengecekan `Schema::hasTable('password_reset_tokens')` di controller.
+
+---
+
+## 4.8. Rate Limiting (Anti Brute-Force)
+
+Route auth dilindungi middleware `throttle` bawaan Laravel:
+
+| Route | Batas |
+|---|---|
+| `POST /login` | 10 percobaan / menit / IP |
+| `POST /register` | 5 percobaan / menit / IP |
+| `POST /forgot-password` | 3 percobaan / menit / IP |
+| `POST /reset-password` | 3 percobaan / menit / IP |
+
+Kalau batas terlampaui, server merespons **429 Too Many Requests**.
+
+---
+
+## 4.9. Bahasa Indonesia untuk Pesan Validasi
+
+`APP_LOCALE=id` di `.env` + file `lang/id/validation.php` & `lang/id/passwords.php`
+membuat semua pesan validasi tampil dalam Bahasa Indonesia, contoh:
+
+- `Kolom Email wajib diisi.` (bukan "The email field is required.")
+- `Konfirmasi Password tidak cocok.`
+- `Kami tidak menemukan akun dengan email tersebut.`
+
+Aturan yang tidak ada di `lang/id/validation.php` otomatis fallback ke bahasa Inggris
+(karena `APP_FALLBACK_LOCALE=en`).
 
 ---
 
@@ -406,22 +515,36 @@ Buka `http://localhost:8000`.
 
 **Test register:**
 1. Buka `/register`
-2. Isi form kosong → submit → muncul error "wajib diisi" di tiap field
-3. Isi email yang sudah terdaftar → submit → error "sudah digunakan"
-4. Isi password < 8 karakter → submit → error "minimal 8"
-5. Isi form benar → submit → redirect ke dashboard, tampil "Halo, nama!"
-6. Cek phpMyAdmin → tabel `ms_users` ada data baru, password-nya hash (bukan plain text)
+2. Isi form kosong → submit → browser menolak (kolom `required`)
+3. Isi password < 8 karakter → browser menolak (hint `minlength`)
+4. Isi password & konfirmasi beda → submit → error "Konfirmasi Password tidak cocok."
+5. Isi email yang sudah terdaftar → submit → error "Email sudah digunakan."
+6. Isi form benar → submit → redirect ke `index.html`, muncul **toast hijau**
+   "Pendaftaran berhasil! Kamu sudah otomatis masuk."
+7. Cek phpMyAdmin → tabel `ms_users` ada data baru, password-nya hash (bukan plain text)
 
 **Test login:**
-1. Logout dari dashboard
+1. Logout (klik ikon keluar di navbar) → redirect ke `/login`, muncul **toast biru**
+   "Kamu sudah keluar. Sampai jumpa!"
 2. Buka `/login`
-3. Login pakai email yang tadi → berhasil, masuk dashboard
+3. Login pakai email yang tadi → redirect ke `index.html`, muncul **toast hijau**
+   "Berhasil masuk! Selamat datang kembali."
 4. Logout, login lagi pakai no. HP → juga berhasil
-5. Login pakai password salah → error "Email / No. WhatsApp atau password salah"
+5. Login pakai password salah → inline error "Email / No. WhatsApp atau password salah."
 6. Centang "Ingat saya" → tutup browser, buka lagi `/dashboard` → masih login
+7. Login 11x berturut-turut dengan password salah → percobaan ke-11 kena **429 Too Many Requests**
+
+**Test lupa password:**
+1. Buka `/login` → klik "Lupa password?"
+2. Isi email yang terdaftar → submit → muncul pesan hijau "Tautan reset password sudah dikirim"
+3. Buka `storage/logs/laravel.log` → cari tautan `reset-password/...` → buka tautannya
+4. Isi password baru + konfirmasi → submit → redirect ke `/login` dengan toast
+   "Password berhasil diganti!"
+5. Login dengan password baru → berhasil
+6. (Opsional) buka tautan reset yang sama lagi → error "tidak valid atau sudah kedaluwarsa"
 
 **Test middleware:**
-1. Sudah login, buka `/login` → otomatis redirect ke `/dashboard`
+1. Sudah login, buka `/login` → otomatis redirect ke halaman sesuai role
 2. Logout, langsung buka `/dashboard` → otomatis redirect ke `/login`
 
 ---
@@ -433,7 +556,10 @@ Buka `http://localhost:8000`.
 | **419 Page Expired** | `@csrf` tidak ada di form, atau token session expired | Tambahin `@csrf` di dalam `<form>` |
 | **404 Not Found** | Route belum didaftarkan di `web.php` | Cek `routes/web.php` |
 | **419 di semua form** | Session driver bermasalah | Cek `SESSION_DRIVER=file` di `.env` |
+| **429 Too Many Requests** | Terlalu banyak percobaan login/register (rate limiting) | Tunggu 1 menit lalu coba lagi |
 | **"Table doesn't exist"** | Tabel `ms_users` belum ada di DB | Bikin manual di phpMyAdmin (lihat `TUTORIAL.md`), **jangan migrate** |
+| **Reset password error "tabel belum dibuat"** | Tabel `password_reset_tokens` belum ada | Jalankan SQL CREATE TABLE di bagian 4.7 di phpMyAdmin |
+| **Email reset tidak masuk** | `MAIL_MAILER=log` (default) | Buka `storage/logs/laravel.log`, cari tautan `reset-password/...` |
 | **Redirect loop / error** | Middleware `auth` & `guest` tertukar | `login`/`register` = `guest`, `dashboard` = `auth` |
 | **Password tidak cocok terus** | Password di DB plain text (bukan hash) | Hapus user lama, daftar ulang. Casting `hashed` otomatis hash |
 | **`Vite manifest not found`** | CSS/JS belum di-build | `npm install && npm run build` |
@@ -443,36 +569,55 @@ Buka `http://localhost:8000`.
 ## 7. Checklist Pengerjaan (buat catatan tim)
 
 - [x] Tabel `ms_users` ada di phpMyAdmin (dibuat manual, tanpa migrate)
+- [x] Tabel `password_reset_tokens` ada di phpMyAdmin (lihat SQL di bagian 4.7)
 - [x] Model `User` sudah cocok: `$table`, `$fillable`, `casts: hashed`
 - [x] Route GET + POST untuk login, register, dashboard, logout
+- [x] Route lupa/reset password (forgot-password, reset-password/{token})
 - [x] Middleware `guest` (form login/register) dan `auth` (dashboard, logout)
-- [x] `AuthController`: `showLogin`, `login`, `showRegister`, `register`, `logout`
-- [x] Validasi server-side di semua form
-- [x] View login, register, dashboard — extend `layouts.app`
+- [x] Middleware `throttle` di route login, register, forgot-password (anti brute-force)
+- [x] `AuthController`: `showLogin`, `login`, `showRegister`, `register`, `logout`,
+      `showForgotPassword`, `sendResetLink`, `showResetPassword`, `resetPassword`
+- [x] Validasi server-side di semua form (termasuk `confirmed` untuk password)
+- [x] Validasi client-side: `required`, `minlength`, `pattern` (hint awal di browser)
+- [x] Konfirmasi password (`password_confirmation`) di register & reset password
+- [x] Loading state: tombol submit disabled + teks "Memproses..." saat form dikirim
+- [x] Toast notifikasi sukses (login, register, logout, reset) — query `?status=...`
+- [x] View login, register, forgot-password, reset-password — extend `layouts.app`
 - [x] `@csrf` di semua form POST
 - [x] `old()` + `@error` untuk error handling UX
+- [x] `APP_LOCALE=id` + `lang/id/validation.php` + `lang/id/passwords.php` (Bahasa Indonesia)
 - [x] Class `.input`, `.btn-brand`, `.btn-outline` di `app.css`
+- [x] Class `.app-toast` di `public/css/style.css` (toast halaman statis)
 - [x] Logo di `public/assets/`
 - [x] `npm run build` sukses
-- [x] Test manual: register, login (email & WA), logout, middleware, validasi
+- [x] Test manual: register, login (email & WA), logout, middleware, validasi,
+      toast, lupa password, rate limiting
 
 ---
 
 ## 8. File yang Terlibat (ringkasan)
 
 ```
-app/Http/Controllers/AuthController.php    ← logic login/register/logout
+app/Http/Controllers/AuthController.php    ← logic login/register/logout/reset password
 app/Models/User.php                        ← model tabel ms_users
-routes/web.php                             ← daftar route + middleware
+routes/web.php                             ← daftar route + middleware + throttle
 
-resources/views/layouts/app.blade.php      ← kerangka navbar + footer
+resources/views/layouts/app.blade.php      ← kerangka navbar + footer + toast + loading JS
 resources/views/auth/login.blade.php       ← form login
-resources/views/auth/register.blade.php    ← form register
+resources/views/auth/register.blade.php    ← form register (+ konfirmasi password)
+resources/views/auth/forgot-password.blade.php ← form minta tautan reset
+resources/views/auth/reset-password.blade.php  ← form ganti password baru
 resources/views/dashboard.blade.php        ← halaman setelah login
 
-resources/css/app.css                      ← warna brand + class form
+resources/css/app.css                      ← warna brand + class form + disabled state
 resources/js/app.js                        ← toggle menu mobile
-public/assets/logo-bramjono.jpg            ← logo
+public/js/app.js                           ← toast (initToast), auth state halaman statis
+public/css/style.css                       ← style halaman statis + .app-toast
 
+lang/id/validation.php                     ← pesan validasi Bahasa Indonesia
+lang/id/passwords.php                      ← pesan broker reset password Bahasa Indonesia
+
+public/assets/logo-bramjono.jpg            ← logo
 database: db_transwisata, tabel ms_users   ← dibuat manual di phpMyAdmin
+database: password_reset_tokens            ← dibuat manual di phpMyAdmin (lihat bagian 4.7)
 ```
