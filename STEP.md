@@ -396,11 +396,17 @@ Gunakan alur yang sama (Langkah 0–8) untuk tiap baris:
 | Fitur | Tabel | Route Contoh | Status |
 |---|---|---|---|
 | Login & Register | `ms_users` | `/login`, `/register` | ✅ Selesai |
+| Edit Profil (customer) | `ms_users` | `/profile` | ✅ Selesai |
+| Panel superadmin (dashboard, profil, kelola pengguna) | `ms_users` | `/superadmin`, `/superadmin/users` | ✅ Selesai |
+| Profil admin/staf | `ms_users` | `/administrator/profile` | ✅ Selesai |
 | Beranda (katalog paket) | `ms_travel_packages` | `/` | ⬜ |
 | Detail Paket + Jadwal | `ms_travel_packages`, `tr_schedules` | `/paket/{id}` | ⬜ |
 | Booking (form pesan) | `tr_bookings` | `/booking` | ⬜ |
 | Riwayat Booking Saya | `tr_bookings` | `/pesanan` | ⬜ |
 | Admin panel (CRUD) | semua | `/admin` (Filament) | ⬜ |
+
+> Detail fitur edit profil & panel admin (termasuk cara nambah role Crew/Staf)
+> ada di `PROFIL.md`.
 
 ---
 

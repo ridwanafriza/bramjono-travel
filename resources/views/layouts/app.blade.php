@@ -10,67 +10,54 @@
 
 <body class="flex min-h-screen flex-col bg-paper font-sans text-ink">
 
-    {{-- navbar --}}
-    <header class="border-b border-gray-100 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <a href="/index.html" class="flex items-center gap-2.5">
-                <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono Transwisata"
-                    class="h-10 w-10 rounded-full object-cover">
-                <span class="leading-tight">
-                    <span class="block text-lg font-bold">Bramjono</span>
-                    <span class="block text-[10px] font-semibold tracking-widest text-brand-600">TRANSWISATA</span>
-                </span>
-            </a>
-
-            {{-- hamburger, cuma muncul di layar kecil --}}
-            <button type="button" data-nav-toggle class="rounded-md p-2 text-ink hover:bg-gray-100 md:hidden"
-                aria-label="Buka menu">
-                <i data-lucide="menu" class="h-6 w-6"></i>
+    {{--
+        Navbar — markup & class SAMA PERSIS dengan halaman beranda
+        (public/index.html + public/css/style.css). Bedanya cuma:
+        data dari user login asli, dan logout pakai form POST.
+    --}}
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a class="brand" href="/index.html"><img src="{{ asset('assets/logo-bramjono.png') }}"
+                    alt="Bramjono Transwisata" /><span>Bramjono<small>TRANSWISATA</small></span></a>
+            <button class="mobile-toggle" onclick="toggleMenu()" aria-label="Buka menu">
+                <i data-lucide="menu"></i>
             </button>
-
-            <nav data-nav-menu class="hidden flex-col gap-5 text-sm font-medium md:flex md:flex-row md:items-center">
-                <a href="/index.html" class="hover:text-brand-600">Beranda</a>
-
-                {{-- dropdown layanan --}}
-                <div class="group relative">
-                    <button type="button" class="inline-flex items-center gap-1 hover:text-brand-600">
-                        Layanan
-                        <i data-lucide="chevron-down" class="h-4 w-4"></i>
-                    </button>
-                    <div
-                        class="invisible absolute left-0 top-full z-10 mt-2 w-40 rounded-lg border border-gray-100 bg-white py-1 opacity-0 shadow-sm transition group-hover:visible group-hover:opacity-100">
-                        <a href="/packages.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Open Trip</a>
-                        <a href="/custom.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Custom Trip</a>
-                        <a href="/rental.html" class="block px-4 py-2 hover:bg-gray-50 hover:text-brand-600">Sewa Travel</a>
+            <nav class="nav-links">
+                <a class="" href="/index.html">Beranda</a>
+                <div class="nav-dropdown">
+                    <button type="button">Layanan</button>
+                    <div class="dropdown-menu">
+                        <a href="/packages.html">Open Trip</a><a href="/custom.html">Custom Trip</a><a
+                            href="/rental.html">Sewa Travel</a>
                     </div>
                 </div>
-
-                <a href="/about.html" class="hover:text-brand-600">About</a>
-                <a href="/gallery.html" class="hover:text-brand-600">Galeri</a>
-                <a href="/index.html#kontak" class="hover:text-brand-600">Kontak</a>
-
-                @auth
-                    {{-- chip profil: icon + nama, klik ke halaman profil --}}
-                    <a href="/profile.html"
-                        class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50">
-                        <i data-lucide="circle-user-round" class="h-5 w-5 text-brand-500"></i>
-                        <span class="max-w-[140px] truncate font-semibold">{{ auth()->user()->name }}</span>
-                    </a>
-
-                    {{-- logout: form POST biasa --}}
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" title="Keluar" aria-label="Keluar"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-red-500 hover:bg-red-50">
-                            <i data-lucide="log-out" class="h-4 w-4"></i>
-                        </button>
-                    </form>
-                @else
-                    <div class="flex items-center gap-2.5">
-                        <a href="{{ route('login') }}" class="btn-outline">Masuk</a>
-                        <a href="{{ route('register') }}" class="btn-brand-nav">Daftar</a>
-                    </div>
-                @endauth
+                <a class="" href="/about.html">About</a><a class="" href="/gallery.html">Galeri</a><a class=""
+                    href="/index.html#kontak">Kontak</a>
+                <div class="nav-actions" data-auth="out" @auth hidden @endauth>
+                    <a class="btn btn-outline" href="{{ route('login') }}">Masuk</a><a class="btn btn-primary"
+                        href="{{ route('register') }}">Daftar</a>
+                </div>
+                <div class="nav-user" data-auth="in" @guest hidden @endguest>
+                    @auth
+                        @if (auth()->user()->isSuperadmin())
+                            <a class="nav-panel" data-panel href="/superadmin"><i data-lucide="layout-dashboard"></i>
+                                Panel</a>
+                        @elseif (auth()->user()->isAdmin())
+                            <a class="nav-panel" data-panel href="/administrator/profile"><i
+                                    data-lucide="layout-dashboard"></i> Panel</a>
+                        @endif
+                        <a class="nav-profile" href="{{ route('profile') }}">
+                            <i data-lucide="circle-user-round"></i>
+                            <span data-user="name">{{ auth()->user()->name }}</span>
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="nav-logout" type="submit" title="Keluar" aria-label="Keluar">
+                                <i data-lucide="log-out"></i>
+                            </button>
+                        </form>
+                    @endauth
+                </div>
             </nav>
         </div>
     </header>

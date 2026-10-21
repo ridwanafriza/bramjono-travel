@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -35,5 +36,432 @@
 
     .btn-outline {
         @apply inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-semibold text-ink transition hover:border-gray-300 hover:bg-gray-50;
+    }
+}
+
+/* =========================================================
+   Navbar halaman blade (layouts/app) — DISALIN PERSIS dari
+   public/css/style.css (bagian navbar) + markup index.html,
+   biar tampilan dropdown-nya sama plek dengan beranda.
+   Catatan adaptasi kecil (biar halaman blade lain gak ikut
+   berubah) ada di komentar masing-masing.
+   ========================================================= */
+
+:root {
+    --brand: #e8890c;
+    --brand-dark: #cf7a08;
+    --brand-soft: #fdeedd;
+    --ink: #1b1b18;
+    --muted: #6d6d66;
+    --paper: #f8f8f6;
+    --line: #e7e7e2;
+    --card: #ffffff;
+    --radius: 16px;
+    --shadow: 0 14px 40px rgba(20, 20, 15, 0.07);
+    --font:
+        "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+        "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* di beranda aturan ini ada di body; di sini diarahkan ke .navbar saja */
+.navbar {
+    font-family: var(--font);
+}
+
+.navbar button {
+    font-family: inherit;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.container {
+    width: min(1180px, 100% - 40px);
+    margin-inline: auto;
+}
+
+/* ---------------------------- tombol ---------------------------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 19px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    font-size: 14.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.18s ease;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.btn-primary {
+    background: var(--brand);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: var(--brand-dark);
+}
+
+/* .btn-outline di .nav-actions aja — di halaman lain sudah pakai
+   class Tailwind .btn-outline milik sendiri */
+.nav-actions .btn-outline {
+    background: #fff;
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.nav-actions .btn-outline:hover {
+    border-color: #d5d5cd;
+    background: #f4f4f1;
+}
+
+/* ---------------------------- navbar ---------------------------- */
+
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+
+.nav-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    gap: 18px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.brand img {
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.brand span {
+    display: flex;
+    flex-direction: column;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+}
+
+.brand small {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--brand);
+}
+
+.mobile-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+}
+
+.mobile-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #3d3d36;
+}
+
+.nav-links > a {
+    padding: 6px 0;
+    border-bottom: 2px solid transparent;
+    transition: 0.15s;
+}
+
+.nav-links > a:hover {
+    color: var(--brand);
+}
+
+.nav-links > a.active {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+}
+
+.nav-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: 4px;
+}
+
+.nav-actions .btn {
+    padding: 9px 17px;
+}
+
+/* ---------------------- nav user (sudah login) ---------------------- */
+
+.nav-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 4px;
+}
+
+.nav-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    max-width: 220px;
+    transition: 0.15s;
+}
+
+.nav-profile:hover {
+    border-color: #d5d5cd;
+    background: #f4f4f1;
+}
+
+.nav-profile svg {
+    width: 20px;
+    height: 20px;
+    color: var(--brand);
+    flex-shrink: 0;
+}
+
+.nav-profile span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-panel {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: #ac6205;
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.nav-panel:hover {
+    background: #fbdcb8;
+}
+
+.nav-panel svg {
+    width: 16px;
+    height: 16px;
+}
+
+.nav-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #d0402f;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.nav-logout:hover {
+    background: #fdefed;
+    border-color: #f4c9c4;
+}
+
+.nav-logout svg {
+    width: 18px;
+    height: 18px;
+}
+
+.nav-dropdown {
+    position: relative;
+}
+
+.nav-dropdown > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nav-dropdown > button:hover {
+    color: var(--brand);
+}
+
+.nav-dropdown > button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    min-width: 195px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(20, 20, 15, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: 0.18s ease;
+    z-index: 80;
+}
+
+.nav-dropdown:hover .dropdown-menu,
+.nav-dropdown.open .dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.dropdown-menu a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #3d3d36;
+}
+
+.dropdown-menu a:hover {
+    background: #f4f4f0;
+    color: var(--brand);
+}
+
+.dropdown-menu a svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------------------------- navbar mobile ---------------------------- */
+
+@media (max-width: 900px) {
+    .mobile-toggle {
+        display: inline-flex;
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        box-shadow: 0 22px 34px rgba(20, 20, 15, 0.1);
+        padding: 14px 18px 20px;
+        max-height: calc(100vh - 72px);
+        overflow-y: auto;
+    }
+
+    .nav-links.open {
+        display: flex;
+    }
+
+    .nav-links > a {
+        padding: 10px 0;
+        border-bottom: 0;
+    }
+
+    .dropdown-menu {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        box-shadow: none;
+        border: 0;
+        background: transparent;
+        padding: 0 0 0 14px;
+        min-width: 0;
+        display: none;
+    }
+
+    .nav-dropdown:hover .dropdown-menu,
+    .nav-dropdown.open .dropdown-menu {
+        display: block;
+    }
+
+    .nav-actions {
+        margin: 12px 0 0;
+        flex-wrap: wrap;
+    }
+
+    .nav-actions .btn {
+        flex: 1;
+    }
+
+    .nav-user {
+        margin: 12px 0 0;
+        flex-wrap: wrap;
+    }
+
+    .nav-profile {
+        flex: 1;
+        max-width: none;
+        justify-content: center;
+    }
+
+    .nav-panel {
+        flex: 1 0 100%;
+        justify-content: center;
     }
 }

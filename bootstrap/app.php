@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,13 +13,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // alias middleware role -> dipakai: Route::middleware('role:superadmin')
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+        ]);
+
         // user sudah login tapi buka /login atau /register -> kembalikan ke halamannya
         $middleware->redirectUsersTo(function ($request) {
             $user = $request->user();
 
             return match ($user?->role) {
-                'superadmin' => '/superadmin.html',
-                'administrator', 'admin' => '/admin.html',
+                'superadmin' => '/superadmin',
+                'administrator', 'admin' => '/administrator/profile',
                 default => '/index.html',
             };
         });

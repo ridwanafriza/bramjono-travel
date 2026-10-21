@@ -121,28 +121,6 @@ class AuthController extends Controller
         ]);
     }
 
-    
-    /**
-     * Simpan perubahan profil dari halaman profile.html.
-     */
-    public function updateProfile(Request $request): JsonResponse
-    {
-        $user = Auth::user();
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', 'unique:ms_users,email,'.$user->id],
-            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone,'.$user->id],
-        ]);
-
-        $user->update($data);
-
-        return response()->json([
-            'ok' => true,
-            'user' => $this->userPayload($user->fresh()),
-        ]);
-    }
-
     /**
      * Riwayat pemesanan user login untuk halaman history.html.
      */
@@ -203,13 +181,15 @@ class AuthController extends Controller
     }
 
     /**
-     * Halaman tujuan setelah login sesuai role (halaman statis di public/).
+     * Halaman tujuan setelah login sesuai role.
+     * Superadmin -> panel Blade /superadmin; admin -> halaman profil Blade;
+     * customer -> halaman depan.
      */
     private function homePathFor(?User $user): string
     {
         return match ($user?->role) {
-            'superadmin' => 'superadmin.html',
-            'administrator', 'admin' => 'admin.html',
+            'superadmin' => '/superadmin',
+            'administrator', 'admin' => '/administrator/profile',
             default => 'index.html',
         };
     }

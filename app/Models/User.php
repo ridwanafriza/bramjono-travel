@@ -11,6 +11,20 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    /**
+     * Daftar role yang didukung, beserta label tampilannya.
+     *
+     * Pusat definisi role — validasi form kelola pengguna, select di view,
+     * dan roleLabel() semuanya baca dari sini. Kalau nanti mau nambah role
+     * baru (mis. 'crew' / 'staf'), cukup tambah satu baris di array ini +
+     * tambah enum kolom `role` di phpMyAdmin (DB manual, jangan migrate).
+     */
+    public const array ROLE_LABELS = [
+        'customer' => 'Customer',
+        'administrator' => 'Administrator',
+        'superadmin' => 'Superadmin',
+    ];
+
     protected $table = 'ms_users';
 
     protected $fillable = [
@@ -36,5 +50,57 @@ class User extends Authenticatable
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'user_id');
+    }
+
+    /**
+     * Inisial nama user (2 huruf pertama) buat avatar.
+     * Contoh: "Ridwan Afriza" -> "RA"
+     */
+    public function initials(): string
+    {
+        return collect(explode(' ', trim((string) $this->name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->join('');
+    }
+
+    /**
+     * Label role buat ditampilkan ke user.
+     * Kolom role: customer | administrator | superadmin (ada juga legacy 'admin').
+     */
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'administrator', 'admin' => self::ROLE_LABELS['administrator'],
+            default => self::ROLE_LABELS[$this->role] ?? 'Customer',
+        };
+    }
+
+    /**
+     * Opsi role (value => label) buat select form kelola pengguna.
+     * Ditambah di sini kalau role baru (crew/staf) sudah masuk DB.
+     */
+    public static function roleOptions(): array
+    {
+        return self::ROLE_LABELS;
+    }
+
+    /**
+     * Semua value role yang boleh dipilih di form.
+     */
+    public static function roleValues(): array
+    {
+        return array_keys(self::ROLE_LABELS);
+    }
+
+    public function isSuperadmin(): bool
+    {
+        return $this->role === 'superadmin';
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['administrator', 'admin'], true);
     }
 }

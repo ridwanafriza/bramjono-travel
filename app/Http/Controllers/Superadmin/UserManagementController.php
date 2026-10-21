@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers\Superadmin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * Kelola pengguna lain (customer / administrator / superadmin) —
+ * khusus superadmin, dijaga middleware role:superadmin di routes/web.php.
+ *
+ * Aturan keamanan:
+ * - role hanya boleh lewat validasi in:... (jangan request('role') mentah)
+ * - superadmin tidak boleh hapus akun sendiri
+ * - superadmin terakhir tidak boleh dihapus (biar tidak ada yang terkunci)
+ */
+class UserManagementController extends Controller
+{
+    /**
+     * Daftar semua user + pencarian sederhana by nama/email.
+     */
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('q'));
+
+        $users = User::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->get();
+
+        return view('superadmin.users.index', [
+            'users' => $users,
+            'search' => $search,
+        ]);
+    }
+
+    /**
+     * Form tambah pengguna.
+     */
+    public function create(): View
+    {
+        return view('superadmin.users.create');
+    }
+
+    /**
+     * Simpan pengguna baru.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            // role wajib lewat validasi in: dari daftar role User::ROLE_LABELS —
+            // mencegah eskalasi hak lewat input nakal, sekaligus mudah diperluas
+            'role' => ['required', 'string', Rule::in(User::roleValues())],
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah dipakai akun lain.',
+            'phone.required' => 'No. WhatsApp wajib diisi.',
+            'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
+            'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'role.in' => 'Role tidak dikenal.',
+        ]);
+
+        // cast hashed di model User otomatis hash password
+        User::create($data);
+
+        return redirect()
+            ->route('superadmin.users.index')
+            ->with('success', 'Pengguna "'.$data['name'].'" berhasil ditambahkan.');
+    }
+
+    /**
+     * Form ubah pengguna.
+     */
+    public function edit(User $user): View
+    {
+        return view('superadmin.users.edit', [
+            'user' => $user,
+        ]);
+    }
+
+    /**
+     * Simpan perubahan pengguna. Password opsional (kosong = tidak diganti).
+     */
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('ms_users', 'email')->ignore($user->id)],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', Rule::unique('ms_users', 'phone')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'string', Rule::in(User::roleValues())],
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah dipakai akun lain.',
+            'phone.required' => 'No. WhatsApp wajib diisi.',
+            'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
+            'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'role.in' => 'Role tidak dikenal.',
+        ]);
+
+        // password kosong -> jangan di-update (biar hash lama tetap dipakai)
+        if (($data['password'] ?? null) === null) {
+            unset($data['password']);
+        }
+
+        $user->update($data);
+
+        return redirect()
+            ->route('superadmin.users.index')
+            ->with('success', 'Data "'.$user->name.'" berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus pengguna. Ditolak kalau akun sendiri / superadmin terakhir.
+     */
+    public function destroy(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->with('error', 'Kamu tidak bisa menghapus akun sendiri.');
+        }
+
+        $isLastSuperadmin = $user->isSuperadmin()
+            && User::where('role', 'superadmin')->count() <= 1;
+
+        if ($isLastSuperadmin) {
+            return back()->with('error', 'Tidak bisa menghapus superadmin terakhir — nanti tidak ada yang bisa kelola panel.');
+        }
+
+        $name = $user->name;
+        $user->delete();
+
+        return back()->with('success', 'Pengguna "'.$name.'" berhasil dihapus.');
+    }
+}

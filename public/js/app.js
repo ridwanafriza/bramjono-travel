@@ -17,34 +17,6 @@ function refreshIcons() {
     }
 }
 
-function formError(form, message) {
-    if (!form) return;
-    var box = form.querySelector('.form-error');
-    if (!box) {
-        box = document.createElement('div');
-        box.className = 'form-error';
-        form.insertBefore(box, form.firstChild);
-    }
-    box.textContent = message;
-}
-
-function clearFormError(form) {
-    var box = form && form.querySelector('.form-error');
-    if (box) box.remove();
-}
-
-function setBusy(button, busy) {
-    if (!button) return;
-    if (busy) {
-        button.dataset.label = button.textContent;
-        button.disabled = true;
-        button.textContent = 'Memproses...';
-    } else {
-        button.disabled = false;
-        if (button.dataset.label) button.textContent = button.dataset.label;
-    }
-}
-
 /* ------------------------- menu & sidebar ------------------------- */
 
 function toggleMenu() {
@@ -155,72 +127,14 @@ async function apiSend(method, url, payload, attempt) {
     };
 }
 
-function errorText(result) {
-    if (result.status === 419) return 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
-    if (result.data && result.data.message) return result.data.message;
-    if (result.data && result.data.errors) {
-        return Object.keys(result.data.errors)
-            .map(function (key) {
-                return result.data.errors[key].join(' ');
-            })
-            .join(' ');
-    }
-    return 'Permintaan gagal diproses. Coba lagi.';
-}
-
 /* ------------------------- profil ------------------------- */
-
-async function handleProfileSave(form) {
-    var button = form.querySelector('button[type="submit"]');
-    var name = form.querySelector('[data-user="name"]');
-    var wa = form.querySelector('[data-user="wa"]');
-    var email = form.querySelector('[data-user="email"]');
-
-    clearFormError(form);
-    setBusy(button, true);
-
-    try {
-        var result = await apiSend('PUT', '/me', {
-            name: name ? name.value.trim() : '',
-            phone: wa ? wa.value.trim() : '',
-            email: email ? email.value.trim() : '',
-        });
-
-        if (result.ok) {
-            if (result.data && result.data.user) fillUser(result.data.user);
-            openModal(
-                'Tersimpan',
-                'Perubahan profil berhasil disimpan.',
-                'Tutup'
-            );
-            return false;
-        }
-
-        openModal('Gagal menyimpan', errorText(result), 'Tutup');
-    } catch (e) {
-        openModal(
-            'Gagal menyimpan',
-            'Tidak bisa terhubung ke server. Pastikan `php artisan serve` sedang jalan.',
-            'Tutup'
-        );
-    } finally {
-        setBusy(button, false);
-    }
-
-    return false;
-}
+// edit profil pindah ke Blade: /profile (ProfileController).
+// sisa fungsi handleProfileSave() yang fetch ke PUT /me sudah dihapus.
 
 /* ------------------------- submit form generik ------------------------- */
 
 function submitDemoForm(event, message) {
     event.preventDefault();
-
-    var form = event.target;
-
-    if (currentPage() === 'profile.html') {
-        handleProfileSave(form);
-        return false;
-    }
 
     openModal('Berhasil', (message || '').trim(), 'Tutup');
     return false;
@@ -473,8 +387,6 @@ async function initAuth() {
     }
 
     if (!user) {
-        // profil hanya untuk yang sudah login
-        if (page === 'profile.html') window.location.replace('/login');
         return;
     }
 
