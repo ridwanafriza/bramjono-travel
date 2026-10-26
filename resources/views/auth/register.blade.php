@@ -3,14 +3,16 @@
 @section('title', 'Daftar - Bramjono Transwisata')
 
 @section('content')
-    <div class="mx-auto max-w-md px-4 py-14">
-        <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+    <section class="section">
+        <div class="container">
+            <div class="form-layout" style="justify-content: center">
+                <div class="form-card" style="width: min(460px, 100%); margin: 0 auto">
             {{-- logo + judul --}}
             <div class="flex flex-col items-center text-center">
-                <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono"
-                    class="h-20 w-20 rounded-full object-cover">
-                <h1 class="mt-5 text-2xl font-bold">Buat akun</h1>
-                <p class="mt-1.5 text-sm text-gray-500">Daftar untuk memudahkan proses pemesanan.</p>
+                <img src="{{ asset('assets/logo-bramjono.png') }}" alt="Bramjono"
+                    class="h-16 w-auto">
+                <h1 class="mt-4" style="font-size: 28px">Buat akun</h1>
+                <p class="muted">Daftar untuk memudahkan proses pemesanan.</p>
             </div>
 
             {{-- form register, POST ke route register.store --}}
@@ -73,13 +75,15 @@
                     @enderror
                 </div>
 
-                <button type="submit" class="btn-brand" data-loading-label="Mendaftar...">Daftar</button>
+                <button type="submit" class="btn btn-primary" style="width: 100%" data-loading-label="Mendaftar...">Daftar</button>
             </form>
 
-            <p class="mt-6 text-center text-sm text-gray-500">
+            <p class="mt-6 text-center muted">
                 Sudah punya akun?
-                <a href="{{ route('login') }}" class="font-semibold text-brand-600 hover:underline">Masuk</a>
+                <a href="{{ route('login') }}">Masuk</a>
             </p>
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
 @endsection

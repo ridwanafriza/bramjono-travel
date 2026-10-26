@@ -17,20 +17,63 @@ class TravelPackage extends Model
         'opsi_makan',
         'minimal_peserta',
         'harga_per_orang',
-        'vehicle_type',
-        'vehicle_capacity',
-        'hotel_name',
-        'hotel_type',
+        'nama_kendaraan',
+        'tipe_kendaraan',
+        'kapasitas_kendaraan',
+        'nama_hotel',
+        'kategori_hotel',
         'is_active',
     ];
 
     protected $casts = [
         'harga_per_orang' => 'decimal:2',
         'is_active' => 'boolean',
+        'tingkat_budget' => 'integer',
+        'minimal_peserta' => 'integer',
+        'kapasitas_kendaraan' => 'integer',
+        'kategori_hotel' => 'integer',
     ];
 
     public function schedules(): HasMany
     {
         return $this->hasMany(Schedule::class, 'package_id');
+    }
+
+    public const KATEGORI_LABELS = [
+        'paket_travel' => 'Paket Travel',
+        'open_trip' => 'Open Trip',
+        'custom' => 'Custom Travel',
+    ];
+
+    public const OPSI_MAKAN_LABELS = [
+        'include' => 'Include Makan',
+        'exclude' => 'Exclude Makan',
+    ];
+
+    public const TIPE_KENDARAAN_OPTIONS = [
+        'Hiace',
+        'Elf',
+        'Bus Besar',
+        'Minibus',
+        'Lainnya',
+    ];
+
+    public function getKategoriLabelAttribute(): string
+    {
+        return self::KATEGORI_LABELS[$this->kategori] ?? ucfirst(str_replace('_', ' ', $this->kategori));
+    }
+
+    public function getOpsiMakanLabelAttribute(): string
+    {
+        if (! $this->opsi_makan) {
+            return '-';
+        }
+
+        return self::OPSI_MAKAN_LABELS[$this->opsi_makan] ?? $this->opsi_makan;
+    }
+
+    public function getIsActiveLabelAttribute(): string
+    {
+        return $this->is_active ? 'Aktif' : 'Nonaktif';
     }
 }

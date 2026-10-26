@@ -264,7 +264,7 @@ class AuthController extends Controller
     {
         return match ($user?->role) {
             'superadmin' => '/superadmin',
-            'administrator', 'admin' => '/administrator/profile',
+            'administrator', 'admin' => '/admin/profile',
             default => 'index.html',
         };
     }

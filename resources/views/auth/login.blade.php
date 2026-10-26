@@ -3,13 +3,15 @@
 @section('title', 'Masuk - Bramjono Transwisata')
 
 @section('content')
-    <div class="mx-auto max-w-md px-4 py-14">
-        <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+    <section class="section">
+        <div class="container">
+            <div class="form-layout" style="justify-content: center">
+                <div class="form-card" style="width: min(440px, 100%); margin: 0 auto">
             {{-- logo + judul --}}
             <div class="flex flex-col items-center text-center">
-                <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono" class="h-20 w-20 rounded-full object-cover">
-                <h1 class="mt-5 text-2xl font-bold">Masuk ke akun</h1>
-                <p class="mt-1.5 text-sm text-gray-500">Kelola booking dan lihat riwayat perjalananmu.</p>
+                <img src="{{ asset('assets/logo-bramjono.png') }}" alt="Bramjono" class="h-16 w-auto">
+                <h1 class="mt-4" style="font-size: 28px">Masuk ke akun</h1>
+                <p class="muted">Kelola booking dan lihat riwayat perjalananmu.</p>
             </div>
 
             {{-- form login, POST ke route login.store --}}
@@ -58,13 +60,15 @@
                     <a href="{{ route('password.request') }}" class="font-medium text-brand-600 hover:underline">Lupa password?</a>
                 </div>
 
-                <button type="submit" class="btn-brand" data-loading-label="Masuk...">Masuk</button>
+                <button type="submit" class="btn btn-primary" style="width: 100%" data-loading-label="Masuk...">Masuk</button>
             </form>
 
-            <p class="mt-6 text-center text-sm text-gray-500">
+            <p class="mt-6 text-center muted">
                 Belum punya akun?
-                <a href="{{ route('register') }}" class="font-semibold text-brand-600 hover:underline">Daftar sekarang</a>
+                <a href="{{ route('register') }}">Daftar sekarang</a>
             </p>
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
 @endsection

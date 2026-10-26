@@ -1,17 +1,24 @@
 <?php
 
+use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\ProfileController as SuperadminProfileController;
 use App\Http\Controllers\Superadmin\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
-// halaman depan = website statis (public/index.html)
-Route::get('/', function () {
-    return redirect('index.html');
-});
+// halaman depan - katalog paket travel
+Route::get('/', [PackageController::class, 'home'])->name('home');
+Route::get('/paket', [PackageController::class, 'index'])->name('packages.index');
+Route::get('/paket/{travelPackage}', [PackageController::class, 'show'])->name('packages.show');
+Route::get('/open-trip', [PackageController::class, 'openTrip'])->name('packages.open-trip');
+Route::get('/paket-travel', [PackageController::class, 'paketTravel'])->name('packages.paket-travel');
+Route::get('/custom-travel', [PackageController::class, 'customTravel'])->name('packages.custom-travel');
+Route::get('/custom-trip', [PackageController::class, 'customTrip'])->name('packages.custom-trip');
+Route::get('/carter', [PackageController::class, 'carter'])->name('packages.carter');
 
 // token CSRF buat form statis yang dikirim lewat fetch (public/js/app.js)
 Route::get('api/csrf', function () {
@@ -75,10 +82,12 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
 });
 
-// panel admin (administrator/staf) — profil saja, TANPA kelola pengguna.
-// prefix 'administrator' (bukan 'admin') karena 'admin' sudah dipakai Filament (/admin).
-Route::middleware(['auth', 'role:administrator'])->prefix('administrator')->name('admin.')->group(function () {
+// panel admin (administrator/staf) — profil + CRUD paket travel
+Route::middleware(['auth', 'role:administrator'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('profile', [AdminProfileController::class, 'show'])->name('profile.show');
     Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // CRUD Katalog Paket Travel
+    Route::resource('packages', AdminPackageController::class)->names('packages');
 });

@@ -1,499 +1,192 @@
-/* =========================================================
-   Bramjono Transwisata - JS halaman statis (public/*.html)
-   Menu, modal, filter, dan state login (login & register
-   sendiri ditangani form blade di /login & /register)
-   ========================================================= */
-
-/* ------------------------- util ------------------------- */
-
-function currentPage() {
-    var path = window.location.pathname.split('/').pop();
-    return path || 'index.html';
+function toast(message) {
+  let el = document.querySelector(".toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(() => el.classList.remove("show"), 2400);
 }
-
 function refreshIcons() {
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-    }
+  if (window.lucide?.createIcons) window.lucide.createIcons();
 }
-
-/* ------------------------- menu & sidebar ------------------------- */
-
 function toggleMenu() {
-    var nav = document.querySelector('.nav-links');
-    if (!nav) return;
-    var open = !nav.classList.contains('open');
-    nav.classList.toggle('open', open);
-    nav.classList.toggle('hidden', !open);
+  document.querySelector(".nav-links")?.classList.toggle("open");
 }
-
 function toggleSidebar() {
-    var side = document.querySelector('.sidebar');
-    if (side) side.classList.toggle('open');
+  document.querySelector(".sidebar")?.classList.toggle("open");
 }
-
-/* ------------------------- modal ------------------------- */
-
-var modalActionHandler = null;
-
-function openModal(title, body, actionLabel, onAction) {
-    var modal = document.getElementById('modal');
-    if (!modal) {
-        window.alert(typeof body === 'string' ? body : '');
-        return false;
-    }
-
-    var titleEl = modal.querySelector('[data-modal-title]');
-    var bodyEl = modal.querySelector('[data-modal-body]');
-    var actionEl = modal.querySelector('[data-modal-action]');
-
-    if (titleEl) titleEl.textContent = title || 'Konfirmasi';
-    if (bodyEl) {
-        if (typeof body === 'string') bodyEl.textContent = body;
-        else bodyEl.innerHTML = body || '';
-    }
-    if (actionEl) actionEl.textContent = actionLabel || 'Tutup';
-
-    modalActionHandler = typeof onAction === 'function' ? onAction : null;
-    modal.classList.add('open');
-    refreshIcons();
-    return false;
+function openModal(title, body, action = "Simpan") {
+  const modal = document.getElementById("modal");
+  if (!modal) return;
+  modal.querySelector("[data-modal-title]").textContent = title;
+  modal.querySelector("[data-modal-body]").innerHTML = body;
+  modal.querySelector("[data-modal-action]").textContent = action;
+  modal.classList.add("show");
+  refreshIcons();
 }
-
 function closeModal() {
-    var modal = document.getElementById('modal');
-    if (modal) modal.classList.remove('open');
-    modalActionHandler = null;
+  document.getElementById("modal")?.classList.remove("show");
 }
-
-function demoAction(message) {
-    return openModal('Informasi', message, 'Tutup');
+function demoAction(message = "Perubahan berhasil disimpan.") {
+  toast(message);
 }
-
-/* ------------------------- toast notifikasi ------------------------- */
-
-var TOAST_MAP = {
-    login_success: ['success', 'Berhasil masuk! Selamat datang kembali.'],
-    register_success: ['success', 'Pendaftaran berhasil! Kamu sudah otomatis masuk.'],
-    logout_success: ['info', 'Kamu sudah keluar. Sampai jumpa!'],
-    reset_success: ['success', 'Password berhasil diganti! Silakan masuk dengan password baru.'],
-};
-
-function showToast(type, message) {
-    var toast = document.createElement('div');
-    toast.className = 'app-toast app-toast-' + type;
-    toast.innerHTML =
-        '<span class="app-toast-icon">' +
-        (type === 'success'
-            ? '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.3 3.3 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>'
-            : '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v.5a.75.75 0 001.5 0v-.5zM10 9a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 9z" clip-rule="evenodd"/></svg>') +
-        '</span><p>' + message + '</p>' +
-        '<button type="button" aria-label="Tutup">&times;</button>';
-    toast.querySelector('button').addEventListener('click', function () {
-        toast.remove();
-    });
-    document.body.appendChild(toast);
-    setTimeout(function () {
-        if (toast.parentNode) toast.remove();
-    }, 4000);
-}
-
-function initToast() {
-    var params = new URLSearchParams(window.location.search);
-    var status = params.get('status');
-    if (status && TOAST_MAP[status]) {
-        showToast(TOAST_MAP[status][0], TOAST_MAP[status][1]);
-        params.delete('status');
-        var query = params.toString();
-        window.history.replaceState(
-            {},
-            '',
-            window.location.pathname + (query ? '?' + query : '') + window.location.hash
-        );
-    }
-}
-
-/* ------------------------- csrf + request ------------------------- */
-
-var csrfToken = null;
-
-async function getCsrfToken(force) {
-    if (csrfToken && !force) return csrfToken;
-    var res = await fetch('/api/csrf', {
-        headers: { Accept: 'application/json' },
-        credentials: 'same-origin',
-    });
-    var data = await res.json();
-    csrfToken = data.token;
-    return csrfToken;
-}
-
-async function apiSend(method, url, payload, attempt) {
-    attempt = attempt || 0;
-    var token = await getCsrfToken(attempt > 0);
-    var body = new URLSearchParams();
-    body.append('_token', token);
-    Object.keys(payload || {}).forEach(function (key) {
-        var value = payload[key];
-        if (value !== undefined && value !== null) body.append(key, value);
-    });
-
-    var res = await fetch(url, {
-        method: method,
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        },
-        body: body.toString(),
-        credentials: 'same-origin',
-    });
-
-    var text = await res.text();
-    var data = null;
-    try {
-        data = JSON.parse(text);
-    } catch (e) {
-        data = null;
-    }
-
-    // token kedaluwarsa -> ambil token baru lalu coba sekali lagi
-    if (res.status === 419 && attempt < 1) {
-        return apiSend(method, url, payload, attempt + 1);
-    }
-
-    return {
-        ok: res.ok,
-        status: res.status,
-        data: data,
-        isJson: data !== null,
-    };
-}
-
-/* ------------------------- profil ------------------------- */
-// edit profil pindah ke Blade: /profile (ProfileController).
-// sisa fungsi handleProfileSave() yang fetch ke PUT /me sudah dihapus.
-
-/* ------------------------- submit form generik ------------------------- */
-
-function submitDemoForm(event, message) {
-    event.preventDefault();
-
-    openModal('Berhasil', (message || '').trim(), 'Tutup');
-    return false;
-}
-
-/* ------------------------- filter paket & galeri ------------------------- */
-
 function filterCards() {
-    var search = document.getElementById('searchPackage');
-    var type = document.getElementById('typeFilter');
-    var keyword = search ? search.value.toLowerCase().trim() : '';
-    var typeValue = type ? type.value : 'all';
-
-    document.querySelectorAll('.package-grid .card').forEach(function (card) {
-        var text = card.textContent.toLowerCase();
-        var cardType = card.getAttribute('data-package') || '';
-        var matchKeyword = !keyword || text.indexOf(keyword) !== -1;
-        var matchType = typeValue === 'all' || cardType === typeValue;
-        card.style.display = matchKeyword && matchType ? '' : 'none';
-    });
+  const q = (
+    document.getElementById("searchPackage")?.value || ""
+  ).toLowerCase();
+  const type = document.getElementById("typeFilter")?.value || "all";
+  document.querySelectorAll("[data-package]").forEach((card) => {
+    const text = card.textContent.toLowerCase(),
+      kind = card.dataset.package;
+    card.style.display =
+      text.includes(q) && (type === "all" || kind === type) ? "" : "none";
+  });
 }
-
-function initGalleryFilter() {
-    var tabs = document.querySelectorAll('[data-gallery-filter]');
-    if (!tabs.length) return;
-
-    tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            tabs.forEach(function (t) {
-                t.classList.remove('active');
-            });
-            tab.classList.add('active');
-
-            var filter = tab.getAttribute('data-gallery-filter');
-            document.querySelectorAll('[data-gallery]').forEach(function (item) {
-                var show = filter === 'all' || item.getAttribute('data-gallery') === filter;
-                item.style.display = show ? '' : 'none';
-            });
-        });
-    });
+function updateTotal() {
+  const price = Number(document.getElementById("unitPrice")?.value || 0);
+  const qty = Math.max(
+    1,
+    Number(document.getElementById("participant")?.value || 1),
+  );
+  const out = document.getElementById("totalPrice");
+  if (out) out.textContent = (price * qty).toLocaleString("id-ID");
+  const sum = document.getElementById("participantSummary");
+  if (sum) sum.textContent = qty + " orang";
 }
-
-/* ------------------------- total booking ------------------------- */
-
-function initBookingSummary() {
-    var participant = document.getElementById('participant');
-    var unitPrice = document.getElementById('unitPrice');
-    if (!participant) return;
-
-    function update() {
-        var qty = Math.max(1, parseInt(participant.value, 10) || 1);
-        var price = unitPrice ? parseInt(unitPrice.value, 10) || 0 : 0;
-        var total = price * qty;
-
-        var summary = document.getElementById('participantSummary');
-        var totalEl = document.getElementById('totalPrice');
-        if (summary) summary.textContent = qty + ' orang';
-        if (totalEl) totalEl.textContent = total.toLocaleString('id-ID');
-    }
-
-    participant.addEventListener('input', update);
-    update();
+function submitDemoForm(e, message) {
+  e.preventDefault();
+  demoAction(message || "Data berhasil disimpan.");
+  return false;
 }
-
-/* ------------------------- auth ------------------------- */
-
-var AUTH = { authenticated: false, user: null };
-
-function initialsOf(name) {
-    return (name || '')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(function (word) {
-            return word.charAt(0).toUpperCase();
-        })
-        .join('');
-}
-
-function fillUser(user) {
-    document.querySelectorAll('[data-user]').forEach(function (el) {
-        var key = el.getAttribute('data-user');
-        var value =
-            key === 'initials'
-                ? initialsOf(user.name)
-                : key === 'wa'
-                  ? user.phone
-                  : user[key];
-
-        if (value === undefined || value === null) return;
-
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = value;
-        else el.textContent = value;
-    });
-}
-
-function fillNavUser(user) {
-    if (!user) return;
-
-    // link Panel hanya untuk admin / superadmin
-    var panel = document.querySelector('[data-panel]');
-    if (panel) {
-        if (user.role === 'superadmin') {
-            panel.href = 'superadmin.html';
-            panel.hidden = false;
-        } else if (user.role === 'administrator' || user.role === 'admin') {
-            panel.href = 'admin.html';
-            panel.hidden = false;
-        }
-    }
-}
-
-function isAdminPage() {
-    var page = currentPage();
-    return page === 'admin.html' || page.indexOf('admin-') === 0;
-}
-
-function fillAdminChrome() {
-    if (!AUTH.authenticated || !AUTH.user) return;
-    if (!isAdminPage() && currentPage() !== 'superadmin.html') return;
-
-    document.querySelectorAll('.admin-user span:first-child').forEach(function (el) {
-        el.textContent = AUTH.user.name || el.textContent;
-    });
-    document.querySelectorAll('.admin-avatar').forEach(function (el) {
-        el.textContent = initialsOf(AUTH.user.name);
-    });
-
-    var sidebar = document.querySelector('.sidebar');
-    if (sidebar && !sidebar.querySelector('[data-logout]')) {
-        var link = document.createElement('a');
-        link.className = 'side-link';
-        link.href = '#';
-        link.setAttribute('data-logout', '');
-        link.innerHTML =
-            '<i data-lucide="log-out"></i><span>Keluar</span>';
-        sidebar.appendChild(link);
-        refreshIcons();
-    }
-}
-
-async function logout(event) {
-    if (event) event.preventDefault();
-
-    try {
-        await apiSend('POST', '/logout', {});
-    } catch (e) {
-        // tetap dianggap keluar di sisi client
-    }
-
-    window.location.href = 'index.html?status=logout_success';
-    return false;
-}
-
-function bookingStatusLabel(status) {
-    var map = {
-        menunggu_verifikasi: ['Menunggu Verifikasi', 'orange'],
-        disetujui: ['Disetujui', 'green'],
-        ditolak: ['Ditolak', 'orange'],
-        dibatalkan: ['Dibatalkan', 'orange'],
-        selesai: ['Selesai', 'green'],
+function confirmDemo(title, message) {
+  openModal(
+    title,
+    `<p style="color:var(--muted);margin:10px 0 0">${message}</p>`,
+    "Ya, Lanjutkan",
+  );
+  const btn = document.querySelector("[data-modal-action]");
+  if (btn)
+    btn.onclick = () => {
+      closeModal();
+      demoAction("Perubahan berhasil.");
     };
-    return map[status] || ['Menunggu Verifikasi', 'orange'];
 }
-
-function rupiah(value) {
-    var number = parseFloat(value) || 0;
-    return 'Rp ' + number.toLocaleString('id-ID');
+const USER_KEY = "bramjono_user";
+function getUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY));
+  } catch (e) {
+    return null;
+  }
 }
-
-async function loadBookings() {
-    var list = document.querySelector('.history-list');
-    var loginCard = document.querySelector('.history-login');
-    if (!list) return;
-
-    try {
-        var res = await fetch('/api/bookings', {
-            headers: { Accept: 'application/json' },
-            credentials: 'same-origin',
-        });
-        if (!res.ok) return;
-
-        var data = await res.json();
-        var bookings = data.bookings || [];
-
-        if (loginCard) loginCard.hidden = true;
-        list.hidden = false;
-
-        if (!bookings.length) {
-            list.innerHTML =
-                '<div class="form-card history-empty">' +
-                '<h2>Belum ada pesanan</h2>' +
-                '<p class="muted">Riwayat pesanan kamu akan muncul di sini setelah booking paket pertama.</p>' +
-                '<a class="btn btn-primary" href="packages.html">Lihat Paket Wisata</a>' +
-                '</div>';
-            return;
-        }
-
-        list.innerHTML = bookings
-            .map(function (booking) {
-                var label = bookingStatusLabel(booking.status_booking);
-                var date = booking.tanggal || '';
-                return (
-                    '<div class="history-card">' +
-                    '<div>' +
-                    '<span class="badge ' + label[1] + '">' + label[0] + '</span>' +
-                    '<h3>' + (booking.kode || '-') + ' · ' + (booking.paket || 'Paket Wisata') + '</h3>' +
-                    '<p>' + date + ' · ' + booking.jumlah_peserta + ' peserta</p>' +
-                    '</div>' +
-                    '<strong>' + rupiah(booking.total_harga) + '</strong>' +
-                    '</div>'
-                );
-            })
-            .join('');
-    } catch (e) {
-        // biarkan konten statis kalau endpoint bermasalah
-    }
+function saveUser(user) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
-
-async function initAuth() {
-    try {
-        var res = await fetch('/me', {
-            headers: { Accept: 'application/json' },
-            credentials: 'same-origin',
-        });
-        AUTH = await res.json();
-    } catch (e) {
-        AUTH = { authenticated: false, user: null };
-    }
-
-    var user = AUTH.authenticated ? AUTH.user : null;
-    var page = currentPage();
-
-    document.querySelectorAll('[data-auth="in"]').forEach(function (el) {
-        el.hidden = !user;
-    });
-    document.querySelectorAll('[data-auth="out"]').forEach(function (el) {
-        el.hidden = !!user;
-    });
-
-    // panel admin/superadmin hanya untuk role yang berhak
-    var allowedRoles = ['administrator', 'admin', 'superadmin'];
-    if (page === 'superadmin.html' && (!user || user.role !== 'superadmin')) {
-        window.location.replace('/login');
-        return;
-    }
-    if (isAdminPage() && (!user || allowedRoles.indexOf(user.role) === -1)) {
-        window.location.replace('/login');
-        return;
-    }
-
-    if (!user) {
-        return;
-    }
-
-    fillUser(user);
-    fillNavUser(user);
-    fillAdminChrome();
-
-    if (page === 'history.html') loadBookings();
+function logout() {
+  localStorage.removeItem(USER_KEY);
+  window.location.href = "index.html";
 }
-
-/* ------------------------- init ------------------------- */
-
-document.addEventListener('DOMContentLoaded', function () {
-    refreshIcons();
-    initToast();
-    initGalleryFilter();
-    initBookingSummary();
-
-    // dropdown layanan & pengelola (aman untuk sentuh / klik)
-    document.querySelectorAll('.nav-dropdown > button').forEach(function (button) {
-        button.addEventListener('click', function (event) {
-            event.preventDefault();
-            var dropdown = button.parentElement;
-            var willOpen = !dropdown.classList.contains('open');
-            document.querySelectorAll('.nav-dropdown.open').forEach(function (other) {
-                other.classList.remove('open');
-            });
-            dropdown.classList.toggle('open', willOpen);
-        });
-    });
-
-    document.addEventListener('click', function (event) {
-        if (!event.target.closest('.nav-dropdown')) {
-            document.querySelectorAll('.nav-dropdown.open').forEach(function (dropdown) {
-                dropdown.classList.remove('open');
-            });
-        }
-
-        if (event.target.closest('[data-logout]')) {
-            logout(event);
-        }
-
-        var demoButton = event.target.closest('[data-demo]');
-        if (demoButton) demoAction(demoButton.getAttribute('data-demo'));
-
-        // tutup modal
-        if (event.target.closest('[data-modal-close]')) {
-            closeModal();
-            return;
-        }
-
-        var actionButton = event.target.closest('[data-modal-action]');
-        if (actionButton) {
-            if (modalActionHandler) modalActionHandler();
-            else closeModal();
-            return;
-        }
-
-        if (event.target.id === 'modal') closeModal();
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeModal();
-    });
-
-    initAuth();
+function escapeHTML(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const id = e.target.querySelector("input").value.trim(),
+    name = id.split("@")[0];
+  saveUser({
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    email: id.includes("@") ? id : "",
+    wa: id.includes("@") ? "" : id,
+    initials: name.slice(0, 2).toUpperCase(),
+  });
+  window.location.href = "history.html";
+  return false;
+}
+function renderAuthNav() {
+  const user = getUser(),
+    actions = document.querySelector(".nav-actions");
+  if (!user || !actions) return;
+  actions.style.display = "none";
+  actions.insertAdjacentHTML(
+    "beforebegin",
+    `<div class="nav-dropdown">
+      <button type="button"><i data-lucide="user-round"></i> ${escapeHTML(user.name)}</button>
+      <div class="dropdown-menu">
+        <a href="history.html"><i data-lucide="receipt"></i> Pesanan Saya</a
+        ><a href="profile.html"><i data-lucide="user"></i> Profil</a
+        ><a href="#" onclick="logout();return false"
+          ><i data-lucide="log-out"></i> Keluar</a
+        >
+      </div>
+    </div>`,
+  );
+}
+function renderAuthState() {
+  const user = getUser();
+  document.querySelectorAll("[data-auth]").forEach((el) => {
+    el.hidden = (el.dataset.auth === "in") !== !!user;
+  });
+  document.querySelectorAll("[data-user]").forEach((el) => {
+    const value = user && user[el.dataset.user];
+    if (!value) return;
+    if (el.tagName === "INPUT") el.value = value;
+    else el.textContent = value;
+  });
+}
+function setupHomeChoices() {
+  const service = document.getElementById("homeService");
+  service?.addEventListener("change", () => {
+    if (service.value) window.location.href = service.value;
+  });
+  const destination = document.getElementById("homeDestination");
+  destination?.addEventListener("change", () => {
+    if (destination.value)
+      window.location.href =
+        "packages.html?destination=" + encodeURIComponent(destination.value);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  document
+    .querySelectorAll("[data-demo]")
+    .forEach((btn) =>
+      btn.addEventListener("click", () =>
+        demoAction(btn.dataset.demo || undefined),
+      ),
+    );
+  document
+    .querySelectorAll("[data-modal-close]")
+    .forEach((b) => b.addEventListener("click", closeModal));
+  document.getElementById("modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "modal") closeModal();
+  });
+  document
+    .getElementById("participant")
+    ?.addEventListener("input", updateTotal);
+  updateTotal();
+  setupHomeChoices();
+  renderAuthNav();
+  renderAuthState();
+  refreshIcons();
+});
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest("[data-gallery-filter]");
+  if (!btn) return;
+  document
+    .querySelectorAll("[data-gallery-filter]")
+    .forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  const filter = btn.dataset.galleryFilter;
+  document
+    .querySelectorAll("[data-gallery]")
+    .forEach(
+      (card) =>
+        (card.style.display =
+          filter === "all" || card.dataset.gallery === filter ? "" : "none"),
+    );
 });

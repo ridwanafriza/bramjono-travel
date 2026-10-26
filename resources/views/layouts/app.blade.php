@@ -5,10 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Bramjono Transwisata')</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
 
-<body class="flex min-h-screen flex-col bg-paper font-sans text-ink">
+<body>
 
     {{--
         Navbar — markup & class SAMA PERSIS dengan halaman beranda
@@ -17,40 +18,42 @@
     --}}
     <header class="navbar">
         <div class="container nav-inner">
-            <a class="brand" href="/index.html"><img src="{{ asset('assets/logo-bramjono.png') }}"
+            <a class="brand" href="{{ route('home') }}"><img src="{{ asset('assets/logo-bramjono.png') }}"
                     alt="Bramjono Transwisata" /><span>Bramjono<small>TRANSWISATA</small></span></a>
             <button class="mobile-toggle" onclick="toggleMenu()" aria-label="Buka menu">
                 <i data-lucide="menu"></i>
             </button>
             <nav class="nav-links">
-                <a class="" href="/index.html">Beranda</a>
+                <a class="" href="{{ route('home') }}">Beranda</a>
+                <a class="" href="{{ route('packages.index') }}">Layanan</a>
                 <div class="nav-dropdown">
-                    <button type="button">Layanan</button>
+                    <button type="button">Kategori Paket</button>
                     <div class="dropdown-menu">
-                        <a href="/packages.html">Open Trip</a><a href="/custom.html">Custom Trip</a><a
-                            href="/rental.html">Sewa Travel</a>
+                        <a href="{{ route('packages.paket-travel') }}">Paket Travel</a>
+                        <a href="{{ route('packages.open-trip') }}">Open Trip</a>
+                        <a href="{{ route('packages.custom-travel') }}">Custom Travel</a>
                     </div>
                 </div>
                 <a class="" href="/about.html">About</a><a class="" href="/gallery.html">Galeri</a><a class=""
-                    href="/index.html#kontak">Kontak</a>
+                    href="{{ route('home') }}#kontak">Kontak</a>
                 <div class="nav-actions" data-auth="out" @auth hidden @endauth>
-                    <a class="btn btn-outline" href="{{ route('login') }}">Masuk</a><a class="btn btn-primary"
-                        href="{{ route('register') }}">Daftar</a>
+                    <a class="btn btn-outline" href="{{ route('login') }}">Masuk</a>
+                    <a class="btn btn-primary" href="{{ route('register') }}">Daftar</a>
                 </div>
                 <div class="nav-user" data-auth="in" @guest hidden @endguest>
                     @auth
                         @if (auth()->user()->isSuperadmin())
-                            <a class="nav-panel" data-panel href="/superadmin"><i data-lucide="layout-dashboard"></i>
+                            <a class="nav-panel" data-panel href="{{ route('superadmin.dashboard') }}"><i data-lucide="layout-dashboard"></i>
                                 Panel</a>
                         @elseif (auth()->user()->isAdmin())
-                            <a class="nav-panel" data-panel href="/administrator/profile"><i
+                            <a class="nav-panel" data-panel href="{{ route('admin.profile.show') }}"><i
                                     data-lucide="layout-dashboard"></i> Panel</a>
                         @endif
                         <a class="nav-profile" href="{{ route('profile') }}">
                             <i data-lucide="circle-user-round"></i>
                             <span data-user="name">{{ auth()->user()->name }}</span>
                         </a>
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" style="display:inline">
                             @csrf
                             <button class="nav-logout" type="submit" title="Keluar" aria-label="Keluar">
                                 <i data-lucide="log-out"></i>
@@ -62,7 +65,7 @@
         </div>
     </header>
 
-    <main class="flex-1">
+    <main>
         @yield('content')
     </main>
 
@@ -107,62 +110,55 @@
         </script>
     @endif
 
-    <footer class="border-t border-gray-100 bg-white">
-        <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-                <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono Transwisata"
-                    class="h-14 w-14 rounded-lg object-cover">
-                <p class="mt-3 max-w-xs text-sm leading-relaxed text-gray-500">
-                    Teman perjalanan untuk open trip, custom trip, dan sewa kendaraan wisata.
-                </p>
-            </div>
-            <div>
-                <h4 class="text-sm font-semibold">Layanan</h4>
-                <div class="mt-3 flex flex-col gap-2 text-sm text-gray-500">
-                    <a href="/packages.html" class="hover:text-brand-600">Open Trip</a>
-                    <a href="/custom.html" class="hover:text-brand-600">Custom Trip</a>
-                    <a href="/rental.html" class="hover:text-brand-600">Sewa Travel</a>
-                </div>
-            </div>
-            <div>
-                <h4 class="text-sm font-semibold">Informasi</h4>
-                <div class="mt-3 flex flex-col gap-2 text-sm text-gray-500">
-                    <a href="/about.html" class="hover:text-brand-600">Tentang Kami</a>
-                    <a href="/gallery.html" class="hover:text-brand-600">Galeri & Dokumentasi</a>
-                    <a href="/history.html" class="hover:text-brand-600">Pesanan Saya</a>
-                </div>
-            </div>
-            <div>
-                <h4 class="text-sm font-semibold">Kontak</h4>
-                <div class="mt-3 flex flex-col gap-2 text-sm text-gray-500">
-                    <span>Jl. Raya Magetan No. 123</span>
-                    <a href="tel:082112345678" class="hover:text-brand-600">0821 1234 5678</a>
-                    <a href="mailto:bramjono.transwisata@gmail.com"
-                        class="hover:text-brand-600">bramjono.transwisata@gmail.com</a>
-                </div>
-            </div>
+    <footer class="footer">
+      <div class="container footer-grid">
+        <div>
+          <img
+            src="{{ asset('assets/logo-bramjono.png') }}"
+            alt="Bramjono"
+            style="
+              width: 150px;
+              height: auto;
+              background: #fff;
+              border-radius: 10px;
+              padding: 7px;
+              margin-bottom: 12px;
+            "
+          />
+          <p>
+            Teman perjalanan untuk Paket Travel, Open Trip, Custom Travel (Custom Trip & Carter), dan sewa kendaraan wisata.
+          </p>
         </div>
-        <div class="border-t border-gray-100 py-5 text-center text-sm text-gray-500">
-            &copy; {{ date('Y') }} Bramjono Transwisata. Travel & transportasi wisata.
+        <div>
+          <h4>Layanan</h4>
+          <a href="{{ route('packages.index') }}">Katalog Paket</a>
+          <a href="{{ route('packages.paket-travel') }}">Paket Travel</a>
+          <a href="{{ route('packages.open-trip') }}">Open Trip</a>
+          <a href="{{ route('packages.custom-travel') }}">Custom Travel</a>
         </div>
+        <div>
+          <h4>Informasi</h4>
+          <a href="/about.html">Tentang Kami</a>
+          <a href="/gallery.html">Galeri & Dokumentasi</a>
+          <a href="/history.html">Pesanan Saya</a>
+        </div>
+        <div id="kontak">
+          <h4>Kontak</h4>
+          <a href="#">Jl. Raya Magetan No. 123</a>
+          <a href="tel:082112345678">0821 1234 5678</a>
+          <a href="mailto:bramjono.transwisata@gmail.com">bramjono.transwisata@gmail.com</a>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        © {{ date('Y') }} Bramjono Transwisata. Travel & transportasi wisata.
+      </div>
     </footer>
 
-    {{-- lucide lokal (hasil npm install lucide), sama dengan halaman statis --}}
-    <script src="{{ asset('js/vendor/lucide.min.js') }}"></script>
+    <script src="{{ asset('js/app.js') }}"></script>
     <script>
-        lucide.createIcons();
-
-        // loading state: disable tombol submit saat form dikirim (cegah double-click)
-        document.querySelectorAll('form[data-loading-form]').forEach(function (form) {
-            form.addEventListener('submit', function () {
-                var button = form.querySelector('button[type="submit"]');
-                if (button && !button.disabled) {
-                    button.disabled = true;
-                    button.dataset.label = button.textContent;
-                    button.textContent = button.dataset.loadingLabel || 'Memproses...';
-                }
-            });
-        });
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
     </script>
 </body>
 

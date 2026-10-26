@@ -31,9 +31,15 @@
     @endif
 
     <div class="side-label">Operasional</div>
-    <a class="side-link {{ request()->is('admin-packages.html') ? 'active' : '' }}" href="/admin-packages.html">
-        <i data-lucide="map"></i><span>Paket Wisata</span>
-    </a>
+    @if (Route::has('admin.packages.index'))
+        <a class="side-link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}">
+            <i data-lucide="map"></i><span>Paket Wisata</span>
+        </a>
+    @else
+        <a class="side-link {{ request()->is('admin-packages.html') ? 'active' : '' }}" href="/admin-packages.html">
+            <i data-lucide="map"></i><span>Paket Wisata</span>
+        </a>
+    @endif
     <a class="side-link {{ request()->is('admin-rentals.html') ? 'active' : '' }}" href="/admin-rentals.html">
         <i data-lucide="bus-front"></i><span>Sewa Travel</span>
     </a>

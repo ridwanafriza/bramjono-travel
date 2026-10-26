@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return match ($user?->role) {
                 'superadmin' => '/superadmin',
-                'administrator', 'admin' => '/administrator/profile',
+                'administrator', 'admin' => '/admin/profile',
                 default => '/index.html',
             };
         });
