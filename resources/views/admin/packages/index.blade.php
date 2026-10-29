@@ -53,7 +53,15 @@
             <tbody>
                 @forelse ($packages as $package)
                     <tr>
-                        <td><strong>{{ $package->nama_paket }}</strong></td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px">
+                                @if ($package->foto_destinasi_url)
+                                    <img src="{{ $package->foto_destinasi_url }}" alt="Foto {{ $package->nama_paket }}"
+                                        style="width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex-shrink: 0">
+                                @endif
+                                <strong>{{ $package->nama_paket }}</strong>
+                            </div>
+                        </td>
                         <td>{{ $package->kategori_label }}</td>
                         <td>{{ $package->opsi_makan_label }}</td>
                         <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>

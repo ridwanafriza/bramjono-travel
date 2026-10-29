@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class TravelPackage extends Model
 {
@@ -13,6 +14,7 @@ class TravelPackage extends Model
         'nama_paket',
         'kategori',
         'deskripsi',
+        'foto_destinasi',
         'tingkat_budget',
         'opsi_makan',
         'minimal_peserta',
@@ -57,6 +59,19 @@ class TravelPackage extends Model
         'Minibus',
         'Lainnya',
     ];
+
+    /**
+     * URL publik foto destinasi. Null kalau paket belum punya foto
+     * (view katalog akan memakai gambar cadangan).
+     */
+    public function getFotoDestinasiUrlAttribute(): ?string
+    {
+        if (! $this->foto_destinasi) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->foto_destinasi);
+    }
 
     public function getKategoriLabelAttribute(): string
     {

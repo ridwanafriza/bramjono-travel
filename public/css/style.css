@@ -2405,3 +2405,19 @@ textarea:focus {
 input.input-error {
   border-color: #d0402f;
 }
+
+/* Pratinjau foto destinasi paket (upload WebP) */
+.foto-preview {
+  margin-top: 10px;
+  max-width: 360px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f5f7f7;
+}
+.foto-preview img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\TravelPackage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -47,29 +48,12 @@ class PackageController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'nama_paket' => ['required', 'string', 'max:150'],
-            'kategori' => ['required', Rule::in(array_keys(TravelPackage::KATEGORI_LABELS))],
-            'deskripsi' => ['nullable', 'string'],
-            'tingkat_budget' => ['nullable', 'integer', 'min:1'],
-            'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
-            'minimal_peserta' => ['nullable', 'integer', 'min:1'],
-            'harga_per_orang' => ['required', 'numeric', 'min:0'],
-            'nama_kendaraan' => ['nullable', 'string', 'max:100'],
-            'tipe_kendaraan' => ['nullable', Rule::in(TravelPackage::TIPE_KENDARAAN_OPTIONS)],
-            'kapasitas_kendaraan' => ['nullable', 'integer', 'min:1'],
-            'nama_hotel' => ['nullable', 'string', 'max:150'],
-            'kategori_hotel' => ['nullable', 'integer', 'min:1'],
-            'is_active' => ['nullable', 'boolean'],
-        ], [
-            'nama_paket.required' => 'Nama paket wajib diisi.',
-            'kategori.required' => 'Kategori paket wajib diisi.',
-            'kategori.in' => 'Kategori paket tidak valid.',
-            'harga_per_orang.required' => 'Harga per orang wajib diisi.',
-            'harga_per_orang.numeric' => 'Harga per orang harus berupa angka.',
-        ]);
-
+        $data = $this->validatedData($request);
         $data['is_active'] = $request->boolean('is_active');
+
+        if ($request->hasFile('foto_destinasi')) {
+            $data['foto_destinasi'] = $request->file('foto_destinasi')->store('packages', 'public');
+        }
 
         TravelPackage::create($data);
 
@@ -97,23 +81,21 @@ class PackageController extends Controller
 
     public function update(Request $request, TravelPackage $package)
     {
-        $data = $request->validate([
-            'nama_paket' => ['required', 'string', 'max:150'],
-            'kategori' => ['required', Rule::in(array_keys(TravelPackage::KATEGORI_LABELS))],
-            'deskripsi' => ['nullable', 'string'],
-            'tingkat_budget' => ['nullable', 'integer', 'min:1'],
-            'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
-            'minimal_peserta' => ['nullable', 'integer', 'min:1'],
-            'harga_per_orang' => ['required', 'numeric', 'min:0'],
-            'nama_kendaraan' => ['nullable', 'string', 'max:100'],
-            'tipe_kendaraan' => ['nullable', Rule::in(TravelPackage::TIPE_KENDARAAN_OPTIONS)],
-            'kapasitas_kendaraan' => ['nullable', 'integer', 'min:1'],
-            'nama_hotel' => ['nullable', 'string', 'max:150'],
-            'kategori_hotel' => ['nullable', 'integer', 'min:1'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
+        $data = $this->validatedData($request);
         $data['is_active'] = $request->boolean('is_active');
+
+        if ($request->hasFile('foto_destinasi')) {
+            $fotoBaru = $request->file('foto_destinasi')->store('packages', 'public');
+
+            if ($package->foto_destinasi) {
+                Storage::disk('public')->delete($package->foto_destinasi);
+            }
+
+            $data['foto_destinasi'] = $fotoBaru;
+        } elseif ($request->boolean('hapus_foto') && $package->foto_destinasi) {
+            Storage::disk('public')->delete($package->foto_destinasi);
+            $data['foto_destinasi'] = null;
+        }
 
         $package->update($data);
 
@@ -124,10 +106,48 @@ class PackageController extends Controller
 
     public function destroy(TravelPackage $package)
     {
+        if ($package->foto_destinasi) {
+            Storage::disk('public')->delete($package->foto_destinasi);
+        }
+
         $package->delete();
 
         return redirect()
             ->route('admin.packages.index')
             ->with('success', 'Paket travel berhasil dihapus.');
+    }
+
+    /**
+     * Aturan validasi dipakai bersama oleh store() dan update().
+     */
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
+            'nama_paket' => ['required', 'string', 'max:150'],
+            'kategori' => ['required', Rule::in(array_keys(TravelPackage::KATEGORI_LABELS))],
+            'deskripsi' => ['nullable', 'string'],
+            'foto_destinasi' => ['nullable', 'image', 'mimes:webp', 'mimetypes:image/webp', 'max:4096'],
+            'tingkat_budget' => ['nullable', 'integer', 'min:1'],
+            'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
+            'minimal_peserta' => ['nullable', 'integer', 'min:1'],
+            'harga_per_orang' => ['required', 'numeric', 'min:0'],
+            'nama_kendaraan' => ['nullable', 'string', 'max:100'],
+            'tipe_kendaraan' => ['nullable', Rule::in(TravelPackage::TIPE_KENDARAAN_OPTIONS)],
+            'kapasitas_kendaraan' => ['nullable', 'integer', 'min:1'],
+            'nama_hotel' => ['nullable', 'string', 'max:150'],
+            'kategori_hotel' => ['nullable', 'integer', 'min:1'],
+            'is_active' => ['nullable', 'boolean'],
+            'hapus_foto' => ['nullable', 'boolean'],
+        ], [
+            'nama_paket.required' => 'Nama paket wajib diisi.',
+            'kategori.required' => 'Kategori paket wajib diisi.',
+            'kategori.in' => 'Kategori paket tidak valid.',
+            'harga_per_orang.required' => 'Harga per orang wajib diisi.',
+            'harga_per_orang.numeric' => 'Harga per orang harus berupa angka.',
+            'foto_destinasi.image' => 'Foto destinasi harus berupa gambar.',
+            'foto_destinasi.mimes' => 'Foto destinasi harus berformat WebP.',
+            'foto_destinasi.mimetypes' => 'Foto destinasi harus berformat WebP.',
+            'foto_destinasi.max' => 'Ukuran foto destinasi maksimal 4 MB.',
+        ]);
     }
 }

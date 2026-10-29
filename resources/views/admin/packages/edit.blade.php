@@ -13,7 +13,7 @@
     </div>
 
     <div class="form-card" style="max-width: 900px">
-        <form method="POST" action="{{ route('admin.packages.update', $package) }}">
+        <form method="POST" action="{{ route('admin.packages.update', $package) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -99,6 +99,23 @@
                 </label>
 
                 <label class="full">
+                    Foto Destinasi Wisata (WebP)
+                    <input type="file" name="foto_destinasi" accept="image/webp,.webp" data-foto-input>
+                    <small class="muted">Hanya file WebP, ukuran maksimal 4 MB. Unggah file baru untuk mengganti foto lama.</small>
+                    @error('foto_destinasi')<div class="form-error">{{ $message }}</div>@enderror
+                    <div class="foto-preview" data-foto-preview @if (! $package->foto_destinasi_url) hidden @endif>
+                        <img @if ($package->foto_destinasi_url) src="{{ $package->foto_destinasi_url }}" @endif alt="Foto destinasi {{ $package->nama_paket }}">
+                    </div>
+                </label>
+
+                @if ($package->foto_destinasi_url)
+                    <label class="full" style="flex-direction: row; align-items: center; gap: 10px">
+                        <input type="checkbox" name="hapus_foto" value="1" @checked(old('hapus_foto')) style="width: auto">
+                        <span>Hapus foto destinasi saat ini</span>
+                    </label>
+                @endif
+
+                <label class="full">
                     Deskripsi Paket
                     <textarea name="deskripsi" rows="5">{{ old('deskripsi', $package->deskripsi) }}</textarea>
                     @error('deskripsi')<div class="form-error">{{ $message }}</div>@enderror
@@ -116,4 +133,21 @@
             </div>
         </form>
     </div>
+
+    <script>
+        document.querySelectorAll('[data-foto-input]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var preview = input.parentElement.querySelector('[data-foto-preview]');
+                var img = preview ? preview.querySelector('img') : null;
+                var file = input.files && input.files[0];
+
+                if (!preview || !img || !file) {
+                    return;
+                }
+
+                img.src = URL.createObjectURL(file);
+                preview.hidden = false;
+            });
+        });
+    </script>
 @endsection

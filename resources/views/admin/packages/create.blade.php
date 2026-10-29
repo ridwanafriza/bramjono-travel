@@ -13,7 +13,7 @@
     </div>
 
     <div class="form-card" style="max-width: 900px">
-        <form method="POST" action="{{ route('admin.packages.store') }}">
+        <form method="POST" action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
             @csrf
 
             <div class="form-grid">
@@ -99,6 +99,16 @@
                 </label>
 
                 <label class="full">
+                    Foto Destinasi Wisata (WebP)
+                    <input type="file" name="foto_destinasi" accept="image/webp,.webp" data-foto-input>
+                    <small class="muted">Hanya file WebP, ukuran maksimal 4 MB. Foto ini tampil di katalog customer.</small>
+                    @error('foto_destinasi')<div class="form-error">{{ $message }}</div>@enderror
+                    <div class="foto-preview" data-foto-preview hidden>
+                        <img alt="Pratinjau foto destinasi">
+                    </div>
+                </label>
+
+                <label class="full">
                     Deskripsi Paket
                     <textarea name="deskripsi" rows="5">{{ old('deskripsi') }}</textarea>
                     @error('deskripsi')<div class="form-error">{{ $message }}</div>@enderror
@@ -116,4 +126,22 @@
             </div>
         </form>
     </div>
+
+    <script>
+        document.querySelectorAll('[data-foto-input]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var preview = input.parentElement.querySelector('[data-foto-preview]');
+                var img = preview ? preview.querySelector('img') : null;
+                var file = input.files && input.files[0];
+
+                if (!preview || !img || !file) {
+                    if (preview) preview.hidden = true;
+                    return;
+                }
+
+                img.src = URL.createObjectURL(file);
+                preview.hidden = false;
+            });
+        });
+    </script>
 @endsection
