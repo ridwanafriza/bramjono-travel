@@ -3,20 +3,35 @@
 @section('title', 'Dashboard - Bramjono Transwisata')
 
 @section('content')
-    <div class="mx-auto max-w-md px-4 py-14">
-        <div class="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
-            <img src="{{ asset('assets/logo-bramjono.jpg') }}" alt="Bramjono" class="mx-auto h-16 w-16 rounded-full object-cover">
-            <h1 class="mt-5 text-2xl font-bold">Halo, {{ auth()->user()->name }}!</h1>
-            <p class="mt-1.5 text-sm text-gray-500">
-                Kamu masuk sebagai {{ auth()->user()->role }}.
+    <section class="auth-page">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img src="{{ asset('assets/logo-bramjono.png') }}" alt="Bramjono">
+            </div>
+
+            <h1>Halo, {{ auth()->user()->name }}!</h1>
+            <p>Kamu masuk sebagai {{ auth()->user()->roleLabel() }}.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 10px">
+                <a class="btn btn-primary" style="width: 100%" href="{{ route('profile') }}">Kelola Profil</a>
+                @auth
+                    @if (auth()->user()->isSuperadmin() && Route::has('superadmin.dashboard'))
+                        <a class="btn btn-outline" style="width: 100%" href="{{ route('superadmin.dashboard') }}">Buka Panel Superadmin</a>
+                    @elseif (auth()->user()->isAdmin() && Route::has('admin.profile.show'))
+                        <a class="btn btn-outline" style="width: 100%" href="{{ route('admin.profile.show') }}">Buka Panel Admin</a>
+                    @endif
+                @endauth
+                <a class="btn btn-outline" style="width: 100%" href="{{ route('packages.index') }}">Lihat Katalog Paket</a>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-soft" style="width: 100%">Keluar</button>
+                </form>
+            </div>
+
+            <p class="auth-footer">
+                Butuh bantuan? <a href="{{ route('home') }}#kontak">Hubungi kami</a>
             </p>
-
-            <form method="POST" action="{{ route('logout') }}" class="mt-8">
-                @csrf
-                <button type="submit" class="btn-outline w-full">Keluar</button>
-            </form>
         </div>
-    </div>
+    </section>
 @endsection
-
-

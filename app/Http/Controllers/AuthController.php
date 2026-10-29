@@ -56,11 +56,11 @@ class AuthController extends Controller
             ]);
         }
 
-        // redirect ke halaman tujuan + bawa status biar bisa ditampilkan toast
+        // redirect ke halaman tujuan + toast sukses (partials/toast)
         $target = session()->pull('url.intended') ?: $this->homePathFor(Auth::user());
-        $separator = str_contains($target, '?') ? '&' : '?';
 
-        return redirect()->to($target.$separator.'status=login_success');
+        return redirect()->to($target)
+            ->with('success', 'Berhasil masuk! Selamat datang kembali.');
     }
 
     public function showRegister(): View
@@ -96,7 +96,8 @@ class AuthController extends Controller
             ]);
         }
 
-        return redirect()->to($this->homePathFor($user).'?status=register_success');
+        return redirect()->to($this->homePathFor($user))
+            ->with('success', 'Pendaftaran berhasil! Kamu sudah otomatis masuk.');
     }
 
     public function showForgotPassword(): View
@@ -122,7 +123,7 @@ class AuthController extends Controller
         $status = Password::sendResetLink($request->only('email'));
 
         if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', 'reset_link_sent');
+            return back()->with('success', 'Tautan reset password sudah dikirim ke email kamu. Cek inbox (atau folder spam).');
         }
 
         return back()
@@ -161,7 +162,8 @@ class AuthController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->to(route('login').'?status=reset_success');
+            return redirect()->route('login')
+                ->with('success', 'Password berhasil diganti! Silakan masuk dengan password baru.');
         }
 
         return back()
@@ -180,7 +182,8 @@ class AuthController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        return redirect()->to(route('login').'?status=logout_success');
+        return redirect()->route('login')
+            ->with('info', 'Kamu sudah keluar. Sampai jumpa!');
     }
 
     /**
@@ -265,7 +268,7 @@ class AuthController extends Controller
         return match ($user?->role) {
             'superadmin' => '/superadmin',
             'administrator', 'admin' => '/admin/profile',
-            default => 'index.html',
+            default => '/',
         };
     }
 

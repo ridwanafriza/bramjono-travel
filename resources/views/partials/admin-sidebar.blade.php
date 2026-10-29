@@ -3,9 +3,10 @@
 
     - Link "Pengguna" hanya muncul untuk superadmin (aturan keputusan #4 di PROFIL.md).
     - Route profil menyesuaikan role: superadmin -> superadmin.profile.show,
-      administrator -> admin.profile.show.
-    - Menu operasional (paket, sewa, jadwal, kendaraan, pemesanan) masih menuju
-      halaman statis di public/ sampai fitur CRUD Blade-nya dibuat.
+    administrator -> admin.profile.show.
+    - Menu operasional (paket, jadwal) sudah route Blade dinamis;
+    sisanya (sewa, kendaraan, pemesanan) masih halaman statis di public/
+    sampai fitur CRUD Blade-nya dibuat.
 --}}
 @php
     $me = auth()->user();
@@ -25,25 +26,22 @@
             <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
         </a>
     @else
-        <a class="side-link {{ request()->is('admin.html') ? 'active' : '' }}" href="/admin.html">
+        <a class="side-link {{ request()->routeIs('admin.profile.*') ? 'active' : '' }}"
+            href="{{ route('admin.profile.show') }}">
             <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
         </a>
     @endif
 
     <div class="side-label">Operasional</div>
-    @if (Route::has('admin.packages.index'))
-        <a class="side-link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}">
-            <i data-lucide="map"></i><span>Paket Wisata</span>
-        </a>
-    @else
-        <a class="side-link {{ request()->is('admin-packages.html') ? 'active' : '' }}" href="/admin-packages.html">
-            <i data-lucide="map"></i><span>Paket Wisata</span>
-        </a>
-    @endif
+    <a class="side-link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}"
+        href="{{ route('admin.packages.index') }}">
+        <i data-lucide="map"></i><span>Paket Wisata</span>
+    </a>
     <a class="side-link {{ request()->is('admin-rentals.html') ? 'active' : '' }}" href="/admin-rentals.html">
         <i data-lucide="bus-front"></i><span>Sewa Travel</span>
     </a>
-    <a class="side-link {{ request()->is('admin-schedules.html') ? 'active' : '' }}" href="/admin-schedules.html">
+    <a class="side-link {{ request()->routeIs('admin.schedules.*') ? 'active' : '' }}"
+        href="{{ route('admin.schedules.index') }}">
         <i data-lucide="calendar-days"></i><span>Jadwal</span>
     </a>
     <a class="side-link {{ request()->is('admin-vehicles.html') ? 'active' : '' }}" href="/admin-vehicles.html">
@@ -69,7 +67,7 @@
         href="{{ route($profileRoute) }}">
         <i data-lucide="user-cog"></i><span>Profil Saya</span>
     </a>
-    <a class="side-link" href="/index.html">
+    <a class="side-link" href="{{ route('home') }}">
         <i data-lucide="external-link"></i><span>Lihat Website</span>
     </a>
 </aside>

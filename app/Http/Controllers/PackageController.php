@@ -82,7 +82,7 @@ class PackageController extends Controller
         return view('packages.custom-travel', compact('packages'));
     }
 
-    public function customTrip(): View
+    public function customTrip(): \Illuminate\Http\RedirectResponse
     {
         return redirect()->route('packages.custom-travel');
     }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
@@ -82,12 +83,16 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
 });
 
-// panel admin (administrator/staf) — profil + CRUD paket travel
-Route::middleware(['auth', 'role:administrator'])->prefix('admin')->name('admin.')->group(function () {
+// panel admin — profil + CRUD paket & jadwal
+// role:administrator,superadmin = FR07 jadwal (dan katalog) boleh diakses kedua role
+Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('profile', [AdminProfileController::class, 'show'])->name('profile.show');
     Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
 
     // CRUD Katalog Paket Travel
     Route::resource('packages', AdminPackageController::class)->names('packages');
+
+    // CRUD Data Jadwal Trip (FR07)
+    Route::resource('schedules', AdminScheduleController::class)->names('schedules');
 });

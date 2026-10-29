@@ -57,6 +57,9 @@
             <h2 style="font-size: 22px">Jadwal</h2>
             <p>Daftar jadwal keberangkatan untuk paket ini.</p>
         </div>
+        @if (in_array($package->kategori, \App\Models\Schedule::KATEGORI_JADWAL, true))
+            <a class="btn btn-primary" href="{{ route('admin.schedules.create', ['package_id' => $package->id]) }}">+ Tambah Jadwal</a>
+        @endif
     </div>
 
     <div class="table-wrap">
@@ -68,20 +71,29 @@
                     <th>Kuota Kursi</th>
                     <th>Kursi Terisi</th>
                     <th>Status</th>
+                    <th>Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($package->schedules as $schedule)
                     <tr>
-                        <td>{{ $schedule->tanggal_berangkat }}</td>
-                        <td>{{ $schedule->tanggal_pulang }}</td>
+                        <td>{{ $schedule->tanggal_berangkat?->format('d M Y') }}</td>
+                        <td>{{ $schedule->tanggal_pulang?->format('d M Y') }}</td>
                         <td>{{ $schedule->kuota_kursi }}</td>
                         <td>{{ $schedule->kursi_terisi ?? 0 }}</td>
-                        <td>{{ $schedule->status ?? '-' }}</td>
+                        <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
+                        <td>
+                            <a class="btn btn-soft" href="{{ route('admin.schedules.edit', $schedule) }}">Edit</a>
+                            <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}" style="display: inline" onsubmit="return confirm('Yakin hapus jadwal tanggal {{ $schedule->tanggal_berangkat?->format('d M Y') }}?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger">Hapus</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 24px" class="muted">Belum ada jadwal</td>
+                        <td colspan="6" style="text-align: center; padding: 24px" class="muted">Belum ada jadwal</td>
                     </tr>
                 @endforelse
             </tbody>

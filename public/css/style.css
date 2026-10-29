@@ -163,6 +163,80 @@ img {
   gap: 8px;
   align-items: center;
 }
+/* navbar saat user sudah login (nama + tombol panel & keluar) */
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 4px;
+}
+.nav-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  max-width: 220px;
+  transition: 0.15s;
+}
+.nav-profile:hover {
+  border-color: #d5d5cd;
+  background: #f4f4f1;
+}
+.nav-profile svg {
+  width: 20px;
+  height: 20px;
+  color: var(--orange);
+  flex-shrink: 0;
+}
+.nav-profile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-panel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fdebd0;
+  color: #ac6205;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.nav-panel:hover {
+  background: #fbdcb8;
+}
+.nav-panel svg {
+  width: 16px;
+  height: 16px;
+}
+.nav-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #d0402f;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.nav-logout:hover {
+  background: #fdefed;
+  border-color: #f4c9c4;
+}
+.nav-logout svg {
+  width: 18px;
+  height: 18px;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -819,6 +893,12 @@ img {
   place-items: center;
   font-weight: 800;
 }
+.admin-user > a {
+  transition: opacity 0.15s;
+}
+.admin-user > a:hover {
+  opacity: 0.8;
+}
 .admin-content {
   padding: 30px;
 }
@@ -1013,6 +1093,19 @@ img {
   }
   .nav-actions {
     display: none;
+  }
+  .nav-user {
+    margin: 12px 0 0;
+    flex-wrap: wrap;
+  }
+  .nav-profile {
+    flex: 1;
+    max-width: none;
+    justify-content: center;
+  }
+  .nav-panel {
+    flex: 1 0 100%;
+    justify-content: center;
   }
   .hero {
     padding: 45px 0;
@@ -1929,6 +2022,15 @@ textarea:focus {
   width: auto;
   margin: 0;
 }
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 2px;
+}
+.auth-card form .form-row-between {
+  margin: 0;
+}
 .footer {
   margin-top: 0;
 }
@@ -2184,4 +2286,122 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ---------------------------- toast notifikasi ---------------------------- */
+
+.app-toast {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 300;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 340px;
+  background: #fff;
+  border: 1px solid #ececea;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+  animation: app-toast-in 0.25s ease;
+}
+
+@keyframes app-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-toast p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink, #1b1b18);
+  flex: 1;
+}
+
+.app-toast button {
+  background: none;
+  border: none;
+  color: #9b9b94;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.app-toast button:hover {
+  color: #1b1b18;
+}
+
+.app-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.app-toast-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app-toast-success .app-toast-icon {
+  background: #e7f6ec;
+  color: #1f8a4c;
+}
+
+.app-toast-error .app-toast-icon {
+  background: #fdefed;
+  color: #c94848;
+}
+
+.app-toast-info .app-toast-icon {
+  background: #e8f0fe;
+  color: #2f6fd0;
+}
+
+/* pesan flash panel admin (dipakai sebelum toast / fallback) */
+
+.alert-success {
+  background: #e6f6ec;
+  border: 1px solid #bfe6cd;
+  color: #16794a;
+  border-radius: 11px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.form-error {
+  background: #fdefed;
+  border: 1px solid #f6cfc9;
+  color: #b93a28;
+  border-radius: 11px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.field-error {
+  display: block;
+  margin-top: 2px;
+  color: #d0402f;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.input-error,
+input.input-error {
+  border-color: #d0402f;
 }

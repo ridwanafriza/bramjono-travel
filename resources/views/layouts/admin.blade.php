@@ -35,7 +35,7 @@
                     <h1>@yield('heading', 'Panel Admin')</h1>
                 </div>
                 <div class="admin-user">
-                    <a href="{{ route($profileRoute) }}" class="hover:opacity-80"
+                    <a href="{{ route($profileRoute) }}"
                         title="Halaman profil saya">{{ auth()->user()->name }}</a>
                     <a href="{{ route($profileRoute) }}" class="admin-avatar"
                         title="Halaman profil saya">{{ auth()->user()->initials() }}</a>
@@ -52,13 +52,7 @@
             </header>
 
             <div class="admin-content">
-                {{-- pesan flash dari controller (->with('success', ...) / ->with('error', ...)) --}}
-                @if (session('success'))
-                    <div class="alert-success">{{ session('success') }}</div>
-                @endif
-                @if (session('error'))
-                    <div class="form-error">{{ session('error') }}</div>
-                @endif
+                @include('partials.toast')
 
                 @yield('content')
             </div>

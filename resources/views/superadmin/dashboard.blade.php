@@ -29,7 +29,7 @@
             <div class="section-head" style="margin-bottom: 15px">
                 <div>
                     <h2 style="font-size: 22px">Pengguna terbaru</h2>
-                    <p>Akun yang terdaftar di database (ms_users).</p>
+                    {{-- <p>Akun yang terdaftar di database (ms_users).</p> --}}
                 </div>
                 <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">
                     Lihat semua <i data-lucide="arrow-right"></i>
@@ -70,7 +70,7 @@
                 <a class="quick" href="{{ route('superadmin.users.index') }}"><i data-lucide="users"></i> Kelola Pengguna</a>
                 <a class="quick" href="{{ route('superadmin.users.create') }}"><i data-lucide="user-plus"></i> Tambah Akun</a>
                 <a class="quick" href="{{ route('superadmin.profile.show') }}"><i data-lucide="user-cog"></i> Profil Saya</a>
-                <a class="quick" href="/index.html"><i data-lucide="external-link"></i> Lihat Website</a>
+                <a class="quick" href="{{ route('home') }}"><i data-lucide="external-link"></i> Lihat Website</a>
             </div>
         </section>
     </div>
