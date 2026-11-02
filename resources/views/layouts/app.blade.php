@@ -25,9 +25,8 @@
             </button>
             <nav class="nav-links">
                 <a class="" href="{{ route('home') }}">Beranda</a>
-                <a class="" href="{{ route('packages.index') }}">Layanan</a>
                 <div class="nav-dropdown">
-                    <button type="button">Kategori Paket</button>
+                    <button type="button">Katalog Paket</button>
                     <div class="dropdown-menu">
                         <a href="{{ route('packages.paket-travel') }}">Paket Travel</a>
                         <a href="{{ route('packages.open-trip') }}">Open Trip</a>
