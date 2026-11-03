@@ -54,8 +54,14 @@
 
                 <label>
                     Password Baru (opsional)
-                    <input name="password" type="password" autocomplete="new-password"
-                        placeholder="Biarkan kosong kalau tidak diganti">
+                    <span class="field-wrap">
+                        <input name="password" type="password" autocomplete="new-password"
+                            placeholder="Biarkan kosong kalau tidak diganti">
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                     @error('password')
                         <span class="field-error">{{ $message }}</span>
                     @enderror
@@ -63,7 +69,13 @@
 
                 <label>
                     Ulangi Password Baru
-                    <input name="password_confirmation" type="password" autocomplete="new-password">
+                    <span class="field-wrap">
+                        <input name="password_confirmation" type="password" autocomplete="new-password">
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                 </label>
             </div>
 

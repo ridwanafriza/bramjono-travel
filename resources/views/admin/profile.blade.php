@@ -56,7 +56,13 @@
                 <div class="form-grid">
                     <label class="full">
                         Password Lama
-                        <input name="current_password" type="password" autocomplete="current-password" required>
+                        <span class="field-wrap">
+                            <input name="current_password" type="password" autocomplete="current-password" required>
+                            <button type="button" class="pw-toggle" data-pw-toggle
+                                aria-label="Tampilkan password" title="Tampilkan password">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </span>
                         @error('current_password')
                             <span class="field-error">{{ $message }}</span>
                         @enderror
@@ -64,7 +70,13 @@
 
                     <label>
                         Password Baru
-                        <input name="password" type="password" autocomplete="new-password">
+                        <span class="field-wrap">
+                            <input name="password" type="password" autocomplete="new-password">
+                            <button type="button" class="pw-toggle" data-pw-toggle
+                                aria-label="Tampilkan password" title="Tampilkan password">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </span>
                         @error('password')
                             <span class="field-error">{{ $message }}</span>
                         @enderror
@@ -72,7 +84,13 @@
 
                     <label>
                         Ulangi Password Baru
-                        <input name="password_confirmation" type="password" autocomplete="new-password">
+                        <span class="field-wrap">
+                            <input name="password_confirmation" type="password" autocomplete="new-password">
+                            <button type="button" class="pw-toggle" data-pw-toggle
+                                aria-label="Tampilkan password" title="Tampilkan password">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </span>
                     </label>
                 </div>
 

@@ -36,14 +36,21 @@
 
                 <label for="password">
                     Password
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        placeholder="••••••••"
-                        required
-                        class="@error('password') input-error @enderror"
-                    >
+                    <span class="field-wrap">
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            placeholder="••••••••"
+                            required
+                            autocomplete="current-password"
+                            class="@error('password') input-error @enderror"
+                        >
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                     @error('password')
                         <span class="field-error">{{ $message }}</span>
                     @enderror

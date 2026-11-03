@@ -62,6 +62,7 @@
     {{-- lucide lokal (sama dengan halaman statis); toggleSidebar kecil di bawah
          menggantikan public/js/app.js yang isinya banyak script halaman statis --}}
     <script src="{{ asset('js/vendor/lucide.min.js') }}"></script>
+    <script src="{{ asset('js/password-toggle.js') }}"></script>
     <script>
         function toggleSidebar() {
             var side = document.querySelector('.sidebar');

@@ -85,19 +85,19 @@ class AuthController extends Controller
             'role' => 'customer',
         ]);
 
-        // langsung login setelah daftar
-        Auth::login($user);
-        $request->session()->regenerate();
-
+        // Registrasi TIDAK langsung login: user diarahkan ke halaman depan dulu
+        // (masih guest, navbar menampilkan tombol Masuk), lalu login manual
+        // lewat halaman login dengan kredensialnya sendiri.
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
                 'user' => $this->userPayload($user),
+                'redirect' => $this->homePathFor($user),
             ]);
         }
 
         return redirect()->to($this->homePathFor($user))
-            ->with('success', 'Pendaftaran berhasil! Kamu sudah otomatis masuk.');
+            ->with('success', 'Pendaftaran berhasil! Silakan masuk dengan akun kamu.');
     }
 
     public function showForgotPassword(): View

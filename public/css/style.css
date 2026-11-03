@@ -2406,6 +2406,46 @@ input.input-error {
   border-color: #d0402f;
 }
 
+/* ---- Icon mata (Lucide): lihat / sembunyikan password ----
+   .field-wrap membungkus input + tombol supaya tombol bisa diposisikan
+   tepat di sebelah kanan input (register, login, ganti password). */
+.field-wrap {
+  position: relative;
+  display: block;
+  padding-top: 6px; /* pengganti margin-top input bawaan */
+}
+.field-wrap > input {
+  margin: 0; /* tinggi wrapper = tinggi input persis */
+  padding-right: 42px; /* ruang buat ikon mata */
+}
+.field-wrap .pw-toggle {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  bottom: 0;
+  width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.field-wrap .pw-toggle:hover {
+  color: var(--ink);
+}
+.field-wrap .pw-toggle:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+.field-wrap .pw-toggle svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
 /* Pratinjau foto destinasi paket (upload WebP) */
 .foto-preview {
   margin-top: 10px;

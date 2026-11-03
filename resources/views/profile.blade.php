@@ -22,10 +22,10 @@
                     <p class="muted" style="margin: 0">{{ $user->email }}</p>
                     <span class="status {{ $user->isSuperadmin() ? 'pending' : 'success' }}">{{ $user->roleLabel() }}</span>
                     {{-- TODO: ubah foto profil (belum ada kolom avatar di ms_users) --}}
-                    <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 16px" disabled
+                    {{-- <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 16px" disabled
                         title="Fitur ubah foto belum tersedia">
                         Ubah Foto
-                    </button>
+                    </button> --}}
                 </aside>
 
                 <div style="display: flex; flex-direction: column; gap: 20px">
@@ -83,9 +83,15 @@
                         <div class="form-grid">
                             <label>
                                 Password Lama
-                                <input id="current_password" name="current_password" type="password"
-                                    autocomplete="current-password"
-                                    class="@error('current_password') input-error @enderror">
+                                <span class="field-wrap">
+                                    <input id="current_password" name="current_password" type="password"
+                                        autocomplete="current-password"
+                                        class="@error('current_password') input-error @enderror">
+                                    <button type="button" class="pw-toggle" data-pw-toggle
+                                        aria-label="Tampilkan password" title="Tampilkan password">
+                                        <i data-lucide="eye"></i>
+                                    </button>
+                                </span>
                                 @error('current_password')
                                     <span class="field-error">{{ $message }}</span>
                                 @enderror
@@ -93,9 +99,15 @@
 
                             <label>
                                 Password Baru
-                                <input id="password" name="password" type="password" autocomplete="new-password"
-                                    placeholder="Minimal 8 karakter"
-                                    class="@error('password') input-error @enderror">
+                                <span class="field-wrap">
+                                    <input id="password" name="password" type="password" autocomplete="new-password"
+                                        placeholder="Minimal 8 karakter"
+                                        class="@error('password') input-error @enderror">
+                                    <button type="button" class="pw-toggle" data-pw-toggle
+                                        aria-label="Tampilkan password" title="Tampilkan password">
+                                        <i data-lucide="eye"></i>
+                                    </button>
+                                </span>
                                 @error('password')
                                     <span class="field-error">{{ $message }}</span>
                                 @enderror
@@ -103,9 +115,15 @@
 
                             <label class="full">
                                 Ulangi Password Baru
-                                <input id="password_confirmation" name="password_confirmation" type="password"
-                                    autocomplete="new-password"
-                                    class="@error('password_confirmation') input-error @enderror">
+                                <span class="field-wrap">
+                                    <input id="password_confirmation" name="password_confirmation" type="password"
+                                        autocomplete="new-password"
+                                        class="@error('password_confirmation') input-error @enderror">
+                                    <button type="button" class="pw-toggle" data-pw-toggle
+                                        aria-label="Tampilkan password" title="Tampilkan password">
+                                        <i data-lucide="eye"></i>
+                                    </button>
+                                </span>
                                 @error('password_confirmation')
                                     <span class="field-error">{{ $message }}</span>
                                 @enderror

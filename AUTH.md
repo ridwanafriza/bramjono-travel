@@ -15,7 +15,7 @@ Singkatnya:
 4. User bisa **logout** → session dihapus, balik ke halaman login
 
 **MVP yang sudah jalan:**
-- Register → data masuk DB, user langsung auto-login
+- Register → data masuk DB, lalu diarahkan ke halaman depan untuk login manual
 - Login pakai email ATAU no. WhatsApp
 - Logout
 - Halaman dashboard (placeholder, nanti diisi fitur lain)
@@ -47,10 +47,11 @@ routes/web.php  →  "POST /register → AuthController@register"
 AuthController@register:
    1. validate()      — cek input (kosong? email duplikat? password < 8?)
    2. User::create()  — INSERT INTO ms_users ...
-   3. Auth::login()   — bikin session, user dianggap login
-   4. redirect()      — pindah ke /dashboard
+   3. redirect()      — pindah ke / (halaman depan, masih GUEST — tidak auto-login)
         ↓
-resources/views/dashboard.blade.php  →  tampil "Halo, nama!"
+resources/views/packages/home.blade.php  →  navbar tampilkan tombol "Masuk"
+        ↓
+[User tekan "Masuk", isi kredensial, login]  →  baru dianggap login
 ```
 
 Login & logout alurnya mirip, cuma beda di proses controller-nya.
@@ -238,14 +239,10 @@ public function register(Request $request)
         'role' => 'customer',             // semua pendaftar web = customer
     ]);
 
-    // 3. AUTO LOGIN — user tidak perlu login ulang setelah daftar
-    Auth::login($user);
-
-    // 4. SESSION BARU
-    $request->session()->regenerate();
-
-    // 5. REDIRECT KE DASHBOARD
-    return redirect()->route('dashboard');
+    // 3. TIDAK AUTO-LOGIN — user diarahkan ke halaman depan dulu,
+    //    lalu login manual lewat tombol "Masuk" di navbar
+    return redirect()->to($this->homePathFor($user))
+        ->with('success', 'Pendaftaran berhasil! Silakan masuk dengan akun kamu.');
 }
 ```
 
@@ -426,7 +423,7 @@ Status yang tersedia:
 | Status | Pesan |
 |---|---|
 | `login_success` | Berhasil masuk! Selamat datang kembali. |
-| `register_success` | Pendaftaran berhasil! Kamu sudah otomatis masuk. |
+| `register_success` | Pendaftaran berhasil! Silakan masuk dengan akun kamu. |
 | `logout_success` | Kamu sudah keluar. Sampai jumpa! |
 | `reset_success` | Password berhasil diganti! Silakan masuk dengan password baru. |
 
@@ -519,17 +516,19 @@ Buka `http://localhost:8000`.
 3. Isi password < 8 karakter → browser menolak (hint `minlength`)
 4. Isi password & konfirmasi beda → submit → error "Konfirmasi Password tidak cocok."
 5. Isi email yang sudah terdaftar → submit → error "Email sudah digunakan."
-6. Isi form benar → submit → redirect ke `index.html`, muncul **toast hijau**
-   "Pendaftaran berhasil! Kamu sudah otomatis masuk."
-7. Cek phpMyAdmin → tabel `ms_users` ada data baru, password-nya hash (bukan plain text)
+6. Isi form benar → submit → redirect ke halaman depan, muncul **toast hijau**
+   "Pendaftaran berhasil! Silakan masuk dengan akun kamu." — navbar masih
+   menampilkan tombol **Masuk** (user BELUM login)
+7. Tekan **Masuk**, login dengan email tadi → baru dianggap login
+8. Cek phpMyAdmin → tabel `ms_users` ada data baru, password-nya hash (bukan plain text)
 
 **Test login:**
-1. Logout (klik ikon keluar di navbar) → redirect ke `/login`, muncul **toast biru**
-   "Kamu sudah keluar. Sampai jumpa!"
-2. Buka `/login`
-3. Login pakai email yang tadi → redirect ke `index.html`, muncul **toast hijau**
+1. Dari halaman depan (hasil register, masih tombol **Masuk**) → buka `/login`
+2. Login pakai email yang tadi → redirect ke halaman depan, muncul **toast hijau**
    "Berhasil masuk! Selamat datang kembali."
-4. Logout, login lagi pakai no. HP → juga berhasil
+3. Klik ikon keluar di navbar → redirect ke `/login`, muncul **toast biru**
+   "Kamu sudah keluar. Sampai jumpa!"
+4. Login lagi pakai no. HP → juga berhasil
 5. Login pakai password salah → inline error "Email / No. WhatsApp atau password salah."
 6. Centang "Ingat saya" → tutup browser, buka lagi `/dashboard` → masih login
 7. Login 11x berturut-turut dengan password salah → percobaan ke-11 kena **429 Too Many Requests**

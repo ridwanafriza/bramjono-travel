@@ -28,11 +28,18 @@
                     @enderror
                 </label>
 
+                {{-- .field-wrap = wadah relative biar ikon mata bisa dipasang di kanan --}}
                 <label for="password">
                     Password Baru
-                    <input id="password" name="password" type="password" placeholder="Minimal 8 karakter"
-                        required minlength="8"
-                        class="@error('password') input-error @enderror">
+                    <span class="field-wrap">
+                        <input id="password" name="password" type="password" placeholder="Minimal 8 karakter"
+                            required minlength="8" autocomplete="new-password"
+                            class="@error('password') input-error @enderror">
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                     @error('password')
                         <span class="field-error">{{ $message }}</span>
                     @enderror
@@ -40,9 +47,15 @@
 
                 <label for="password_confirmation">
                     Ulangi Password Baru
-                    <input id="password_confirmation" name="password_confirmation" type="password"
-                        placeholder="Ketik ulang password baru" required minlength="8"
-                        class="@error('password_confirmation') input-error @enderror">
+                    <span class="field-wrap">
+                        <input id="password_confirmation" name="password_confirmation" type="password"
+                            placeholder="Ketik ulang password baru" required minlength="8" autocomplete="new-password"
+                            class="@error('password_confirmation') input-error @enderror">
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                     @error('password_confirmation')
                         <span class="field-error">{{ $message }}</span>
                     @enderror

@@ -21,7 +21,7 @@
     } else {
         $statusMap = [
             'login_success' => ['type' => 'success', 'message' => 'Berhasil masuk! Selamat datang kembali.'],
-            'register_success' => ['type' => 'success', 'message' => 'Pendaftaran berhasil! Kamu sudah otomatis masuk.'],
+            'register_success' => ['type' => 'success', 'message' => 'Pendaftaran berhasil! Silakan masuk dengan akun kamu.'],
             'logout_success' => ['type' => 'info', 'message' => 'Kamu sudah keluar. Sampai jumpa!'],
             'reset_success' => ['type' => 'success', 'message' => 'Password berhasil diganti! Silakan masuk dengan password baru.'],
             'reset_link_sent' => ['type' => 'success', 'message' => 'Tautan reset password sudah dikirim ke email kamu. Cek inbox (atau folder spam).'],

@@ -38,7 +38,8 @@ Kalau URL tidak ada di sini → error 404.
 Isinya method (fungsi):
   showLogin()  → cuma return view login (tampilan)
   login()      → terima input user, cek ke DB, kalau benar bikin session
-  register()   → terima input, bikin user baru di DB, langsung login
+  register()   → terima input, bikin user baru di DB, lalu diarahkan ke
+                 halaman depan (belum login — user login manual lewat tombol "Masuk")
   logout()     → hapus session
 ```
 

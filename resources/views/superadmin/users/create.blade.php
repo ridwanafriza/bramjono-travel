@@ -52,7 +52,13 @@
 
                 <label>
                     Password
-                    <input name="password" type="password" autocomplete="new-password" required>
+                    <span class="field-wrap">
+                        <input name="password" type="password" autocomplete="new-password" required>
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                     @error('password')
                         <span class="field-error">{{ $message }}</span>
                     @enderror
@@ -60,7 +66,13 @@
 
                 <label>
                     Ulangi Password
-                    <input name="password_confirmation" type="password" autocomplete="new-password" required>
+                    <span class="field-wrap">
+                        <input name="password_confirmation" type="password" autocomplete="new-password" required>
+                        <button type="button" class="pw-toggle" data-pw-toggle
+                            aria-label="Tampilkan password" title="Tampilkan password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </span>
                 </label>
             </div>
 
