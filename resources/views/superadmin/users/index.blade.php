@@ -14,14 +14,92 @@
         </a>
     </div>
 
-    {{-- pencarian sederhana by nama / email --}}
-    <form method="GET" action="{{ route('superadmin.users.index') }}" class="filters" style="grid-template-columns: 1fr auto">
-        <div class="field">
-            <label for="q">Cari pengguna</label>
-            <input id="q" name="q" type="search" value="{{ $search }}" placeholder="Nama atau email...">
+    {{-- Toolbar ringkas ala gambar: tombol Filter + kolom pencarian langsung
+         tampil (tanpa toggle/popup) dipepetkan ke kiri dengan ukuran kecil —
+         tidak stretch memenuhi lebar container. --}}
+    <form method="GET" action="{{ route('superadmin.users.index') }}">
+        <div class="filters filters-compact">
+            <div class="field field-filter">
+                <button type="button" class="btn btn-outline" onclick="openFilterModal()"
+                    aria-haspopup="dialog">
+                    <i data-lucide="sliders-horizontal"></i> <span class="btn-label">Filter</span>
+                    @if ($activeFilterCount > 0)
+                        <span class="filter-badge">{{ $activeFilterCount }}</span>
+                    @endif
+                </button>
+            </div>
+
+            <div class="field field-search">
+                <div class="input-icon toolbar-search">
+                    {{-- ikon dulu (kiri) baru input — dua-duanya item flex di dalam
+                         kotak yang sama, jadi isinya selalu selevel di tengah --}}
+                    <button type="submit" class="icon-submit" aria-label="Cari">
+                        <i data-lucide="search"></i>
+                    </button>
+                    <input id="q" name="q" type="search" value="{{ $search }}"
+                        placeholder="Cari nama atau email..." enterkeyhint="search"
+                        aria-label="Cari pengguna">
+                </div>
+            </div>
         </div>
-        <div class="field" style="justify-content: flex-end">
-            <button type="submit" class="btn btn-outline">Cari</button>
+
+        {{-- modal filter ("kulkas") — field-nya sengaja satu form dengan kolom
+             pencarian di atas supaya pencarian + filter terkirim bersamaan --}}
+        <div id="filterModal" class="modal" role="dialog" aria-modal="true"
+            aria-labelledby="filterTitle">
+            <div class="modal-card">
+                <div class="modal-head">
+                    <h3 id="filterTitle">Filter Pengguna</h3>
+                    <button type="button" class="modal-close" onclick="closeFilterModal()"
+                        aria-label="Tutup filter">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="form-grid" style="margin-top: 18px">
+                    <div class="field">
+                        <label for="f-name">Nama</label>
+                        <input id="f-name" name="name" type="text" value="{{ $filters['name'] }}"
+                            placeholder="Nama lengkap...">
+                    </div>
+                    <div class="field">
+                        <label for="f-email">Email</label>
+                        <input id="f-email" name="email" type="text" value="{{ $filters['email'] }}"
+                            placeholder="nama@email.com">
+                    </div>
+                    <div class="field">
+                        <label for="f-phone">No. WhatsApp</label>
+                        <input id="f-phone" name="phone" type="text" value="{{ $filters['phone'] }}"
+                            placeholder="081234567890">
+                    </div>
+                    <div class="field">
+                        <label for="f-role">Role</label>
+                        <select id="f-role" name="role">
+                            <option value="">Semua role</option>
+                            @foreach ($roleOptions as $value => $label)
+                                <option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="f-from">Terdaftar dari</label>
+                        <input id="f-from" name="registered_from" type="date"
+                            value="{{ $filters['registered_from'] }}">
+                    </div>
+                    <div class="field">
+                        <label for="f-to">Terdaftar sampai</label>
+                        <input id="f-to" name="registered_to" type="date"
+                            value="{{ $filters['registered_to'] }}">
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Reset</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="sliders-horizontal"></i> Terapkan Filter
+                    </button>
+                </div>
+            </div>
         </div>
     </form>
 
@@ -71,11 +149,47 @@
                 @empty
                     <tr>
                         <td colspan="6" style="text-align: center; padding: 34px 16px" class="muted">
-                            {{ $search !== '' ? 'Pengguna "'.$search.'" tidak ditemukan.' : 'Belum ada pengguna.' }}
+                            @if ($search !== '')
+                                Pengguna "{{ $search }}" tidak ditemukan.
+                            @elseif ($activeFilterCount > 0)
+                                Tidak ada pengguna yang cocok dengan filter.
+                            @else
+                                Belum ada pengguna.
+                            @endif
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
+
+    <script>
+        function openFilterModal() {
+            var modal = document.getElementById('filterModal');
+            if (!modal) return;
+            modal.classList.add('show');
+            var firstField = modal.querySelector('input, select');
+            if (firstField) firstField.focus();
+        }
+
+        function closeFilterModal() {
+            var modal = document.getElementById('filterModal');
+            if (modal) modal.classList.remove('show');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var modal = document.getElementById('filterModal');
+            if (modal) {
+                // klik area gelap di luar kartu = tutup modal
+                modal.addEventListener('click', function (event) {
+                    if (event.target === modal) closeFilterModal();
+                });
+            }
+
+            // tombol Esc = tutup modal
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') closeFilterModal();
+            });
+        });
+    </script>
 @endsection

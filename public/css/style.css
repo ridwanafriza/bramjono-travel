@@ -563,6 +563,146 @@ img {
   border-color: var(--cyan);
   box-shadow: 0 0 0 3px rgba(37, 185, 198, 0.12);
 }
+/* wrapper input pencarian — ikon search di kiri input sekaligus tombol submit */
+.input-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-icon input {
+  padding-left: 42px;
+}
+/* sembunyikan ikon clear bawaan type="search" biar tidak bentrok ikon kita */
+.input-icon input::-webkit-search-cancel-button {
+  display: none;
+}
+.input-icon .icon-submit {
+  position: absolute;
+  left: 5px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa6a7;
+}
+.input-icon .icon-submit:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.input-icon .icon-submit:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+.input-icon .icon-submit svg {
+  width: 16px;
+  height: 16px;
+}
+/* toolbar ringkas:
+   - Windows: tombol Filter MENYESUAIKAN isiannya (ikon + "Filter" + badge),
+     kontainer cari maks 300px (jangan panjang), dan KEDUANYA di KIRI
+     (justify-content flex-start → ruang kosong di kanan).
+   - mobile: tombol Filter jadi ikon saja, ukurannya menyesuaikan ikon,
+     search mengisi sisa layar (max-width dilepas di bawah 760px).
+   min-width: 0 WAJIB — aturan dasar .field punya min-width: 170px yang
+   bakal melebarkan kontainer filter kalau tidak dinolkan. Basis flex 0
+   bikin tidak pernah wrap — search tetap di kanan filter. */
+.filters-compact {
+  align-items: center;
+  justify-content: flex-start; /* kontrol di kiri */
+}
+.filters-compact .field-filter {
+  flex: 0 0 auto;
+  min-width: 0; /* ikon saja di mobile → kotak ikon, bukan 170px */
+  max-width: none;
+}
+.filters-compact .field-search {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 300px; /* Windows: kontainer cari jangan panjang */
+}
+.filters-compact .btn {
+  height: 46px;
+}
+/* kolom pencarian gaya gambar referensi: SATU kotak membulat berisi ikon
+   (kiri) + input. Keduanya item flex di dalam kotak yang sama sehingga
+   isinya selalu SELEVEL pas tengah — tidak bergantung posisi absolut ikon.
+   Nama class UNIK — jangan pakai .search-box (sudah dipakai widget
+   pencarian homepage: display:grid + padding 17px yang menimpa ini) */
+.toolbar-search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 46px; /* sama persis dengan tinggi tombol Filter */
+  padding: 0 12px 0 8px;
+  border: 1px solid #dbe2e1;
+  border-radius: 8px;
+  background: #fff;
+}
+.toolbar-search:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(37, 185, 198, 0.12);
+}
+.toolbar-search .icon-submit {
+  position: static; /* ikon jadi item flex — otomatis pas tengah */
+  flex: none;
+}
+.toolbar-search input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  /* reset margin-top:6px dari aturan global `input` (baris ~1798, untuk
+     form auth). Tanpa ini input tertahan 6px ke bawah: tingginya tinggal
+     38px (44 − 6 margin) dan teks jadi ~3px di bawah ikon search */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  /* line-height = tinggi isi kotak (46px − 2px border = 44px) → teks di
+     dalam input dipaksa pas tengah sehingga sejajar dengan ikon search */
+  line-height: 44px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.toolbar-search input:focus {
+  border: 0;
+  box-shadow: none;
+}
+.toolbar-search input::placeholder {
+  color: #9aa6a7;
+}
+/* mobile (≤760px): tulisan "Filter" dihapus → tombol jadi ikon saja dan
+   ukurannya menyesuaikan ikon; search maks dilepas jadi mengisi sisa
+   lebar layar, tetap di sebelah KANANNYA (basis 0 → tidak pernah turun
+   ke bawah) */
+@media (max-width: 760px) {
+  .filters-compact .btn-label {
+    display: none;
+  }
+  .filters-compact .field-search {
+    max-width: none;
+  }
+}
+/* badge jumlah filter aktif di tombol filter */
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
 .form-card {
   background: #fff;
   border: 1px solid var(--line);

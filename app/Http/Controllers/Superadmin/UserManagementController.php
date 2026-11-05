@@ -20,11 +20,40 @@ use Illuminate\View\View;
 class UserManagementController extends Controller
 {
     /**
-     * Daftar semua user + pencarian sederhana by nama/email.
+     * Daftar semua user + pencarian cepat (q) + filter detail lewat modal
+     * (nama, email, no. WA, role, tanggal terdaftar).
+     *
+     * Semua param lewat GET supaya hasil filter bisa di-share / di-refresh
+     * tanpa kehilangan state. Filter digabung (AND) dengan kolom pencarian.
      */
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q'));
+        $validated = $request->validate([
+            'q' => ['nullable', 'string'],
+            'name' => ['nullable', 'string'],
+            'email' => ['nullable', 'string'],
+            'phone' => ['nullable', 'string'],
+            'role' => ['nullable', 'string', Rule::in(User::roleValues())],
+            'registered_from' => ['nullable', 'date'],
+            'registered_to' => ['nullable', 'date', 'after_or_equal:registered_from'],
+        ], [
+            'role.in' => 'Role tidak dikenal.',
+            'registered_to.after_or_equal' => 'Tanggal "sampai" tidak boleh sebelum tanggal "dari".',
+        ]);
+
+        $search = trim((string) ($validated['q'] ?? ''));
+
+        $filters = [
+            'name' => trim((string) ($validated['name'] ?? '')),
+            'email' => trim((string) ($validated['email'] ?? '')),
+            'phone' => trim((string) ($validated['phone'] ?? '')),
+            'role' => $validated['role'] ?? '',
+            'registered_from' => $validated['registered_from'] ?? '',
+            'registered_to' => $validated['registered_to'] ?? '',
+        ];
+
+        // jumlah filter aktif — dipakai badge di tombol filter pada view
+        $activeFilterCount = count(array_filter($filters, fn ($value) => $value !== ''));
 
         $users = User::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -33,12 +62,21 @@ class UserManagementController extends Controller
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
+            ->when($filters['name'] !== '', fn ($query) => $query->where('name', 'like', "%{$filters['name']}%"))
+            ->when($filters['email'] !== '', fn ($query) => $query->where('email', 'like', "%{$filters['email']}%"))
+            ->when($filters['phone'] !== '', fn ($query) => $query->where('phone', 'like', "%{$filters['phone']}%"))
+            ->when($filters['role'] !== '', fn ($query) => $query->where('role', $filters['role']))
+            ->when($filters['registered_from'] !== '', fn ($query) => $query->whereDate('created_at', '>=', $filters['registered_from']))
+            ->when($filters['registered_to'] !== '', fn ($query) => $query->whereDate('created_at', '<=', $filters['registered_to']))
             ->latest()
             ->get();
 
         return view('superadmin.users.index', [
             'users' => $users,
             'search' => $search,
+            'filters' => $filters,
+            'activeFilterCount' => $activeFilterCount,
+            'roleOptions' => User::roleOptions(),
         ]);
     }
 
