@@ -9,22 +9,37 @@ class Booking extends Model
 {
     protected $table = 'tr_bookings';
 
+    // Tabel tr_bookings di database asli menggunakan kolom 'update_at'
+    // (tanpa huruf 'd'), bukan konvensi Laravel 'updated_at'.
+    // Nonaktifkan timestamps otomatis agar Laravel tidak mencoba
+    // menulis ke kolom 'updated_at' yang tidak ada.
+    public $timestamps = false;
+
     protected $fillable = [
         'user_id',
+        'ms_users_id_users',
         'schedule_id',
+        'package_id',
+        'tr_schedules_package_id',
         'nama_pemesan',
         'no_hp_pemesan',
         'email_pemesan',
         'jumlah_peserta',
         'total_harga',
         'status_pembayaran',
+        'bukti_transfer',
+        'nominal_bayar',
         'status_booking',
         'whatsapp_sent_at',
     ];
 
     protected $casts = [
         'total_harga' => 'decimal:2',
+        'nominal_bayar' => 'decimal:2',
         'whatsapp_sent_at' => 'datetime',
+        // timestamps dimatikan, jadi created_at di-cast manual supaya
+        // bisa dipanggil ->format() di view.
+        'created_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

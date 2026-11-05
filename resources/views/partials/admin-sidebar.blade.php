@@ -49,7 +49,7 @@
     </a>
 
     <div class="side-label">Transaksi</div>
-    <a class="side-link {{ request()->is('admin-bookings.html') ? 'active' : '' }}" href="/admin-bookings.html">
+    <a class="side-link {{ request()->routeIs('admin.bookings.*') ? 'active' : '' }}" href="{{ route('admin.bookings.index') }}">
         <i data-lucide="clipboard-list"></i><span>Pemesanan</span>
     </a>
 

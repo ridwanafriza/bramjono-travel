@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
@@ -68,6 +70,11 @@ Route::middleware('auth')->group(function () {
     Route::get('profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // booking pemesanan (customer)
+    Route::get('booking/{travelPackage}', [BookingController::class, 'create'])->name('booking.create');
+    Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
+    Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
 });
 
 // panel superadmin — role:superadmin = hanya role superadmin yang boleh masuk
@@ -98,4 +105,10 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 
     // CRUD Data Jadwal Trip (FR07)
     Route::resource('schedules', AdminScheduleController::class)->names('schedules');
+
+    // Manajemen Pemesanan (Admin & Superadmin)
+    Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('bookings/{booking}/detail', [AdminBookingController::class, 'detail'])->name('bookings.detail');
+    Route::put('bookings/{booking}/verify', [AdminBookingController::class, 'verify'])->name('bookings.verify');
+    Route::put('bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
 });

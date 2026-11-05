@@ -1,0 +1,229 @@
+@extends('layouts.app')
+
+@section('title', 'Pesan ' . $package->nama_paket . ' - Bramjono Transwisata')
+
+@section('content')
+    <main>
+        <section class="page-head">
+            <div class="container">
+                <span class="eyebrow">Pemesanan</span>
+                <h1>{{ $package->nama_paket }}</h1>
+                <p>
+                    Isi data pemesan dan pastikan detail perjalanan sudah sesuai.
+                    {{ $package->kategori === 'custom' ? 'Permintaan custom akan ditindaklanjuti tim kami.' : 'Pilih jadwal keberangkatan yang tersedia.' }}
+                </p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container booking-layout">
+                {{-- Kolom kiri: Form pemesanan --}}
+                <form method="POST" action="{{ route('booking.store') }}" enctype="multipart/form-data" class="form-card">
+                    @csrf
+
+                    <input type="hidden" name="package_id" value="{{ $package->id }}">
+
+                    <h2>Data Pemesan</h2>
+
+                    <div class="form-grid">
+                        <label>
+                            Nama Lengkap <span style="color: #dc2626">*</span>
+                            <input name="nama_pemesan" type="text" value="{{ old('nama_pemesan') }}"
+                                placeholder="Nama sesuai identitas" required>
+                            @error('nama_pemesan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </label>
+
+                        <label>
+                            No. WhatsApp <span style="color: #dc2626">*</span>
+                            <input name="no_hp_pemesan" type="text" value="{{ old('no_hp_pemesan') }}"
+                                placeholder="08xxxxxxxxxx" required inputmode="numeric">
+                            @error('no_hp_pemesan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </label>
+
+                        <label>
+                            Email <span style="color: #dc2626">*</span>
+                            <input name="email_pemesan" type="email" value="{{ old('email_pemesan') }}"
+                                placeholder="nama@email.com" required>
+                            @error('email_pemesan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </label>
+
+                        <label>
+                            Jumlah Peserta <span style="color: #dc2626">*</span>
+                            <input name="jumlah_peserta" type="number" value="{{ old('jumlah_peserta', 1) }}"
+                                min="1" required>
+                            @error('jumlah_peserta')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </label>
+
+                        {{-- Jadwal keberangkatan (hanya Paket Travel & Open Trip) --}}
+                        @if (in_array($package->kategori, \App\Models\Schedule::KATEGORI_JADWAL, true))
+                            <label class="full">
+                                Jadwal Keberangkatan <span style="color: #dc2626">*</span>
+                                <select name="schedule_id" required>
+                                    <option value="">Pilih jadwal</option>
+                                    @foreach ($schedules as $sched)
+                                        <option value="{{ $sched->id }}"
+                                            @selected(old('schedule_id', $schedule?->id) == $sched->id)
+                                            {{ $sched->sisaKursi() <= 0 ? 'disabled' : '' }}>
+                                            {{ $sched->tanggal_berangkat?->format('d M Y') }} –
+                                            {{ $sched->tanggal_pulang?->format('d M Y') }}
+                                            (Sisa {{ $sched->sisaKursi() }} kursi)
+                                            @if ($sched->status === 'penuh') - Penuh @endif
+                                            @if ($sched->status === 'dibatalkan') - Dibatalkan @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <small class="muted">
+                                    Pilih jadwal yang masih memiliki ketersediaan kursi.
+                                </small>
+                                @error('schedule_id')
+                                    <div class="form-error">{{ $message }}</div>
+                                @enderror
+                            </label>
+
+                            {{-- Metode pembayaran (Full / DP 50%) --}}
+                            <label class="full">
+                                Metode Pembayaran <span style="color: #dc2626">*</span>
+                                <div style="display: flex; gap: 10px; margin-top: 6px">
+                                    <label style="flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+                                        {{ old('payment_method', 'full') === 'full' ? 'border-color: var(--brand); background: var(--brand-soft)' : '' }}">
+                                        <input type="radio" name="payment_method" value="full"
+                                            @checked(old('payment_method', 'full') === 'full')
+                                            style="width: auto">
+                                        <span>Full (Lunas)</span>
+                                    </label>
+                                    <label style="flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+                                        {{ old('payment_method') === 'dp' ? 'border-color: var(--brand); background: var(--brand-soft)' : '' }}">
+                                        <input type="radio" name="payment_method" value="dp"
+                                            @checked(old('payment_method') === 'dp')
+                                            style="width: auto">
+                                        <span>DP 50%</span>
+                                    </label>
+                                </div>
+                                <small class="muted">
+                                    Full = pembayaran lunas. DP 50% = pembayaran sebagian, pelunasan nanti.
+                                </small>
+                                @error('payment_method')
+                                    <div class="form-error">{{ $message }}</div>
+                                @enderror
+                            </label>
+
+                            {{-- Bukti transfer / Screenshot --}}
+                            <label class="full">
+                                Bukti Transfer / Screenshot <span style="color: #dc2626">*</span>
+                                <input name="bukti_transfer" type="file" accept="image/jpg,image/jpeg,image/png,image/webp"
+                                    required>
+                                <small class="muted">Format JPG, PNG, atau WebP. Maksimal 4 MB.</small>
+                                @error('bukti_transfer')
+                                    <div class="form-error">{{ $message }}</div>
+                                @enderror
+                            </label>
+
+                            {{-- Nominal pembayaran --}}
+                            <label>
+                                Nominal yang Dibayar (Rp) <span style="color: #dc2626">*</span>
+                                <input name="nominal_bayar" type="number" value="{{ old('nominal_bayar') }}"
+                                    min="0" step="1000" required>
+                                <small class="muted">Harga total paket: Rp {{ number_format($package->harga_per_orang * old('jumlah_peserta', 1), 0, ',', '.') }}</small>
+                                @error('nominal_bayar')
+                                    <div class="form-error">{{ $message }}</div>
+                                @enderror
+                            </label>
+                        @endif
+
+                        {{-- Catatan tambahan --}}
+                        <label class="full">
+                            Catatan Tambahan
+                            <textarea name="catatan" rows="4" placeholder="Permintaan tambahan jika ada...">{{ old('catatan') }}</textarea>
+                        </label>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 18px">
+                        <button class="btn btn-primary" type="submit">
+                            Kirim Pemesanan <i data-lucide="arrow-right"></i>
+                        </button>
+                        <a class="btn btn-outline" href="{{ route('packages.show', $package) }}">
+                            Kembali ke Detail
+                        </a>
+                    </div>
+                </form>
+
+                {{-- Kolom kanan: Ringkasan --}}
+                <aside class="summary">
+                    <span class="badge orange">{{ ucfirst(str_replace('_', ' ', $package->kategori)) }}</span>
+                    <h3>{{ $package->nama_paket }}</h3>
+
+                    @if (in_array($package->kategori, \App\Models\Schedule::KATEGORI_JADWAL, true) && $schedule)
+                        <p>
+                            {{ $schedule->tanggal_berangkat?->format('d M Y') }} –
+                            {{ $schedule->tanggal_pulang?->format('d M Y') }}
+                        </p>
+                    @elseif ($package->kategori === 'custom')
+                        <p>Jadwal disesuaikan (Custom Travel)</p>
+                    @endif
+
+                    <div class="summary-row">
+                        <span>Harga per Orang</span>
+                        <strong>Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }}</strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Peserta</span>
+                        <strong id="participantSummary">{{ old('jumlah_peserta', 1) }} orang</strong>
+                    </div>
+
+                    @if ($package->kategori === 'custom')
+                        <div class="summary-total">
+                            <span>Total</span>
+                            <strong>Rp <span id="totalPrice">0</span></strong>
+                            <small class="muted">Estimasi, akan dikonfirmasi tim kami</small>
+                        </div>
+                    @else
+                        <div class="summary-total">
+                            <span>Total</span>
+                            <strong>Rp <span id="totalPrice">{{ number_format($package->harga_per_orang * old('jumlah_peserta', 1), 0, ',', '.') }}</span></strong>
+                        </div>
+                    @endif
+
+                    @if ($schedule && $schedule->sisaKursi() <= 0)
+                        <div style="margin-top: 12px; padding: 10px; background: #fdeedd; border-radius: 8px; color: #b91c1c; font-size: 14px">
+                            ⚠ Kursi penuh untuk jadwal ini. Silakan pilih jadwal lain.
+                        </div>
+                    @endif
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const participantInput = document.querySelector('input[name="jumlah_peserta"]');
+        const unitPrice = {{ $package->harga_per_orang }};
+        const totalPriceEl = document.getElementById('totalPrice');
+        const participantSummaryEl = document.getElementById('participantSummary');
+
+        function updateTotal() {
+            const qty = parseInt(participantInput.value) || 1;
+            const total = unitPrice * qty;
+            if (totalPriceEl) totalPriceEl.textContent = total.toLocaleString('id-ID');
+            if (participantSummaryEl) participantSummaryEl.textContent = qty + ' orang';
+        }
+
+        if (participantInput) {
+            participantInput.addEventListener('input', updateTotal);
+            updateTotal();
+        }
+    </script>
+
+    <script>
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    </script>
+@endsection

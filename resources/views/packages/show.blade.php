@@ -68,7 +68,11 @@
               <h3>Pesan Paket Ini</h3>
               <p class="muted">Untuk pemesanan, silakan hubungi kami atau login untuk melanjutkan booking.</p>
               <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px">
-                <a class="btn btn-primary" href="/booking.html">Pesan Sekarang</a>
+                @auth
+                  <a class="btn btn-primary" href="{{ route('booking.create', $package) }}">Pesan Sekarang</a>
+                @else
+                  <a class="btn btn-primary" href="{{ route('login') }}">Login untuk Pemesanan</a>
+                @endauth
                 <a class="btn btn-outline" href="https://wa.me/6282112345678" target="_blank">Konsultasi via WhatsApp</a>
                 <a class="btn btn-outline" href="{{ route('packages.index') }}">Kembali ke Katalog</a>
               </div>

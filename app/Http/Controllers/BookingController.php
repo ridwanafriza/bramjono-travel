@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Schedule;
+use App\Models\TravelPackage;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
+
+class BookingController extends Controller
+{
+    /**
+     * Tampilkan form pemesanan untuk paket travel.
+     *
+     * Paket Travel & Open Trip: pemilih jadwal, metode pembayaran (Full/DP).
+     * Custom Travel: form permintaan custom tanpa jadwal fix.
+     *
+     * Catatan: struktur database tr_bookings tidak punya kolom untuk
+     * payment_proof, payment_nominal, payment_method, admin_notes, dll.
+     * Semua data disimpan ke kolom yang sudah ada saja.
+     */
+    public function create(TravelPackage $travelPackage, Request $request): View
+    {
+        $scheduleId = $request->query('schedule_id');
+        $schedule = null;
+
+        if ($scheduleId) {
+            $schedule = Schedule::where('id', $scheduleId)
+                ->where('package_id', $travelPackage->id)
+                ->first();
+        }
+
+        $schedules = collect();
+        if (in_array($travelPackage->kategori, Schedule::KATEGORI_JADWAL, true)) {
+            $schedules = $travelPackage->schedules()
+                ->where('status', '!=', 'dibatalkan')
+                ->orderBy('tanggal_berangkat')
+                ->get();
+        }
+
+        return view('booking.create', [
+            'package' => $travelPackage,
+            'schedule' => $schedule,
+            'schedules' => $schedules,
+        ]);
+    }
+
+    /**
+     * Proses simpan pemesanan dari form booking.
+     * Hanya menyimpan ke kolom yang sudah ada di tr_bookings.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $package = TravelPackage::findOrFail($request->input('package_id'));
+
+        $rules = [
+            'package_id' => ['required', 'integer'],
+            'nama_pemesan' => ['required', 'string', 'max:150'],
+            'no_hp_pemesan' => ['required', 'string', 'regex:/^[0-9]{9,15}$/'],
+            'email_pemesan' => ['required', 'email', 'max:150'],
+            'jumlah_peserta' => ['required', 'integer', 'min:1'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ];
+
+        // Untuk Paket Travel & Open Trip: jadwal dan metode pembayaran wajib
+        if (in_array($package->kategori, Schedule::KATEGORI_JADWAL, true)) {
+            $rules['schedule_id'] = ['required', 'integer'];
+            $rules['payment_method'] = ['required', 'string', 'in:full,dp'];
+            $rules['bukti_transfer'] = ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
+            $rules['nominal_bayar'] = ['required', 'numeric', 'min:0'];
+        }
+
+        $data = $request->validate($rules, [
+            'package_id.required' => 'Paket wajib dipilih.',
+            'schedule_id.required' => 'Jadwal keberangkatan wajib dipilih.',
+            'payment_method.required' => 'Metode pembayaran wajib dipilih.',
+            'bukti_transfer.required' => 'Bukti transfer wajib diunggah.',
+            'bukti_transfer.file' => 'Bukti transfer harus berupa file.',
+            'bukti_transfer.mimes' => 'Bukti transfer harus berformat JPG, JPEG, PNG, atau WebP.',
+            'bukti_transfer.max' => 'Ukuran bukti transfer maksimal 4 MB.',
+            'nominal_bayar.required' => 'Nominal pembayaran wajib diisi.',
+            'nominal_bayar.numeric' => 'Nominal pembayaran harus berupa angka.',
+            'nama_pemesan.required' => 'Nama pemesan wajib diisi.',
+            'no_hp_pemesan.required' => 'No. WhatsApp pemesan wajib diisi.',
+            'email_pemesan.required' => 'Email pemesan wajib diisi.',
+            'jumlah_peserta.required' => 'Jumlah peserta wajib diisi.',
+        ]);
+
+        // Validasi kuota kursi di server sisi
+        if (isset($data['schedule_id'])) {
+            $schedule = Schedule::find($data['schedule_id']);
+            if ($schedule && $schedule->sisaKursi() <= 0) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['schedule_id' => 'Maaf, kursi untuk jadwal ini sudah habis. Silakan pilih jadwal lain.']);
+            }
+        }
+
+        // Hitung total harga
+        $hargaPerOrang = (float) $package->harga_per_orang;
+        $jumlahPeserta = (int) $data['jumlah_peserta'];
+        $totalHarga = $hargaPerOrang * $jumlahPeserta;
+
+        // Tentukan status berdasarkan metode pembayaran yang dipilih customer
+        // status_pembayaran: belum_dp = belum bayar, dp = DP 50%, lunas = Full
+        $statusPembayaran = 'belum_dp';
+        if ($request->filled('payment_method')) {
+            $statusPembayaran = $data['payment_method'] === 'full' ? 'lunas' : 'dp';
+        }
+
+        // Kolom wajib NOT NULL yang tidak punya default value di tr_bookings:
+        // - ms_users_id_users = sama dengan user_id (foreign key ke ms_users.id)
+        // - tr_schedules_package_id = package_id dari schedule (foreign key ke tr_schedules.package_id)
+        //   untuk custom travel (tanpa schedule), gunakan package_id paket itu sendiri
+        $schedulePackageId = $package->id;
+        if (!empty($data['schedule_id'])) {
+            $sched = Schedule::find($data['schedule_id']);
+            if ($sched) {
+                $schedulePackageId = $sched->package_id;
+            }
+        }
+
+        // Upload bukti transfer ke storage/app/public/bookings/
+        $buktiPath = null;
+        if ($request->hasFile('bukti_transfer')) {
+            $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
+        }
+
+        $bookingData = [
+            'user_id' => Auth::id(),
+            'package_id' => $package->id,
+            'schedule_id' => $data['schedule_id'] ?? null,
+            'ms_users_id_users' => Auth::id(),
+            'tr_schedules_package_id' => $schedulePackageId,
+            'nama_pemesan' => $data['nama_pemesan'],
+            'no_hp_pemesan' => $data['no_hp_pemesan'],
+            'email_pemesan' => $data['email_pemesan'],
+            'jumlah_peserta' => $jumlahPeserta,
+            'total_harga' => $totalHarga,
+            'status_pembayaran' => $statusPembayaran,
+            'bukti_transfer' => $buktiPath,
+            'nominal_bayar' => $data['nominal_bayar'] ?? null,
+            'status_booking' => 'menunggu_verifikasi',
+            'created_at' => now(),
+        ];
+
+        Booking::create($bookingData);
+
+        return redirect()
+            ->route('booking.history')
+            ->with('success', 'Pemesanan berhasil dikirim dan menunggu verifikasi dari admin.');
+    }
+
+    /**
+     * Riwayat pemesanan customer yang sedang login.
+     */
+    public function history(): View
+    {
+        $bookings = Booking::where('user_id', Auth::id())
+            ->with('schedule.package')
+            ->latest()
+            ->get();
+
+        return view('booking.history', [
+            'bookings' => $bookings,
+        ]);
+    }
+}

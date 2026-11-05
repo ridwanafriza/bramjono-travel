@@ -1,0 +1,87 @@
+@extends('layouts.app')
+
+@section('title', 'Pesanan Saya - Bramjono Transwisata')
+
+@section('content')
+    <main>
+        <section class="page-head">
+            <div class="container">
+                <span class="eyebrow">Riwayat Pemesanan</span>
+                <h1>Pesanan Saya</h1>
+                <p>Daftar semua pemesanan travel yang Anda lakukan.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                @if ($bookings->isEmpty())
+                    <div class="table-wrap">
+                        <div style="text-align: center; padding: 48px 16px" class="muted">
+                            <i data-lucide="clock" style="width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.4"></i>
+                            <p>Belum ada pemesanan.</p>
+                            <a class="btn btn-primary" href="{{ route('packages.index') }}">Lihat Katalog Paket</a>
+                        </div>
+                    </div>
+                @else
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Kode Pesanan</th>
+                                    <th>Paket</th>
+                                    <th>Tanggal</th>
+                                    <th>Peserta</th>
+                                    <th>Total</th>
+                                    <th>Pembayaran</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($bookings as $booking)
+                                    @php
+                                        $kode = 'BRM-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT);
+                                        $tanggal = $booking->schedule?->tanggal_berangkat?->format('d M Y') ?? $booking->created_at?->format('d M Y');
+                                        $paket = $booking->schedule?->package->nama_paket ?? 'Paket Travel';
+                                    @endphp
+
+                                    <tr>
+                                        <td>
+                                            <strong>{{ $kode }}</strong>
+                                            <br><small class="muted">{{ $booking->created_at?->format('d M Y H:i') }}</small>
+                                        </td>
+                                        <td>{{ $paket }}</td>
+                                        <td>{{ $tanggal }}</td>
+                                        <td>{{ $booking->jumlah_peserta }} orang</td>
+                                        <td>Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</td>
+                                        <td>
+                                            <span class="badge
+                                                @if($booking->status_pembayaran === 'lunas') orange
+                                                @elseif($booking->status_pembayaran === 'dp') orange
+                                                @else muted-badge @endif">
+                                                {{ $booking->status_pembayaran === 'lunas' ? 'Lunas' : ($booking->status_pembayaran === 'dp' ? 'DP 50%' : 'Belum Bayar') }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="status
+                                                @if($booking->status_booking === 'disetujui') success
+                                                @elseif($booking->status_booking === 'ditolak') danger
+                                                @else pending @endif">
+                                                {{ $booking->status_booking === 'disetujui' ? 'Disetujui' : ($booking->status_booking === 'ditolak' ? 'Ditolak' : ($booking->status_booking === 'dibatalkan' ? 'Dibatalkan' : 'Menunggu Verifikasi')) }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </section>
+    </main>
+
+    <script>
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    </script>
+@endsection

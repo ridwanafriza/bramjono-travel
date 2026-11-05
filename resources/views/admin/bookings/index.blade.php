@@ -1,0 +1,325 @@
+@extends('layouts.admin')
+
+@section('title', 'Pemesanan - Panel Admin Bramjono')
+@section('heading', 'Pemesanan')
+
+@section('content')
+    <div class="section-head">
+        <div>
+            <h2 style="font-size: 26px">Daftar Pemesanan</h2>
+            <p>Kelola dan verifikasi semua pemesanan dari customer.</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ route('admin.bookings.index') }}" class="filters">
+        <div class="field">
+            <label for="q">Pencarian</label>
+            <input id="q" name="q" type="search" value="{{ $search }}"
+                placeholder="Nama pemesan, email, atau no. HP...">
+        </div>
+        <div class="field">
+            <label for="status">Status Booking</label>
+            <select id="status" name="status">
+                <option value="">Semua status</option>
+                @foreach ($statusOptions as $value => $label)
+                    <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field">
+            <label for="payment">Status Pembayaran</label>
+            <select id="payment" name="payment">
+                <option value="">Semua pembayaran</option>
+                @foreach ($paymentOptions as $value => $label)
+                    <option value="{{ $value }}" @selected($payment === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field" style="display: flex; flex-direction: row; gap: 12px; align-items: center">
+            <button class="btn btn-outline" type="submit">Filter</button>
+            <a class="btn btn-soft" href="{{ route('admin.bookings.index') }}">Reset</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Customer</th>
+                    <th>Paket</th>
+                    <th>Jadwal</th>
+                    <th>Peserta</th>
+                    <th>Total</th>
+                    <th>Pembayaran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($bookings as $booking)
+                    @php
+                        $kode = 'BRM-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT);
+                        $tanggal = $booking->schedule?->tanggal_berangkat?->format('d M Y') ?? '-';
+                        $paket = $booking->schedule?->package?->nama_paket ?? '-';
+                        $customer = $booking->nama_pemesan ?: ($booking->user->name ?? '-');
+                    @endphp
+
+                    <tr>
+                        <td>
+                            <strong>{{ $kode }}</strong>
+                            <br><small class="muted">{{ $booking->created_at?->format('d M Y') ?? '-' }}</small>
+                        </td>
+                        <td>{{ $customer }}</td>
+                        <td>{{ $paket }}</td>
+                        <td>{{ $tanggal }}</td>
+                        <td>{{ $booking->jumlah_peserta }} orang</td>
+                        <td>Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</td>
+                        <td>
+                            @if ($booking->status_pembayaran === 'lunas')
+                                <span class="badge green">Lunas</span>
+                            @elseif ($booking->status_pembayaran === 'dp')
+                                <span class="badge orange">DP 50%</span>
+                            @else
+                                <span class="status danger">Belum Bayar</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if ($booking->status_booking === 'disetujui')
+                                <span class="status success">Disetujui</span>
+                            @elseif ($booking->status_booking === 'ditolak')
+                                <span class="status danger">Ditolak</span>
+                            @elseif ($booking->status_booking === 'dibatalkan')
+                                <span class="status pending">Dibatalkan</span>
+                            @elseif ($booking->status_booking === 'selesai')
+                                <span class="status success">Selesai</span>
+                            @else
+                                <span class="status pending">Menunggu Verifikasi</span>
+                            @endif
+                        </td>
+                        <td>
+                            {{-- Detail membuka modal milik baris ini (data dirender server-side) --}}
+                            <button type="button" class="btn btn-soft"
+                                data-modal-open="booking-detail-{{ $booking->id }}"
+                                style="padding: 6px 10px; font-size: 12px">
+                                Detail
+                            </button>
+
+                            {{-- Tolak juga membuka modal yang sama supaya admin melihat data dulu --}}
+                            @if ($booking->status_booking === 'menunggu_verifikasi')
+                                <button type="button" class="btn btn-danger"
+                                    data-modal-open="booking-detail-{{ $booking->id }}"
+                                    style="padding: 6px 10px; font-size: 12px; margin-left: 4px">
+                                    Tolak
+                                </button>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 34px 16px" class="muted">
+                            Belum ada pemesanan.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    {{--
+        Satu modal per pemesanan, dirender langsung dari data database.
+        Tidak ada JS pengisi data: public/js/modal.js hanya membuka/menutup.
+        Ini menghindari error "modalDetail is null" dan memastikan data
+        yang diinput customer selalu tampil.
+    --}}
+    @foreach ($bookings as $booking)
+        @php
+            $kode = 'BRM-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT);
+            $paket = $booking->schedule?->package?->nama_paket ?? '-';
+
+            $berangkat = $booking->schedule?->tanggal_berangkat;
+            $pulang = $booking->schedule?->tanggal_pulang;
+            $jadwal = $berangkat
+                ? $berangkat->format('d M Y') . ($pulang ? ' – ' . $pulang->format('d M Y') : '')
+                : '-';
+
+            $bayarLabel = match ($booking->status_pembayaran) {
+                'lunas' => 'Lunas',
+                'dp' => 'DP 50%',
+                default => 'Belum Bayar',
+            };
+            $bayarClass = match ($booking->status_pembayaran) {
+                'lunas' => 'success',
+                'dp' => 'pending',
+                default => 'danger',
+            };
+
+            $statusLabel = match ($booking->status_booking) {
+                'disetujui' => 'Disetujui',
+                'ditolak' => 'Ditolak',
+                'dibatalkan' => 'Dibatalkan',
+                'selesai' => 'Selesai',
+                default => 'Menunggu Verifikasi',
+            };
+            $statusClass = match ($booking->status_booking) {
+                'disetujui', 'selesai' => 'success',
+                'ditolak' => 'danger',
+                default => 'pending',
+            };
+        @endphp
+
+        <x-modal id="booking-detail-{{ $booking->id }}" title="Detail Pemesanan {{ $kode }}" :wide="true">
+            {{-- Ringkasan status --}}
+            <div
+                style="margin-bottom: 18px; padding: 12px 16px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #cbd5e1">
+                <strong>Status Booking:</strong>
+                <span class="status {{ $statusClass }}">{{ $statusLabel }}</span>
+                &nbsp;|&nbsp;
+                <strong>Pembayaran:</strong>
+                <span class="status {{ $bayarClass }}">{{ $bayarLabel }}</span>
+            </div>
+
+            <div class="form-grid">
+                <div>
+                    <strong>Kode Pesanan</strong>
+                    <div style="margin-top: 6px">{{ $kode }}</div>
+                </div>
+                <div>
+                    <strong>Tanggal Pemesanan</strong>
+                    <div style="margin-top: 6px">
+                        {{ $booking->created_at?->format('d M Y H:i') ?? '-' }}
+                    </div>
+                </div>
+                <div class="full">
+                    <strong>Nama Pemesan</strong>
+                    <div style="margin-top: 6px">{{ $booking->nama_pemesan ?: '-' }}</div>
+                </div>
+                <div>
+                    <strong>No. WhatsApp</strong>
+                    <div style="margin-top: 6px">
+                        @if ($booking->no_hp_pemesan)
+                            <a href="https://wa.me/{{ preg_replace('/^0/', '62', $booking->no_hp_pemesan) }}"
+                                target="_blank" rel="noopener">{{ $booking->no_hp_pemesan }}</a>
+                        @else
+                            -
+                        @endif
+                    </div>
+                </div>
+                <div>
+                    <strong>Email</strong>
+                    <div style="margin-top: 6px">{{ $booking->email_pemesan ?: '-' }}</div>
+                </div>
+                <div>
+                    <strong>Paket</strong>
+                    <div style="margin-top: 6px">{{ $paket }}</div>
+                </div>
+                <div>
+                    <strong>Jadwal</strong>
+                    <div style="margin-top: 6px">{{ $jadwal }}</div>
+                </div>
+                <div>
+                    <strong>Jumlah Peserta</strong>
+                    <div style="margin-top: 6px">{{ $booking->jumlah_peserta }} orang</div>
+                </div>
+                <div>
+                    <strong>Total Harga</strong>
+                    <div style="margin-top: 6px">Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</div>
+                </div>
+                <div>
+                    <strong>Metode Pembayaran</strong>
+                    <div style="margin-top: 6px">
+                        @if ($booking->status_pembayaran === 'lunas')
+                            Full (100%)
+                        @elseif ($booking->status_pembayaran === 'dp')
+                            DP 50%
+                        @else
+                            -
+                        @endif
+                    </div>
+                </div>
+                <div>
+                    <strong>Nominal Dibayar</strong>
+                    <div style="margin-top: 6px">
+                        {{ $booking->nominal_bayar ? 'Rp ' . number_format($booking->nominal_bayar, 0, ',', '.') : '-' }}
+                    </div>
+                </div>
+                <div class="full">
+                    <strong>Bukti Transfer</strong>
+                    <div style="margin-top: 6px">
+                        @if ($booking->bukti_transfer)
+                            <a href="{{ asset('storage/' . $booking->bukti_transfer) }}" target="_blank"
+                                rel="noopener">
+                                <img src="{{ asset('storage/' . $booking->bukti_transfer) }}" alt="Bukti transfer"
+                                    style="max-width: 320px; max-height: 320px; border-radius: 8px; border: 1px solid var(--line)">
+                            </a>
+                            <br>
+                            <a href="{{ asset('storage/' . $booking->bukti_transfer) }}" target="_blank"
+                                rel="noopener" class="btn btn-soft" style="font-size: 13px; margin-top: 6px">
+                                Buka bukti asli
+                            </a>
+                        @else
+                            <div style="color: #b83f3f; font-size: 14px">Belum diunggah</div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- Aksi verifikasi / tolak: hanya untuk yang masih menunggu verifikasi --}}
+            @if ($booking->status_booking === 'menunggu_verifikasi')
+                {{-- Alasan penolakan dibuat lebar penuh di atas tombol agar rapi --}}
+                <form id="reject-form-{{ $booking->id }}" method="POST"
+                    action="{{ route('admin.bookings.reject', $booking) }}"
+                    onsubmit="return confirm('Yakin menolak pemesanan {{ $kode }}?')">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="form-grid" style="margin-top: 24px; margin-bottom: 0">
+                        <label class="full" for="alasan-{{ $booking->id }}">
+                            Alasan Penolakan
+                            <textarea id="alasan-{{ $booking->id }}" name="alasan" rows="3" maxlength="500"
+                                placeholder="Tulis alasan penolakan..." required></textarea>
+                        </label>
+                    </div>
+                </form>
+
+                {{-- Peringatan kalau verifikasi tidak bisa dilakukan --}}
+                @if ($booking->status_pembayaran === 'belum_dp')
+                    <div
+                        style="margin-top: 14px; padding: 10px 12px; background: #fff0f0; border-radius: 8px; color: #b83f3f; font-size: 14px">
+                        ⚠ Tidak dapat diverifikasi — customer belum melakukan pembayaran.
+                    </div>
+                @elseif (! $booking->bukti_transfer)
+                    <div
+                        style="margin-top: 14px; padding: 10px 12px; background: #fff0f0; border-radius: 8px; color: #b83f3f; font-size: 14px">
+                        ⚠ Tidak dapat diverifikasi — customer belum mengunggah bukti transfer.
+                    </div>
+                @endif
+
+                {{-- Tombol Verifikasi & Tolak sejajar dalam satu baris --}}
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px">
+                    @if ($booking->status_pembayaran !== 'belum_dp' && $booking->bukti_transfer)
+                        <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}"
+                            onsubmit="return confirm('Yakin memverifikasi pemesanan {{ $kode }}?')">
+                            @csrf
+                            @method('PUT')
+                            <button class="btn btn-primary" type="submit">Verifikasi</button>
+                        </form>
+                    @endif
+
+                    {{-- tombol Tolak men-submit form alasan di atas lewat atribut form --}}
+                    <button class="btn btn-danger" type="submit" form="reject-form-{{ $booking->id }}">
+                        Tolak
+                    </button>
+                </div>
+            @else
+                <p class="muted" style="margin-top: 24px">
+                    Pemesanan ini sudah diproses ({{ strtolower($statusLabel) }}), tidak ada aksi verifikasi.
+                </p>
+            @endif
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Tutup</button>
+            </div>
+        </x-modal>
+    @endforeach
+@endsection

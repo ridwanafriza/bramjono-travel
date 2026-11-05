@@ -52,6 +52,12 @@
                             <i data-lucide="circle-user-round"></i>
                             <span data-user="name">{{ auth()->user()->name }}</span>
                         </a>
+                        @if (!auth()->user()->isAdmin() && !auth()->user()->isSuperadmin())
+                            <a class="nav-profile" href="{{ route('booking.history') }}">
+                                <i data-lucide="clipboard-list"></i>
+                                <span>Pesanan Saya</span>
+                            </a>
+                        @endif
                         {{-- logout pakai modal konfirmasi --}}
                         <form method="POST" action="{{ route('logout') }}" style="display:inline">
                             @csrf
@@ -107,7 +113,7 @@
           <h4>Informasi</h4>
           <a href="/about.html">Tentang Kami</a>
           <a href="/gallery.html">Galeri & Dokumentasi</a>
-          <a href="/history.html">Pesanan Saya</a>
+          <a href="{{ route('booking.history') }}">Pesanan Saya</a>
         </div>
         <div id="kontak">
           <h4>Kontak</h4>
