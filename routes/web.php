@@ -53,12 +53,15 @@ Route::middleware('guest')->group(function () {
         ->name('password.update');
 });
 
+// dashboard customer — sengaja TANPA middleware auth: setelah registrasi user
+// diarahkan ke sini dalam status belum login (versi guest menampilkan tombol
+// Masuk), lalu login manual lewat halaman login.
+Route::get('dashboard', function () {
+    return view('dashboard');
+})->name('dashboard');
+
 // auth = wajib login dulu
 Route::middleware('auth')->group(function () {
-    Route::get('dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
     // halaman profil (pengganti public/profile.html yang statis)

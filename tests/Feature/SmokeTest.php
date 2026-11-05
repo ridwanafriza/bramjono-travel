@@ -51,6 +51,31 @@ class SmokeTest extends TestCase
         }
     }
 
+    public function test_register_mengarahkan_ke_dashboard_tanpa_auto_login(): void
+    {
+        // dashboard bisa dibuka tanpa login (versi guest = tombol Masuk)
+        $this->get('/dashboard')->assertStatus(200);
+
+        $this->post('/register', [
+            'name' => 'Uji Register',
+            'email' => 'uji.register@example.com',
+            'phone' => '081234567890',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertRedirect(route('dashboard'));
+
+        // registrasi tidak boleh auto-login
+        $this->assertGuest();
+
+        // setelah isi kredensial di halaman login, tujuannya dashboard
+        $this->post('/login', [
+            'login' => 'uji.register@example.com',
+            'password' => 'rahasia123',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticated();
+    }
+
     public function test_admin_pages_render(): void
     {
         $admin = $this->makeUser('administrator');

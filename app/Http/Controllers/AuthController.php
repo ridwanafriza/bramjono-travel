@@ -85,9 +85,9 @@ class AuthController extends Controller
             'role' => 'customer',
         ]);
 
-        // Registrasi TIDAK langsung login: user diarahkan ke halaman depan dulu
-        // (masih guest, navbar menampilkan tombol Masuk), lalu login manual
-        // lewat halaman login dengan kredensialnya sendiri.
+        // Registrasi TIDAK langsung login: user diarahkan ke dashboard dalam
+        // status belum login, lalu tekan tombol Masuk -> isi kredensial -> baru
+        // masuk ke dashboard katalog travel.
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
@@ -96,7 +96,7 @@ class AuthController extends Controller
             ]);
         }
 
-        return redirect()->to($this->homePathFor($user))
+        return redirect()->route('dashboard')
             ->with('success', 'Pendaftaran berhasil! Silakan masuk dengan akun kamu.');
     }
 
@@ -261,14 +261,14 @@ class AuthController extends Controller
     /**
      * Halaman tujuan setelah login sesuai role.
      * Superadmin -> panel Blade /superadmin; admin -> halaman profil Blade;
-     * customer -> halaman depan.
+     * customer -> dashboard katalog (/dashboard).
      */
     private function homePathFor(?User $user): string
     {
         return match ($user?->role) {
             'superadmin' => '/superadmin',
             'administrator', 'admin' => '/admin/profile',
-            default => '/',
+            default => '/dashboard',
         };
     }
 
