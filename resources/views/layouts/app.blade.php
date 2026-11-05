@@ -52,9 +52,13 @@
                             <i data-lucide="circle-user-round"></i>
                             <span data-user="name">{{ auth()->user()->name }}</span>
                         </a>
+                        {{-- logout pakai modal konfirmasi --}}
                         <form method="POST" action="{{ route('logout') }}" style="display:inline">
                             @csrf
-                            <button class="nav-logout" type="submit" title="Keluar" aria-label="Keluar">
+                            <button class="nav-logout" type="submit" title="Keluar" aria-label="Keluar"
+                                data-modal-open="modal-confirm"
+                                data-confirm="Yakin ingin keluar dari akun kamu?"
+                                data-confirm-label="Ya, Keluar">
                                 <i data-lucide="log-out"></i>
                             </button>
                         </form>
@@ -69,6 +73,9 @@
     </main>
 
     @include('partials.toast')
+
+    {{-- modal konfirmasi global --}}
+    @include('partials.confirm-modal')
 
     <footer class="footer">
       <div class="container footer-grid">
@@ -116,6 +123,7 @@
 
     <script src="{{ asset('js/app.js') }}"></script>
     <script src="{{ asset('js/password-toggle.js') }}"></script>
+    <script src="{{ asset('js/modal.js') }}"></script>
     <script>
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
             window.lucide.createIcons();

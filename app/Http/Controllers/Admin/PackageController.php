@@ -7,6 +7,7 @@ use App\Models\TravelPackage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PackageController extends Controller
@@ -30,10 +31,20 @@ class PackageController extends Controller
             ->latest()
             ->get();
 
+        // modal Edit: ?modal=edit&package={id} dari redirect gagal validasi
+        $editing = null;
+        if ($request->query('modal') === 'edit') {
+            $editing = TravelPackage::find($request->query('package'));
+        }
+
         return view('admin.packages.index', [
             'packages' => $packages,
             'search' => $search,
             'kategori' => $kategori,
+            'editing' => $editing,
+            'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
+            'opsiMakanOptions' => TravelPackage::OPSI_MAKAN_LABELS,
+            'tipeKendaraanOptions' => TravelPackage::TIPE_KENDARAAN_OPTIONS,
         ]);
     }
 
@@ -48,7 +59,12 @@ class PackageController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validatedData($request);
+        try {
+            $data = $this->validatedData($request);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.packages.index');
+        }
+
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('foto_destinasi')) {
@@ -81,7 +97,12 @@ class PackageController extends Controller
 
     public function update(Request $request, TravelPackage $package)
     {
-        $data = $this->validatedData($request);
+        try {
+            $data = $this->validatedData($request);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.packages.index', ['package' => $package->id]);
+        }
+
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('foto_destinasi')) {

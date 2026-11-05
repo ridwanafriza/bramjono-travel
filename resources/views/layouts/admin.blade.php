@@ -40,11 +40,14 @@
                     <a href="{{ route($profileRoute) }}" class="admin-avatar"
                         title="Halaman profil saya">{{ auth()->user()->initials() }}</a>
 
-                    {{-- logout: form POST biasa (bukan JS fetch) --}}
+                    {{-- logout: form POST biasa, konfirmasi lewat modal global --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" title="Keluar" aria-label="Keluar"
-                            class="btn btn-outline" style="padding: 8px 12px">
+                            class="btn btn-outline" style="padding: 8px 12px"
+                            data-modal-open="modal-confirm"
+                            data-confirm="Yakin ingin keluar dari akun kamu?"
+                            data-confirm-label="Ya, Keluar">
                             <i data-lucide="log-out"></i>
                         </button>
                     </form>
@@ -59,10 +62,15 @@
         </main>
     </div>
 
+    {{-- modal konfirmasi global (hapus, logout) --}}
+    @include('partials.confirm-modal')
+
     {{-- lucide lokal (sama dengan halaman statis); toggleSidebar kecil di bawah
          menggantikan public/js/app.js yang isinya banyak script halaman statis --}}
     <script src="{{ asset('js/vendor/lucide.min.js') }}"></script>
     <script src="{{ asset('js/password-toggle.js') }}"></script>
+    <script src="{{ asset('js/modal.js') }}"></script>
+    <script src="{{ asset('js/foto-preview.js') }}"></script>
     <script>
         function toggleSidebar() {
             var side = document.querySelector('.sidebar');

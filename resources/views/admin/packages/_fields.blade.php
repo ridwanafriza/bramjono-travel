@@ -1,0 +1,166 @@
+{{--
+    Field form paket travel — dipakai 4 tempat: modal Tambah & Edit di halaman
+    Paket, plus halaman create & edit terpisah.
+
+    Parameter:
+      $editing          = paket yang diedit (null saat tambah)
+      $useOld           = tampilkan old() + pesan error (nyalakan hanya untuk
+                          form yang tadi gagal validasi)
+      $kategoriOptions, $opsiMakanOptions, $tipeKendaraanOptions = pilihan dropdown
+
+    Catatan foto: input file tidak bisa diisi dari old(), jadi preview selalu
+    mulai dari foto lama / kosong. Opsi "hapus foto" pakai data-show-when supaya
+    hanya tampil untuk baris yang fotonya ada.
+--}}
+@php
+    $editing = $editing ?? null;
+    $useOld = $useOld ?? true;
+    $hasFoto = (bool) $editing?->foto_destinasi_url;
+
+    // old() dulu (kalau form ini tadi gagal validasi), lalu data paket
+    $val = fn ($key, $default = null) => $useOld ? old($key, $default) : $default;
+@endphp
+
+<label class="full">
+    Nama Paket <span style="color: #dc2626">*</span>
+    <input name="nama_paket" value="{{ $val('nama_paket', $editing?->nama_paket) }}" required>
+    @if ($useOld)
+        @error('nama_paket')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Kategori <span style="color: #dc2626">*</span>
+    <select name="kategori" required>
+        <option value="">Pilih kategori</option>
+        @foreach ($kategoriOptions as $value => $label)
+            <option value="{{ $value }}" @selected($val('kategori', $editing?->kategori) === $value)>{{ $label }}</option>
+        @endforeach
+    </select>
+    @if ($useOld)
+        @error('kategori')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Harga per Orang (Rp) <span style="color: #dc2626">*</span>
+    <input type="number" name="harga_per_orang" value="{{ $val('harga_per_orang', $editing?->harga_per_orang) }}" min="0" step="1000" required>
+    @if ($useOld)
+        @error('harga_per_orang')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Opsi Makan
+    <select name="opsi_makan">
+        <option value="">Tidak ada</option>
+        @foreach ($opsiMakanOptions as $value => $label)
+            <option value="{{ $value }}" @selected($val('opsi_makan', $editing?->opsi_makan) === $value)>{{ $label }}</option>
+        @endforeach
+    </select>
+    @if ($useOld)
+        @error('opsi_makan')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Minimal Peserta
+    <input type="number" name="minimal_peserta" value="{{ $val('minimal_peserta', $editing?->minimal_peserta) }}" min="1">
+    @if ($useOld)
+        @error('minimal_peserta')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Tingkat Budget
+    <input type="number" name="tingkat_budget" value="{{ $val('tingkat_budget', $editing?->tingkat_budget) }}" min="1">
+    @if ($useOld)
+        @error('tingkat_budget')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Nama Kendaraan
+    <input name="nama_kendaraan" value="{{ $val('nama_kendaraan', $editing?->nama_kendaraan) }}">
+    @if ($useOld)
+        @error('nama_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Tipe Kendaraan
+    <select name="tipe_kendaraan">
+        <option value="">Pilih tipe</option>
+        @foreach ($tipeKendaraanOptions as $tipe)
+            <option value="{{ $tipe }}" @selected($val('tipe_kendaraan', $editing?->tipe_kendaraan) === $tipe)>{{ $tipe }}</option>
+        @endforeach
+    </select>
+    @if ($useOld)
+        @error('tipe_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Kapasitas Kendaraan
+    <input type="number" name="kapasitas_kendaraan" value="{{ $val('kapasitas_kendaraan', $editing?->kapasitas_kendaraan) }}" min="1">
+    @if ($useOld)
+        @error('kapasitas_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Nama Hotel
+    <input name="nama_hotel" value="{{ $val('nama_hotel', $editing?->nama_hotel) }}">
+    @if ($useOld)
+        @error('nama_hotel')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Kategori Hotel (Bintang)
+    <input type="number" name="kategori_hotel" value="{{ $val('kategori_hotel', $editing?->kategori_hotel) }}" min="1" max="5">
+    @if ($useOld)
+        @error('kategori_hotel')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label class="full">
+    Foto Destinasi Wisata (WebP)
+    <input type="file" name="foto_destinasi" accept="image/webp,.webp" data-foto-input>
+    <small class="muted">
+        @if ($editing)
+            Hanya file WebP, maksimal 4 MB. Unggah file baru untuk mengganti foto lama.
+        @else
+            Hanya file WebP, ukuran maksimal 4 MB. Foto ini tampil di katalog customer.
+        @endif
+    </small>
+    @if ($useOld)
+        @error('foto_destinasi')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+    <div class="foto-preview" data-foto-preview @unless($hasFoto) hidden @endunless>
+        <img @if ($hasFoto) src="{{ $editing->foto_destinasi_url }}" @endif
+            alt="Foto destinasi {{ $editing?->nama_paket }}">
+    </div>
+</label>
+
+{{-- opsi hapus foto — hanya tampil kalau paket punya foto
+     (hidden dari server + data-show-when saat modal Edit dibuka) --}}
+<div class="full" data-show-when="has_foto=1" @unless($hasFoto) hidden @endunless>
+    <label style="flex-direction: row; align-items: center; gap: 10px; display: flex">
+        <input type="checkbox" name="hapus_foto" value="1" @checked($val('hapus_foto')) style="width: auto">
+        <span>Hapus foto destinasi saat ini</span>
+    </label>
+</div>
+
+<label class="full">
+    Deskripsi Paket
+    <textarea name="deskripsi" rows="5">{{ $val('deskripsi', $editing?->deskripsi) }}</textarea>
+    @if ($useOld)
+        @error('deskripsi')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label class="full" style="flex-direction: row; align-items: center; gap: 10px">
+    <input type="checkbox" name="is_active" value="1" @checked($val('is_active', $editing?->is_active ?? true)) style="width: auto">
+    <span>Aktifkan paket ini</span>
+</label>

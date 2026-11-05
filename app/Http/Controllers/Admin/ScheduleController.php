@@ -38,6 +38,32 @@ class ScheduleController extends Controller
             ->orderByDesc('tanggal_berangkat')
             ->get();
 
+        // paket sudah terpilih dari link "Tambah Jadwal" di halaman detail paket
+        $selectedPackageId = $request->query('package_id');
+
+        // modal Edit: ?modal=edit&schedule={id} dari tombol Edit / redirect gagal validasi
+        $editing = null;
+        if ($request->query('modal') === 'edit') {
+            $editing = Schedule::with('package')->find($request->query('schedule'));
+        }
+
+        $packages = $this->jadwalPackages();
+
+        // paket lama boleh sudah nonaktif, tetap ditambahkan biar select tidak kosong
+        $editPackages = $packages->merge(
+            TravelPackage::query()
+                ->whereIn('id', $schedules->pluck('package_id'))
+                ->whereNotIn('id', $packages->pluck('id'))
+                ->get()
+        );
+        if ($editing?->package && ! $editPackages->contains('id', $editing->package_id)) {
+            $editPackages->prepend($editing->package);
+        }
+
+        if ($selectedPackageId !== null && ! $packages->contains('id', (int) $selectedPackageId)) {
+            $selectedPackageId = null;
+        }
+
         return view('admin.schedules.index', [
             'schedules' => $schedules,
             'search' => $search,
@@ -45,6 +71,10 @@ class ScheduleController extends Controller
             'kategori' => $kategori,
             'statusOptions' => Schedule::STATUS_LABELS,
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
+            'packages' => $packages,
+            'editPackages' => $editPackages,
+            'editing' => $editing,
+            'selectedPackageId' => $selectedPackageId !== null ? (int) $selectedPackageId : null,
         ]);
     }
 
@@ -66,7 +96,11 @@ class ScheduleController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validateSchedule($request);
+        try {
+            $data = $this->validateSchedule($request);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.schedules.index');
+        }
 
         Schedule::create($data);
 
@@ -88,23 +122,20 @@ class ScheduleController extends Controller
     {
         $schedule->load('package');
 
-        $packages = $this->jadwalPackages();
-
-        // paket lama boleh sudah nonaktif, tetap tampil biar select tidak kosong
-        if ($schedule->package && ! $packages->contains('id', $schedule->package_id)) {
-            $packages->prepend($schedule->package);
-        }
-
         return view('admin.schedules.edit', [
             'schedule' => $schedule,
-            'packages' => $packages,
+            'packages' => $this->jadwalPackages($schedule),
             'statusOptions' => Schedule::STATUS_LABELS,
         ]);
     }
 
     public function update(Request $request, Schedule $schedule)
     {
-        $data = $this->validateSchedule($request, $schedule);
+        try {
+            $data = $this->validateSchedule($request, $schedule);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.schedules.index', ['schedule' => $schedule->id]);
+        }
 
         $schedule->update($data);
 
@@ -179,13 +210,20 @@ class ScheduleController extends Controller
 
     /**
      * Paket aktif yang boleh punya jadwal (open_trip & paket_travel).
+     * Paket lama saat edit tetap disisipkan biar select tidak kosong.
      */
-    private function jadwalPackages()
+    private function jadwalPackages(?Schedule $schedule = null)
     {
-        return TravelPackage::query()
+        $packages = TravelPackage::query()
             ->where('is_active', true)
             ->whereIn('kategori', Schedule::KATEGORI_JADWAL)
             ->orderBy('nama_paket')
             ->get();
+
+        if ($schedule?->package && ! $packages->contains('id', $schedule->package_id)) {
+            $packages->prepend($schedule->package);
+        }
+
+        return $packages;
     }
 }

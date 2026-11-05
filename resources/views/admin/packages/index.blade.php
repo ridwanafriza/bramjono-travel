@@ -10,7 +10,8 @@
             <p>Kelola Paket Travel, Open Trip, dan Custom Travel (Custom Trip & Carter).</p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <a class="btn btn-primary" href="{{ route('admin.packages.create') }}">+ Tambah Data</a>
+            {{-- input lewat modal --}}
+            <button type="button" class="btn btn-primary" data-modal-open="modal-create">+ Tambah Data</button>
         </div>
     </div>
 
@@ -52,6 +53,29 @@
             </thead>
             <tbody>
                 @forelse ($packages as $package)
+                    @php
+                        // data baris untuk form modal Edit, diisi JS
+                        // dari atribut data-form
+                        $formData = [
+                            'nama_paket' => $package->nama_paket,
+                            'kategori' => $package->kategori,
+                            'harga_per_orang' => $package->harga_per_orang,
+                            'opsi_makan' => $package->opsi_makan,
+                            'minimal_peserta' => $package->minimal_peserta,
+                            'tingkat_budget' => $package->tingkat_budget,
+                            'nama_kendaraan' => $package->nama_kendaraan,
+                            'tipe_kendaraan' => $package->tipe_kendaraan,
+                            'kapasitas_kendaraan' => $package->kapasitas_kendaraan,
+                            'nama_hotel' => $package->nama_hotel,
+                            'kategori_hotel' => $package->kategori_hotel,
+                            'deskripsi' => $package->deskripsi,
+                            'is_active' => (bool) $package->is_active,
+                            // penanda paket punya foto atau tidak
+                            'has_foto' => $package->foto_destinasi_url ? 1 : 0,
+                            'foto_url' => $package->foto_destinasi_url,
+                            'hapus_foto' => false,
+                        ];
+                    @endphp
                     <tr>
                         <td>
                             <div style="display: flex; align-items: center; gap: 10px">
@@ -67,11 +91,16 @@
                         <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
                         <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                         <td>
-                            <a class="btn btn-soft" href="{{ route('admin.packages.edit', $package) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" style="display: inline" onsubmit="return confirm('Yakin hapus paket {{ $package->nama_paket }}?')">
+                            <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
+                                data-action="{{ route('admin.packages.update', $package) }}"
+                                data-form="{{ json_encode($formData) }}">Edit</button>
+                            {{-- hapus: form POST biasa, konfirmasi lewat modal global --}}
+                            <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" style="display: inline">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-danger">Hapus</button>
+                                <button type="submit" class="btn btn-danger"
+                                    data-modal-open="modal-confirm"
+                                    data-confirm="Yakin hapus paket {{ $package->nama_paket }}?">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -85,4 +114,58 @@
             </tbody>
         </table>
     </div>
+
+    {{-- ===== Modal Tambah ===== --}}
+    <x-modal id="modal-create" title="Tambah Paket" :wide="true"
+        :auto-open="request('modal') === 'create'">
+        <form method="POST" action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
+            @csrf
+            {{-- penanda asal submit: kalau gagal validasi, redirect balik ke
+                 ?modal=create supaya modal ini tampil lagi --}}
+            <input type="hidden" name="modal" value="create">
+
+            <p class="muted" style="margin-top: 0">Isi data paket travel, open trip, atau custom travel.</p>
+
+            <div class="form-grid">
+                @include('admin.packages._fields', [
+                    'editing' => null,
+                    'useOld' => request('modal') === 'create',
+                ])
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </div>
+        </form>
+    </x-modal>
+
+    {{-- ===== Modal Edit ===== --}}
+    <x-modal id="modal-edit" title="Edit Paket" :wide="true"
+        :auto-open="request('modal') === 'edit' && $editing !== null">
+        {{-- action diisi JS saat tombol Edit diklik; setelah gagal validasi
+             action diisi server dari $editing --}}
+        <form method="POST" action="{{ $editing ? route('admin.packages.update', $editing) : '' }}"
+            enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="modal" value="edit">
+
+            <p class="muted" style="margin-top: 0">
+                Perbarui data {{ $editing?->nama_paket ?? 'paket' }}. Foto hanya diganti kalau file baru dipilih.
+            </p>
+
+            <div class="form-grid">
+                @include('admin.packages._fields', [
+                    'editing' => $editing,
+                    'useOld' => request('modal') === 'edit',
+                ])
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-modal>
 @endsection

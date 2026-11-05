@@ -67,11 +67,11 @@ class SmokeTest extends TestCase
         // registrasi tidak boleh auto-login
         $this->assertGuest();
 
-        // setelah isi kredensial di halaman login, tujuannya dashboard
+        // setelah isi kredensial di halaman login, customer langsung ke beranda
         $this->post('/login', [
             'login' => 'uji.register@example.com',
             'password' => 'rahasia123',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/');
 
         $this->assertAuthenticated();
     }

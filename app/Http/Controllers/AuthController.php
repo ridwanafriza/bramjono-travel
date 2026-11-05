@@ -259,16 +259,16 @@ class AuthController extends Controller
     }
 
     /**
-     * Halaman tujuan setelah login sesuai role.
-     * Superadmin -> panel Blade /superadmin; admin -> halaman profil Blade;
-     * customer -> dashboard katalog (/dashboard).
+     * Halaman tujuan setelah login sesuai role:
+     * superadmin -> /superadmin, admin -> /admin/profile, customer -> beranda (/).
+     * Tujuan awal (url.intended) tetap didahulukan.
      */
     private function homePathFor(?User $user): string
     {
         return match ($user?->role) {
             'superadmin' => '/superadmin',
             'administrator', 'admin' => '/admin/profile',
-            default => '/dashboard',
+            default => '/',
         };
     }
 

@@ -38,7 +38,10 @@
 
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="btn btn-soft" style="width: 100%">Keluar</button>
+                        <button type="submit" class="btn btn-soft" style="width: 100%"
+                            data-modal-open="modal-confirm"
+                            data-confirm="Yakin ingin keluar dari akun kamu?"
+                            data-confirm-label="Ya, Keluar">Keluar</button>
                     </form>
                 </div>
 

@@ -13,7 +13,9 @@
             </p>
         </div>
         <div style="display: flex; gap: 8px">
-            <a class="btn btn-soft" href="{{ route('admin.schedules.edit', $schedule) }}">Edit</a>
+            {{-- Edit lewat modal di halaman data jadwal --}}
+            <a class="btn btn-soft"
+                href="{{ route('admin.schedules.index', ['modal' => 'edit', 'schedule' => $schedule->id]) }}">Edit</a>
             <a class="btn btn-outline" href="{{ route('admin.schedules.index') }}">Kembali</a>
         </div>
     </div>
@@ -64,11 +66,12 @@
     </div>
 
     <div style="display: flex; gap: 10px; margin-top: 18px">
-        <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}"
-            onsubmit="return confirm('Yakin hapus jadwal ini?')">
+        <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}">
             @csrf
             @method('DELETE')
-            <button type="submit" class="btn btn-danger">Hapus Jadwal</button>
+            <button type="submit" class="btn btn-danger"
+                data-modal-open="modal-confirm"
+                data-confirm="Yakin hapus jadwal ini?">Hapus Jadwal</button>
         </form>
         <a class="btn btn-outline" href="{{ route('admin.schedules.index') }}">Daftar Jadwal</a>
     </div>

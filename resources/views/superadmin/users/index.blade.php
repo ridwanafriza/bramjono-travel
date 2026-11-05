@@ -9,9 +9,10 @@
             <h2 style="font-size: 26px">Kelola Pengguna</h2>
             <p>Kelola akun customer, administrator, dan superadmin.</p>
         </div>
-        <a class="btn btn-primary" href="{{ route('superadmin.users.create') }}">
+        {{-- input lewat modal --}}
+        <button type="button" class="btn btn-primary" data-modal-open="modal-create">
             <i data-lucide="user-plus"></i> Tambah Pengguna
-        </a>
+        </button>
     </div>
 
     {{-- Toolbar ringkas ala gambar: tombol Filter + kolom pencarian langsung
@@ -20,7 +21,7 @@
     <form method="GET" action="{{ route('superadmin.users.index') }}">
         <div class="filters filters-compact">
             <div class="field field-filter">
-                <button type="button" class="btn btn-outline" onclick="openFilterModal()"
+                <button type="button" class="btn btn-outline" data-modal-open="modal-filter"
                     aria-haspopup="dialog">
                     <i data-lucide="sliders-horizontal"></i> <span class="btn-label">Filter</span>
                     @if ($activeFilterCount > 0)
@@ -43,64 +44,53 @@
             </div>
         </div>
 
-        {{-- modal filter ("kulkas") — field-nya sengaja satu form dengan kolom
-             pencarian di atas supaya pencarian + filter terkirim bersamaan --}}
-        <div id="filterModal" class="modal" role="dialog" aria-modal="true"
-            aria-labelledby="filterTitle">
-            <div class="modal-card">
-                <div class="modal-head">
-                    <h3 id="filterTitle">Filter Pengguna</h3>
-                    <button type="button" class="modal-close" onclick="closeFilterModal()"
-                        aria-label="Tutup filter">
-                        <i data-lucide="x"></i>
-                    </button>
+        {{-- field filter satu form dengan kolom pencarian di atas,
+             supaya pencarian + filter terkirim bersamaan --}}
+        <x-modal id="modal-filter" title="Filter Pengguna">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="f-name">Nama</label>
+                    <input id="f-name" name="name" type="text" value="{{ $filters['name'] }}"
+                        placeholder="Nama lengkap...">
                 </div>
-
-                <div class="form-grid" style="margin-top: 18px">
-                    <div class="field">
-                        <label for="f-name">Nama</label>
-                        <input id="f-name" name="name" type="text" value="{{ $filters['name'] }}"
-                            placeholder="Nama lengkap...">
-                    </div>
-                    <div class="field">
-                        <label for="f-email">Email</label>
-                        <input id="f-email" name="email" type="text" value="{{ $filters['email'] }}"
-                            placeholder="nama@email.com">
-                    </div>
-                    <div class="field">
-                        <label for="f-phone">No. WhatsApp</label>
-                        <input id="f-phone" name="phone" type="text" value="{{ $filters['phone'] }}"
-                            placeholder="081234567890">
-                    </div>
-                    <div class="field">
-                        <label for="f-role">Role</label>
-                        <select id="f-role" name="role">
-                            <option value="">Semua role</option>
-                            @foreach ($roleOptions as $value => $label)
-                                <option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="f-from">Terdaftar dari</label>
-                        <input id="f-from" name="registered_from" type="date"
-                            value="{{ $filters['registered_from'] }}">
-                    </div>
-                    <div class="field">
-                        <label for="f-to">Terdaftar sampai</label>
-                        <input id="f-to" name="registered_to" type="date"
-                            value="{{ $filters['registered_to'] }}">
-                    </div>
+                <div class="field">
+                    <label for="f-email">Email</label>
+                    <input id="f-email" name="email" type="text" value="{{ $filters['email'] }}"
+                        placeholder="nama@email.com">
                 </div>
-
-                <div class="modal-actions">
-                    <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Reset</a>
-                    <button type="submit" class="btn btn-primary">
-                        <i data-lucide="sliders-horizontal"></i> Terapkan Filter
-                    </button>
+                <div class="field">
+                    <label for="f-phone">No. WhatsApp</label>
+                    <input id="f-phone" name="phone" type="text" value="{{ $filters['phone'] }}"
+                        placeholder="081234567890">
+                </div>
+                <div class="field">
+                    <label for="f-role">Role</label>
+                    <select id="f-role" name="role">
+                        <option value="">Semua role</option>
+                        @foreach ($roleOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="f-from">Terdaftar dari</label>
+                    <input id="f-from" name="registered_from" type="date"
+                        value="{{ $filters['registered_from'] }}">
+                </div>
+                <div class="field">
+                    <label for="f-to">Terdaftar sampai</label>
+                    <input id="f-to" name="registered_to" type="date"
+                        value="{{ $filters['registered_to'] }}">
                 </div>
             </div>
-        </div>
+
+            <div class="modal-actions">
+                <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Reset</a>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="sliders-horizontal"></i> Terapkan Filter
+                </button>
+            </div>
+        </x-modal>
     </form>
 
     <div class="table-wrap">
@@ -117,6 +107,16 @@
             </thead>
             <tbody>
                 @forelse ($users as $item)
+                    @php
+                        // data baris untuk form modal Edit, diisi JS
+                        // dari atribut data-form
+                        $formData = [
+                            'name' => $item->name,
+                            'phone' => $item->phone,
+                            'email' => $item->email,
+                            'role' => $item->role,
+                        ];
+                    @endphp
                     <tr>
                         <td>
                             <strong>{{ $item->name }}</strong>
@@ -133,16 +133,18 @@
                         </td>
                         <td>{{ $item->created_at?->format('d M Y') ?? '-' }}</td>
                         <td>
-                            <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $item) }}">Ubah</a>
+                            <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
+                                data-action="{{ route('superadmin.users.update', $item) }}"
+                                data-form="{{ json_encode($formData) }}">Ubah</button>
 
-                            {{-- hapus: form POST biasa dengan @method('DELETE'),
-                                 JS confirm di onclick sebagai pengganti modal --}}
+                            {{-- hapus: form POST biasa, konfirmasi lewat modal global --}}
                             <form method="POST" action="{{ route('superadmin.users.destroy', $item) }}"
-                                style="display: inline"
-                                onsubmit="return confirm('Yakin hapus pengguna {{ $item->name }}?')">
+                                style="display: inline">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-danger">Hapus</button>
+                                <button type="submit" class="btn btn-danger"
+                                    data-modal-open="modal-confirm"
+                                    data-confirm="Yakin hapus pengguna {{ $item->name }}?">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -163,33 +165,54 @@
         </table>
     </div>
 
-    <script>
-        function openFilterModal() {
-            var modal = document.getElementById('filterModal');
-            if (!modal) return;
-            modal.classList.add('show');
-            var firstField = modal.querySelector('input, select');
-            if (firstField) firstField.focus();
-        }
+    {{-- ===== Modal Tambah ===== --}}
+    <x-modal id="modal-create" title="Tambah Pengguna" :wide="true"
+        :auto-open="request('modal') === 'create'">
+        <form method="POST" action="{{ route('superadmin.users.store') }}">
+            @csrf
+            {{-- penanda asal submit: kalau gagal validasi, redirect balik ke
+                 ?modal=create supaya modal ini tampil lagi --}}
+            <input type="hidden" name="modal" value="create">
 
-        function closeFilterModal() {
-            var modal = document.getElementById('filterModal');
-            if (modal) modal.classList.remove('show');
-        }
+            <p class="muted" style="margin-top: 0">Isi data akun. Password minimal 8 karakter.</p>
 
-        document.addEventListener('DOMContentLoaded', function () {
-            var modal = document.getElementById('filterModal');
-            if (modal) {
-                // klik area gelap di luar kartu = tutup modal
-                modal.addEventListener('click', function (event) {
-                    if (event.target === modal) closeFilterModal();
-                });
-            }
+            <div class="form-grid">
+                @include('superadmin.users._fields', [
+                    'editing' => null,
+                    'useOld' => request('modal') === 'create',
+                ])
+            </div>
 
-            // tombol Esc = tutup modal
-            document.addEventListener('keydown', function (event) {
-                if (event.key === 'Escape') closeFilterModal();
-            });
-        });
-    </script>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Pengguna</button>
+            </div>
+        </form>
+    </x-modal>
+
+    {{-- ===== Modal Edit ===== --}}
+    <x-modal id="modal-edit" title="Ubah Pengguna" :wide="true"
+        :auto-open="request('modal') === 'edit' && $editing !== null">
+        {{-- action diisi JS saat tombol Ubah diklik; setelah gagal validasi
+             action diisi server dari $editing --}}
+        <form method="POST" action="{{ $editing ? route('superadmin.users.update', $editing) : '' }}">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="modal" value="edit">
+
+            <p class="muted" style="margin-top: 0">Kosongkan password kalau tidak ingin mengganti password akun ini.</p>
+
+            <div class="form-grid">
+                @include('superadmin.users._fields', [
+                    'editing' => $editing,
+                    'useOld' => request('modal') === 'edit',
+                ])
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-modal>
 @endsection

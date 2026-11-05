@@ -68,7 +68,8 @@
             <p class="muted">Kelola akun customer, administrator, dan superadmin lain.</p>
             <div class="quick-grid">
                 <a class="quick" href="{{ route('superadmin.users.index') }}"><i data-lucide="users"></i> Kelola Pengguna</a>
-                <a class="quick" href="{{ route('superadmin.users.create') }}"><i data-lucide="user-plus"></i> Tambah Akun</a>
+                {{-- langsung ke modal Tambah di halaman Pengguna --}}
+                <a class="quick" href="{{ route('superadmin.users.index', ['modal' => 'create']) }}"><i data-lucide="user-plus"></i> Tambah Akun</a>
                 <a class="quick" href="{{ route('superadmin.profile.show') }}"><i data-lucide="user-cog"></i> Profil Saya</a>
                 <a class="quick" href="{{ route('home') }}"><i data-lucide="external-link"></i> Lihat Website</a>
             </div>

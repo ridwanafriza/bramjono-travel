@@ -10,7 +10,8 @@
             <p>{{ $package->kategori_label }} • {{ $package->is_active ? 'Aktif' : 'Nonaktif' }}</p>
         </div>
         <div style="display: flex; gap: 8px">
-            <a class="btn btn-soft" href="{{ route('admin.packages.edit', $package) }}">Edit</a>
+            {{-- Edit lewat modal di halaman index --}}
+            <a class="btn btn-soft" href="{{ route('admin.packages.index', ['modal' => 'edit', 'package' => $package->id]) }}">Edit</a>
             <a class="btn btn-outline" href="{{ route('admin.packages.index') }}">Kembali</a>
         </div>
     </div>
@@ -64,7 +65,9 @@
             <p>Daftar jadwal keberangkatan untuk paket ini.</p>
         </div>
         @if (in_array($package->kategori, \App\Models\Schedule::KATEGORI_JADWAL, true))
-            <a class="btn btn-primary" href="{{ route('admin.schedules.create', ['package_id' => $package->id]) }}">+ Tambah Jadwal</a>
+            {{-- langsung ke modal Tambah di halaman data jadwal, paket sudah terpilih --}}
+            <a class="btn btn-primary"
+                href="{{ route('admin.schedules.index', ['modal' => 'create', 'package_id' => $package->id]) }}">+ Tambah Jadwal</a>
         @endif
     </div>
 
@@ -89,11 +92,15 @@
                         <td>{{ $schedule->kursi_terisi ?? 0 }}</td>
                         <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
                         <td>
-                            <a class="btn btn-soft" href="{{ route('admin.schedules.edit', $schedule) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}" style="display: inline" onsubmit="return confirm('Yakin hapus jadwal tanggal {{ $schedule->tanggal_berangkat?->format('d M Y') }}?')">
+                            {{-- Edit lewat modal di halaman data jadwal --}}
+                            <a class="btn btn-soft"
+                                href="{{ route('admin.schedules.index', ['modal' => 'edit', 'schedule' => $schedule->id]) }}">Edit</a>
+                            <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}" style="display: inline">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-danger">Hapus</button>
+                                <button type="submit" class="btn btn-danger"
+                                    data-modal-open="modal-confirm"
+                                    data-confirm="Yakin hapus jadwal tanggal {{ $schedule->tanggal_berangkat?->format('d M Y') }}?">Hapus</button>
                             </form>
                         </td>
                     </tr>

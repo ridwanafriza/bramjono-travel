@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -55,6 +56,12 @@ class UserManagementController extends Controller
         // jumlah filter aktif — dipakai badge di tombol filter pada view
         $activeFilterCount = count(array_filter($filters, fn ($value) => $value !== ''));
 
+        // modal Edit: ?modal=edit&user={id} dari redirect gagal validasi
+        $editing = null;
+        if ($request->query('modal') === 'edit') {
+            $editing = User::find($request->query('user'));
+        }
+
         $users = User::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -77,6 +84,7 @@ class UserManagementController extends Controller
             'filters' => $filters,
             'activeFilterCount' => $activeFilterCount,
             'roleOptions' => User::roleOptions(),
+            'editing' => $editing,
         ]);
     }
 
@@ -93,27 +101,30 @@ class UserManagementController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
-            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            // role wajib lewat validasi in: dari daftar role User::ROLE_LABELS —
-            // mencegah eskalasi hak lewat input nakal, sekaligus mudah diperluas
-            'role' => ['required', 'string', Rule::in(User::roleValues())],
-        ], [
-            'name.required' => 'Nama wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah dipakai akun lain.',
-            'phone.required' => 'No. WhatsApp wajib diisi.',
-            'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
-            'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'role.in' => 'Role tidak dikenal.',
-        ]);
+        try {
+            $data = $request->validate([
+                'name' => ['required', 'string', 'max:150'],
+                'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
+                'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                // role divalidasi dari daftar User::roleValues()
+                'role' => ['required', 'string', Rule::in(User::roleValues())],
+            ], [
+                'name.required' => 'Nama wajib diisi.',
+                'email.required' => 'Email wajib diisi.',
+                'email.email' => 'Format email tidak valid.',
+                'email.unique' => 'Email sudah dipakai akun lain.',
+                'phone.required' => 'No. WhatsApp wajib diisi.',
+                'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
+                'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
+                'password.required' => 'Password wajib diisi.',
+                'password.min' => 'Password minimal 8 karakter.',
+                'password.confirmed' => 'Konfirmasi password tidak cocok.',
+                'role.in' => 'Role tidak dikenal.',
+            ]);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'superadmin.users.index');
+        }
 
         // cast hashed di model User otomatis hash password
         User::create($data);
@@ -138,24 +149,28 @@ class UserManagementController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('ms_users', 'email')->ignore($user->id)],
-            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', Rule::unique('ms_users', 'phone')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', 'string', Rule::in(User::roleValues())],
-        ], [
-            'name.required' => 'Nama wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah dipakai akun lain.',
-            'phone.required' => 'No. WhatsApp wajib diisi.',
-            'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
-            'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
-            'password.min' => 'Password baru minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'role.in' => 'Role tidak dikenal.',
-        ]);
+        try {
+            $data = $request->validate([
+                'name' => ['required', 'string', 'max:150'],
+                'email' => ['required', 'email', 'max:150', Rule::unique('ms_users', 'email')->ignore($user->id)],
+                'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', Rule::unique('ms_users', 'phone')->ignore($user->id)],
+                'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+                'role' => ['required', 'string', Rule::in(User::roleValues())],
+            ], [
+                'name.required' => 'Nama wajib diisi.',
+                'email.required' => 'Email wajib diisi.',
+                'email.email' => 'Format email tidak valid.',
+                'email.unique' => 'Email sudah dipakai akun lain.',
+                'phone.required' => 'No. WhatsApp wajib diisi.',
+                'phone.regex' => 'No. WhatsApp hanya boleh angka (9-15 digit).',
+                'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
+                'password.min' => 'Password baru minimal 8 karakter.',
+                'password.confirmed' => 'Konfirmasi password tidak cocok.',
+                'role.in' => 'Role tidak dikenal.',
+            ]);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'superadmin.users.index', ['user' => $user->id]);
+        }
 
         // password kosong -> jangan di-update (biar hash lama tetap dipakai)
         if (($data['password'] ?? null) === null) {
