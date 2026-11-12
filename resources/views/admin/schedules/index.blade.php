@@ -122,6 +122,78 @@
         </table>
     </div>
 
+    {{-- ===== Permintaan Custom Trip / Carter ===== --}}
+    <div class="section-head" style="margin-top: 34px">
+        <div>
+            <h2 style="font-size: 22px">Permintaan Custom Trip</h2>
+            <p>Pengajuan Custom Trip &amp; Carter dari customer — ditampilkan semua di sini.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Pengirim</th>
+                    <th>Paket Acuan</th>
+                    <th>Jenis</th>
+                    <th>Rute / Destinasi</th>
+                    <th>Berangkat</th>
+                    <th>Peserta</th>
+                    <th>Detail</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($customRequests as $customRequest)
+                    @php
+                        // data baris untuk modal Ubah Status, diisi JS dari data-form
+                        $customFormData = [
+                            'status' => $customRequest->status,
+                        ];
+                    @endphp
+                    <tr>
+                        <td>
+                            <strong>{{ $customRequest->nama }}</strong>
+                            <br><small class="muted">{{ $customRequest->no_hp }}</small>
+                            <br><small class="muted">{{ $customRequest->user->name ?? '-' }}</small>
+                        </td>
+                        <td>{{ $customRequest->package->nama_paket ?? '-' }}</td>
+                        <td>{{ $customRequest->jenis_permintaan_label }}</td>
+                        <td>{{ $customRequest->destinasi_rute }}</td>
+                        <td>{{ $customRequest->tanggal_berangkat?->format('d M Y') }}</td>
+                        <td>{{ $customRequest->jumlah_peserta }} orang</td>
+                        <td style="max-width: 300px">
+                            <small class="muted">
+                                Durasi: {{ $customRequest->durasi ?: '-' }}<br>
+                                Makan: {{ $customRequest->opsi_makan_label }}<br>
+                                {{ $customRequest->detail_kebutuhan ?: 'Tidak ada catatan tambahan.' }}
+                            </small>
+                        </td>
+                        <td>
+                            <span class="status {{ $customRequest->statusBadgeClass() }}">{{ $customRequest->status_label }}</span>
+                            @if ($customRequest->handler)
+                                <br><small class="muted">oleh {{ $customRequest->handler->name }}</small>
+                            @endif
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-soft" data-modal-open="modal-custom"
+                                data-action="{{ route('admin.custom-requests.status', $customRequest) }}"
+                                data-form="{{ json_encode($customFormData) }}">Ubah Status</button>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 34px 16px" class="muted">
+                            Belum ada permintaan custom trip masuk.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Jadwal Trip" :wide="true"
         :auto-open="request('modal') === 'create'">
@@ -173,6 +245,41 @@
                     kuota tidak boleh kurang dari jumlah kursi yang sudah terisi.
                 </div>
             </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-modal>
+
+    {{-- ===== Modal Ubah Status Permintaan Custom Trip ===== --}}
+    <x-modal id="modal-custom" title="Ubah Status Permintaan" :auto-open="request('modal') === 'custom' && $editingCustom !== null">
+        {{-- action diisi JS saat tombol "Ubah Status" diklik; setelah gagal validasi
+             action diisi server dari $editingCustom --}}
+        <form method="POST" action="{{ $editingCustom ? route('admin.custom-requests.status', $editingCustom) : '' }}">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="modal" value="custom">
+
+            <div style="margin-bottom: 14px">
+                <strong>{{ $editingCustom?->nama ?? '-' }}</strong>
+                <span class="muted"> · {{ $editingCustom?->jenis_permintaan_label ?? '' }}
+                    · {{ $editingCustom?->destinasi_rute ?? '' }}</span>
+            </div>
+
+            <label class="full">
+                Status Permintaan <span style="color: #dc2626">*</span>
+                <select name="status" required>
+                    @foreach ($customStatusOptions as $value => $label)
+                        <option value="{{ $value }}"
+                            @selected(old('status', $editingCustom?->status) === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('status')
+                    <div class="form-error">{{ $message }}</div>
+                @enderror
+            </label>
 
             <div class="modal-actions">
                 <button type="button" class="btn btn-outline" data-modal-close>Batal</button>

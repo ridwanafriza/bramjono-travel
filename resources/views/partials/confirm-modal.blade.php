@@ -11,7 +11,7 @@
     Tombol "Ya" akan menjalankan form yang punya tombol tadi.
 --}}
 <x-modal id="modal-confirm" title="Konfirmasi">
-    <p data-confirm-message style="margin: 0; color: var(--muted)">
+    <p data-confirm-message style="margin: 0; color: var(--muted); white-space: pre-line">
         Yakin melanjutkan tindakan ini?
     </p>
 

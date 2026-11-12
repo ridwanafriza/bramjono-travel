@@ -70,7 +70,7 @@ class PackageController extends Controller
         return view('packages.paket-travel', compact('packages'));
     }
 
-    public function customTravel(): View
+    public function customTravel(Request $request): View
     {
         $packages = TravelPackage::query()
             ->where('is_active', true)
@@ -79,7 +79,16 @@ class PackageController extends Controller
             ->latest()
             ->get();
 
-        return view('packages.custom-travel', compact('packages'));
+        // paket acuan permintaan (opsional): /custom-travel?package_id=5
+        $referencedPackage = TravelPackage::query()
+            ->whereKey($request->integer('package_id'))
+            ->where('kategori', 'custom')
+            ->first();
+
+        return view('packages.custom-travel', [
+            'packages' => $packages,
+            'referencedPackage' => $referencedPackage,
+        ]);
     }
 
     public function customTrip(): \Illuminate\Http\RedirectResponse

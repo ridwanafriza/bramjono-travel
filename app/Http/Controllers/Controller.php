@@ -16,7 +16,7 @@ abstract class Controller
     {
         $modal = $request->input('modal');
 
-        if (! in_array($modal, ['create', 'edit'], true)) {
+        if (! in_array($modal, ['create', 'edit', 'custom'], true)) {
             throw $e;
         }
 

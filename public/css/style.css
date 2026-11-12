@@ -462,6 +462,26 @@ img {
   grid-template-columns: repeat(3, 1fr);
   gap: 18px;
 }
+/* dua kartu layanan di halaman Custom Travel (Carter & Custom Trip) */
+.service-grid.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.service-grid.two .service-card {
+  display: flex;
+  flex-direction: column;
+}
+.service-grid.two .service-card > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.service-grid.two .service-card .text-link {
+  margin-top: auto;
+}
+.service-grid.two .service-card:hover {
+  border-color: var(--orange);
+  box-shadow: var(--shadow);
+}
 .service-card {
   padding: 25px;
   background: #fff;
@@ -1325,6 +1345,7 @@ img {
   }
   .cards,
   .service-grid,
+  .service-grid.two,
   .form-grid,
   .info-list {
     grid-template-columns: 1fr;
@@ -2322,6 +2343,7 @@ textarea:focus {
     grid-column: auto;
   }
   .service-grid,
+  .service-grid.two,
   .testimonial-grid,
   .rental-grid,
   .legal-grid,

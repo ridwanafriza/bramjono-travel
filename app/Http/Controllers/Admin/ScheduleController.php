@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomRequest;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
 use Illuminate\Http\Request;
@@ -58,6 +59,18 @@ class ScheduleController extends Controller
             $editing = Schedule::with('package')->find($request->query('schedule'));
         }
 
+        // permintaan Custom Trip / Carter — ditampilkan semua di halaman ini
+        $customRequests = CustomRequest::query()
+            ->with(['user', 'package', 'handler'])
+            ->orderByDesc('created_at')
+            ->get();
+
+        // modal Ubah Status permintaan: ?modal=custom&custom={id}
+        $editingCustom = null;
+        if ($request->query('modal') === 'custom') {
+            $editingCustom = CustomRequest::find($request->query('custom'));
+        }
+
         $packages = $this->jadwalPackages();
 
         // paket lama boleh sudah nonaktif, tetap ditambahkan biar select tidak kosong
@@ -97,6 +110,9 @@ class ScheduleController extends Controller
             'editPackages' => $editPackages,
             'editing' => $editing,
             'selectedPackageId' => $selectedPackageId !== null ? (int) $selectedPackageId : null,
+            'customRequests' => $customRequests,
+            'editingCustom' => $editingCustom,
+            'customStatusOptions' => CustomRequest::STATUS_LABELS,
         ]);
     }
 
@@ -164,6 +180,32 @@ class ScheduleController extends Controller
         return redirect()
             ->route('admin.schedules.index')
             ->with('success', 'Jadwal trip berhasil diperbarui.');
+    }
+
+    /**
+     * Ubah status permintaan Custom Trip / Carter dari modal di halaman Jadwal.
+     * Kolom handled_by otomatis diisi admin yang mengubah statusnya.
+     */
+    public function updateCustomStatus(Request $request, CustomRequest $customRequest)
+    {
+        try {
+            $data = $request->validate([
+                'status' => ['required', Rule::in(array_keys(CustomRequest::STATUS_LABELS))],
+            ], [
+                'status.required' => 'Status wajib dipilih.',
+                'status.in' => 'Status tidak valid.',
+            ]);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.schedules.index', ['custom' => $customRequest->id]);
+        }
+
+        $customRequest->update($data + [
+            'handled_by' => $request->user()?->id,
+        ]);
+
+        return redirect()
+            ->route('admin.schedules.index')
+            ->with('success', 'Status permintaan custom trip berhasil diperbarui.');
     }
 
     public function destroy(Schedule $schedule)

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
@@ -79,6 +80,9 @@ Route::middleware('auth')->group(function () {
 
     // customer membatalkan pesanan miliknya sendiri
     Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
+
+    // permintaan Custom Trip / Carter (halaman /custom-travel) — wajib login
+    Route::post('custom-travel', [CustomRequestController::class, 'store'])->name('custom.store');
 });
 
 // panel superadmin — role:superadmin = hanya role superadmin yang boleh masuk
@@ -109,6 +113,10 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 
     // CRUD Data Jadwal Trip (FR07)
     Route::resource('schedules', AdminScheduleController::class)->names('schedules');
+
+    // Ubah status permintaan Custom Trip / Carter (tampil di halaman Jadwal)
+    Route::put('custom-requests/{customRequest}/status', [AdminScheduleController::class, 'updateCustomStatus'])
+        ->name('custom-requests.status');
 
     // Modul Kendaraan — data dari kolom kendaraan pada paket travel
     Route::get('vehicles', [AdminVehicleController::class, 'index'])->name('vehicles.index');

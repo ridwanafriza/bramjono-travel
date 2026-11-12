@@ -8,8 +8,7 @@
         <div>
             <h2 style="font-size: 26px">Data Kendaraan</h2>
             <p>
-                Kendaraan yang tercatat di dalam paket travel — dikelompokkan dari nama,
-                tipe, dan kapasitas yang sama. Tambah atau ubah lewat halaman Paket Wisata.
+                Kendaraan yang tercatat di dalam paket travel.
             </p>
         </div>
         <a class="btn btn-primary" href="{{ route('admin.packages.index', ['modal' => 'create']) }}"
