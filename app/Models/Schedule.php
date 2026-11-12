@@ -12,6 +12,8 @@ class Schedule extends Model
 
     protected $fillable = [
         'package_id',
+        // kolom legacy (tidak ada di migration) — hanya diisi bila ada di DB
+        'ms_travel_packages_id',
         'tanggal_berangkat',
         'tanggal_pulang',
         'kuota_kursi',

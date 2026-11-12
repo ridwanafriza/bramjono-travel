@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -228,6 +229,15 @@ class ScheduleController extends Controller
         }
 
         $data['kursi_terisi'] = $kursiTerisi;
+
+        // Kolom legacy ms_travel_packages_id: tidak ada di migration, tapi masih
+        // ada di sebagian database dan bisa berupa NOT NULL tanpa default.
+        // Kalau tidak diisi, insert gagal: "Field 'ms_travel_packages_id'
+        // doesn't have a default value". Isi dari package_id agar tetap sinkron.
+        static $hasLegacyColumn = null;
+        if ($hasLegacyColumn ??= Schema::hasColumn('tr_schedules', 'ms_travel_packages_id')) {
+            $data['ms_travel_packages_id'] = (int) $data['package_id'];
+        }
 
         return $data;
     }
