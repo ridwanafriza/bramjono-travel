@@ -66,6 +66,7 @@ class PackageController extends Controller
         }
 
         $data['is_active'] = $request->boolean('is_active');
+        $data['ms_users_id'] = auth()->id();
 
         if ($request->hasFile('foto_destinasi')) {
             $data['foto_destinasi'] = $request->file('foto_destinasi')->store('packages', 'public');

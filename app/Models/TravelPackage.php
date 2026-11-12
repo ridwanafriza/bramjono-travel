@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -25,6 +26,7 @@ class TravelPackage extends Model
         'nama_hotel',
         'kategori_hotel',
         'is_active',
+        'ms_users_id',
     ];
 
     protected $casts = [
@@ -39,6 +41,11 @@ class TravelPackage extends Model
     public function schedules(): HasMany
     {
         return $this->hasMany(Schedule::class, 'package_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ms_users_id');
     }
 
     public const KATEGORI_LABELS = [

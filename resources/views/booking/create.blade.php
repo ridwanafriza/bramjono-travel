@@ -192,6 +192,35 @@
                         </div>
                     @endif
 
+                    {{-- Tunjukkan QRIS (dropdown) --}}
+                    <div style="margin-top: 14px">
+                        <button type="button" id="qrisToggle" aria-expanded="false" aria-controls="qrisPanel"
+                            style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; background: #fff; cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink-2); text-align: left;">
+                            <span style="display: flex; align-items: center; gap: 8px">
+                                <i data-lucide="qr-code" style="width: 16px; height: 16px"></i>
+                                Tunjukkan QRIS
+                            </span>
+                            <span id="qrisChevron" style="display: inline-flex; transition: transform .2s ease">
+                                <i data-lucide="chevron-down" style="width: 16px; height: 16px"></i>
+                            </span>
+                        </button>
+
+                        <div id="qrisPanel" hidden
+                            style="margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--brand-soft, #f7f8f9); text-align: center;">
+                            <img src="{{ asset('assets/qris-bramjono.jpeg') }}" alt="QRIS Bramjono Transwisata"
+                                style="width: 100%; max-width: 240px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin: 0 auto; display: block;">
+                            <p class="muted" style="margin: 12px 0 10px; font-size: 13px">
+                                Scan QRIS di atas untuk membayar, lalu unggah bukti transfer pada form pemesanan.
+                            </p>
+                            <a class="btn btn-outline" href="{{ asset('assets/qris-bramjono.jpeg') }}"
+                                download="qris-bramjono.jpeg" target="_blank" rel="noopener"
+                                style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 8px 14px;">
+                                <i data-lucide="download" style="width: 15px; height: 15px"></i>
+                                Download QRIS
+                            </a>
+                        </div>
+                    </div>
+
                     @if ($schedule && $schedule->sisaKursi() <= 0)
                         <div style="margin-top: 12px; padding: 10px; background: #fdeedd; border-radius: 8px; color: #b91c1c; font-size: 14px">
                             ⚠ Kursi penuh untuk jadwal ini. Silakan pilih jadwal lain.
@@ -218,6 +247,28 @@
         if (participantInput) {
             participantInput.addEventListener('input', updateTotal);
             updateTotal();
+        }
+    </script>
+
+    <script>
+        // Dropdown "Tunjukkan QRIS"
+        const qrisToggle = document.getElementById('qrisToggle');
+        const qrisPanel = document.getElementById('qrisPanel');
+        const qrisChevron = document.getElementById('qrisChevron');
+
+        if (qrisToggle && qrisPanel) {
+            qrisToggle.addEventListener('click', function () {
+                const isOpen = !qrisPanel.hasAttribute('hidden');
+
+                if (isOpen) {
+                    qrisPanel.setAttribute('hidden', '');
+                } else {
+                    qrisPanel.removeAttribute('hidden');
+                }
+
+                qrisToggle.setAttribute('aria-expanded', String(!isOpen));
+                if (qrisChevron) qrisChevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+            });
         }
     </script>
 
