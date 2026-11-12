@@ -280,6 +280,10 @@
             </div>
 
             {{-- Aksi verifikasi / tolak: hanya untuk yang masih menunggu verifikasi --}}
+            @if ($booking->status_booking === 'ditolak' && $booking->alasan_penolakan)
+                <p style="white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</p>
+            @endif
+
             @if ($booking->status_booking === 'menunggu_verifikasi')
                 {{-- Alasan penolakan dibuat lebar penuh di atas tombol agar rapi --}}
                 <form id="reject-form-{{ $booking->id }}" method="POST"

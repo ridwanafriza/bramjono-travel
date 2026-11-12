@@ -30,6 +30,9 @@ return new class extends Migration
             $table->integer('jumlah_peserta');
             $table->decimal('total_harga', 12, 2);
             $table->enum('status_pembayaran', ['belum_dp', 'dp', 'lunas'])->nullable();
+            $table->string('bukti_transfer')->nullable();
+            $table->decimal('nominal_bayar', 12, 2)->nullable();
+            $table->text('alasan_penolakan')->nullable();
             $table->enum('status_booking', [
                 'menunggu_verifikasi', 'disetujui', 'ditolak', 'dibatalkan', 'selesai',
             ])->nullable();

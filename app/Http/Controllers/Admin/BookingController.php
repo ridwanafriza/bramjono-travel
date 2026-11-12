@@ -102,11 +102,15 @@ class BookingController extends Controller
      * Logika verifikasi:
      * - Customer harus mengunggah bukti transfer (bukti_transfer tidak null)
      * - Full (lunas): cek nominal_bayar >= total_harga -> disetujui + lunas (hijau)
-     * - DP 50%: nominal setidaknya 50% dari total_harga -> menunggu_verifikasi + dp (kuning/orange)
+     * - DP 50%: nominal setidaknya 50% dari total_harga -> disetujui + dp
      * - Belum ada bukti transfer / belum bayar -> tidak bisa verifikasi
      */
     public function verify(Request $request, Booking $booking): RedirectResponse
     {
+        if ($booking->status_booking !== 'menunggu_verifikasi') {
+            return back()->with('error', 'Pesanan ini sudah diproses dan tidak dapat diverifikasi.');
+        }
+
         // Cek apakah customer sudah mengunggah bukti transfer
         if (! $booking->bukti_transfer) {
             return back()
@@ -114,7 +118,7 @@ class BookingController extends Controller
         }
 
         // Cek apakah status_pembayaran bukan belum_dp
-        if ($booking->status_pembayaran === 'belum_dp') {
+        if (! in_array($booking->status_pembayaran, ['dp', 'lunas'], true)) {
             return back()
                 ->with('error', 'Tidak dapat memverifikasi: customer belum melakukan pembayaran.');
         }
@@ -130,8 +134,6 @@ class BookingController extends Controller
                     ->with('error', 'Nominal pembayaran (Rp '.number_format($nominal, 0, ',', '.').
                         ') kurang dari total harga paket (Rp '.number_format($totalHarga, 0, ',', '.').').');
             }
-            $booking->status_booking = 'disetujui';
-            $booking->status_pembayaran = 'lunas';
         } elseif ($booking->status_pembayaran === 'dp') {
             // DP 50%: minimal setengah dari total harga
             $minimalDp = $totalHarga * 0.5;
@@ -140,10 +142,9 @@ class BookingController extends Controller
                     ->with('error', 'Nominal DP minimal 50% dari total harga paket (Rp '.
                         number_format($minimalDp, 0, ',', '.').').');
             }
-            $booking->status_booking = 'menunggu_verifikasi';
-            $booking->status_pembayaran = 'dp';
         }
 
+        $booking->status_booking = 'disetujui';
         $booking->save();
 
         return redirect()
@@ -156,11 +157,16 @@ class BookingController extends Controller
      */
     public function reject(Request $request, Booking $booking): RedirectResponse
     {
-        $request->validate([
+        if ($booking->status_booking !== 'menunggu_verifikasi') {
+            return back()->with('error', 'Pesanan ini sudah diproses dan tidak dapat ditolak.');
+        }
+
+        $data = $request->validate([
             'alasan' => ['required', 'string', 'max:500'],
         ]);
 
         $booking->status_booking = 'ditolak';
+        $booking->alasan_penolakan = $data['alasan'];
         $booking->save();
 
         return redirect()

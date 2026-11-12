@@ -30,6 +30,7 @@ class Booking extends Model
         'bukti_transfer',
         'nominal_bayar',
         'status_booking',
+        'alasan_penolakan',
         'whatsapp_sent_at',
     ];
 

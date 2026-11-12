@@ -87,6 +87,9 @@
                                         </td>
                                         <td>
                                             <span class="status {{ $statusClass }}">{{ $statusLabel }}</span>
+                                            @if ($booking->status_booking === 'ditolak' && $booking->alasan_penolakan)
+                                                <div style="margin-top: 6px; white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</div>
+                                            @endif
                                         </td>
                                         <td>
                                             @if ($bisaDibatalkan)

@@ -35,6 +35,9 @@
     @elseif ($booking->status_booking === 'ditolak')
         <div style="margin-bottom: 18px; padding: 12px 16px; background: #fee2e2; border-radius: 8px; border-left: 4px solid #ef4444">
             <strong>Status:</strong> Ditolak
+            @if ($booking->alasan_penolakan)
+                <p style="white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</p>
+            @endif
         </div>
     @endif
 

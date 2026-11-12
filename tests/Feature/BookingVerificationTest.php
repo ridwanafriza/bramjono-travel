@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Booking;
+use App\Models\Schedule;
+use App\Models\TravelPackage;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class BookingVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeBooking(array $overrides = []): Booking
+    {
+        $customer = User::factory()->create();
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Verifikasi',
+            'kategori' => 'open_trip',
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+        $schedule = Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => '2026-12-20',
+            'tanggal_pulang' => '2026-12-21',
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        return Booking::create(array_merge([
+            'user_id' => $customer->id,
+            'schedule_id' => $schedule->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => $customer->phone,
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 1,
+            'total_harga' => 1000000,
+            'status_pembayaran' => 'lunas',
+            'bukti_transfer' => 'bookings/bukti.jpg',
+            'nominal_bayar' => 1000000,
+            'status_booking' => 'menunggu_verifikasi',
+        ], $overrides));
+    }
+
+    public static function validPayments(): array
+    {
+        return [
+            'full' => ['lunas', 1000000, 'administrator'],
+            'dp' => ['dp', 500000, 'administrator'],
+            'superadmin' => ['lunas', 1000000, 'superadmin'],
+        ];
+    }
+
+    #[DataProvider('validPayments')]
+    public function test_verification_is_saved_and_visible_to_customer(string $payment, int $amount, string $role): void
+    {
+        $booking = $this->makeBooking(['status_pembayaran' => $payment, 'nominal_bayar' => $amount]);
+        $admin = User::factory()->create(['role' => $role]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.bookings.verify', $booking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('disetujui', $booking->fresh()->status_booking);
+        $this->assertSame($payment, $booking->fresh()->status_pembayaran);
+        $this->actingAs($booking->user)->get(route('booking.history'))
+            ->assertOk()->assertSee('Disetujui')->assertDontSee('Menunggu Verifikasi');
+    }
+
+    public static function invalidPayments(): array
+    {
+        return [
+            'missing proof' => [['bukti_transfer' => null]],
+            'unpaid' => [['status_pembayaran' => 'belum_dp']],
+            'unknown payment' => [['status_pembayaran' => null]],
+            'insufficient full payment' => [['nominal_bayar' => 999999]],
+            'insufficient dp' => [['status_pembayaran' => 'dp', 'nominal_bayar' => 499999]],
+        ];
+    }
+
+    #[DataProvider('invalidPayments')]
+    public function test_invalid_payment_cannot_be_verified(array $overrides): void
+    {
+        $booking = $this->makeBooking($overrides);
+        $this->actingAs(User::factory()->create(['role' => 'administrator']))
+            ->from(route('admin.bookings.index'))
+            ->put(route('admin.bookings.verify', $booking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('error');
+
+        $this->assertSame('menunggu_verifikasi', $booking->fresh()->status_booking);
+    }
+
+    public function test_rejection_reason_is_saved_and_visible_only_to_its_customer(): void
+    {
+        $booking = $this->makeBooking();
+        $reason = "Bukti transfer tidak sesuai.\nSilakan hubungi admin. <script>alert(1)</script>";
+        $admin = User::factory()->create(['role' => 'administrator']);
+
+        $this->actingAs($admin)->put(route('admin.bookings.reject', $booking), ['alasan' => $reason])
+            ->assertRedirect(route('admin.bookings.index'))->assertSessionHas('success');
+
+        $this->assertDatabaseHas('tr_bookings', [
+            'id' => $booking->id,
+            'status_booking' => 'ditolak',
+            'alasan_penolakan' => $reason,
+        ]);
+        $this->get(route('admin.bookings.index'))->assertOk()->assertSee($reason);
+        $this->get(route('admin.bookings.detail', $booking))->assertOk()->assertSee($reason);
+        $this->actingAs($booking->user)->get(route('booking.history'))
+            ->assertOk()->assertSee('Ditolak')->assertSee($reason)
+            ->assertDontSee('<script>alert(1)</script>', false);
+        $this->getJson('/api/bookings')->assertJsonPath('bookings.0.alasan_penolakan', $reason);
+        $this->actingAs(User::factory()->create())->get(route('booking.history'))
+            ->assertOk()->assertDontSee($reason);
+    }
+
+    public function test_rejection_requires_a_reason(): void
+    {
+        $booking = $this->makeBooking();
+        $this->actingAs(User::factory()->create(['role' => 'administrator']))
+            ->put(route('admin.bookings.reject', $booking), ['alasan' => ''])
+            ->assertSessionHasErrors('alasan');
+
+        $this->assertSame('menunggu_verifikasi', $booking->fresh()->status_booking);
+    }
+
+    public function test_processed_bookings_cannot_be_verified_or_rejected_again(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        foreach (['disetujui', 'ditolak', 'dibatalkan', 'selesai'] as $status) {
+            $booking = $this->makeBooking(['status_booking' => $status]);
+            foreach (['verify', 'reject'] as $action) {
+                $this->actingAs($admin)
+                    ->put(route('admin.bookings.'.$action, $booking), ['alasan' => 'Alasan baru'])
+                    ->assertSessionHas('error');
+                $this->assertSame($status, $booking->fresh()->status_booking);
+                $this->assertNull($booking->fresh()->alasan_penolakan);
+            }
+        }
+    }
+
+    public function test_customer_cannot_verify_or_reject_bookings(): void
+    {
+        $booking = $this->makeBooking();
+        foreach (['verify', 'reject'] as $action) {
+            $this->actingAs($booking->user)
+                ->put(route('admin.bookings.'.$action, $booking), ['alasan' => 'Tidak boleh'])
+                ->assertForbidden();
+        }
+        $this->assertSame('menunggu_verifikasi', $booking->fresh()->status_booking);
+    }
+}
