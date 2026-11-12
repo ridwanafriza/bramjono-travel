@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PackageController;
@@ -75,6 +76,9 @@ Route::middleware('auth')->group(function () {
     Route::get('booking/{travelPackage}', [BookingController::class, 'create'])->name('booking.create');
     Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
+
+    // customer membatalkan pesanan miliknya sendiri
+    Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
 });
 
 // panel superadmin — role:superadmin = hanya role superadmin yang boleh masuk
@@ -105,6 +109,9 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 
     // CRUD Data Jadwal Trip (FR07)
     Route::resource('schedules', AdminScheduleController::class)->names('schedules');
+
+    // Modul Kendaraan — data dari kolom kendaraan pada paket travel
+    Route::get('vehicles', [AdminVehicleController::class, 'index'])->name('vehicles.index');
 
     // Manajemen Pemesanan (Admin & Superadmin)
     Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');

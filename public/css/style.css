@@ -628,6 +628,14 @@ img {
 .filters-compact .btn {
   height: 46px;
 }
+/* varian RATA KANAN — dipakai semua halaman index panel admin/superadmin.
+   Kontainer search tetap tumbuh sampai max-width (300px), sisa ruang
+   ditaruh di kiri oleh justify-content → tombol Filter + search menempel
+   di sisi kanan kotak. Ditaruh SETELAH .filters-compact supaya menang
+   (sama-sama spesifisitas 1 class). */
+.filters-end {
+  justify-content: flex-end;
+}
 /* kolom pencarian gaya gambar referensi: SATU kotak membulat berisi ikon
    (kiri) + input. Keduanya item flex di dalam kotak yang sama sehingga
    isinya selalu SELEVEL pas tengah — tidak bergantung posisi absolut ikon.
@@ -1039,6 +1047,40 @@ img {
 .admin-user > a:hover {
   opacity: 0.8;
 }
+/* ---- jam + tanggal di header panel admin/superadmin ----
+   Struktur: ikon tanggal, tanggal, pemisah, ikon jam, jam. Nilai awal
+   dirender server-side, lalu disegarkan tiap detik oleh public/js/clock.js. */
+.admin-top-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.admin-clock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.admin-clock [data-lucide] {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan);
+  flex: 0 0 auto;
+}
+.clock-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.clock-time {
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
 .admin-content {
   padding: 30px;
 }
@@ -1318,6 +1360,12 @@ img {
   .admin-top h1 {
     font-size: 17px;
   }
+  /* layar sempit: tanggal disembunyikan dulu (teksnya panjang),
+     jam tetap tampil */
+  .admin-clock [data-clock-date],
+  .admin-clock .clock-divider {
+    display: none;
+  }
   .stat-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1346,6 +1394,11 @@ img {
   }
   .card-body {
     padding: 17px;
+  }
+  /* layar sangat sempit: jam panel admin disembunyikan total supaya
+     nama user + tombol keluar tidak terdorong keluar topbar */
+  .admin-clock {
+    display: none;
   }
 }
 

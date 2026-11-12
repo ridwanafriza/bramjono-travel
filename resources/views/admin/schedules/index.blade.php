@@ -15,33 +15,44 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.schedules.index') }}" class="filters">
-        <div class="field">
-            <label for="q">Pencarian</label>
-            <input id="q" name="q" type="search" value="{{ $search }}" placeholder="Nama paket...">
+    {{-- Toolbar standar (rata kanan): tombol Filter -> modal + kolom pencarian --}}
+    <x-filter-toolbar
+        :action="route('admin.schedules.index')"
+        :search="$search"
+        search-placeholder="Nama paket..."
+        search-label="Cari jadwal"
+        filter-title="Filter Jadwal Trip"
+        :active-filter-count="$activeFilterCount"
+        :reset-url="route('admin.schedules.index')">
+        <div class="form-grid">
+            <div class="field">
+                <label for="kategori">Jenis Paket</label>
+                <select id="kategori" name="kategori">
+                    <option value="">Semua jenis</option>
+                    @foreach ($kategoriOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($kategori === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="status">Status Jadwal</label>
+                <select id="status" name="status">
+                    <option value="">Semua status</option>
+                    @foreach ($statusOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="berangkat_from">Berangkat dari</label>
+                <input id="berangkat_from" name="berangkat_from" type="date" value="{{ $berangkatFrom }}">
+            </div>
+            <div class="field">
+                <label for="berangkat_to">Berangkat sampai</label>
+                <input id="berangkat_to" name="berangkat_to" type="date" value="{{ $berangkatTo }}">
+            </div>
         </div>
-        <div class="field">
-            <label for="kategori">Jenis Paket</label>
-            <select id="kategori" name="kategori">
-                <option value="">Semua</option>
-                @foreach ($kategoriOptions as $value => $label)
-                    <option value="{{ $value }}" @selected($kategori === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="status">Status</label>
-            <select id="status" name="status">
-                <option value="">Semua</option>
-                @foreach ($statusOptions as $value => $label)
-                    <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field" style="display: flex; align-items: flex-end">
-            <button class="btn btn-outline" type="submit">Filter</button>
-        </div>
-    </form>
+    </x-filter-toolbar>
 
     <div class="table-wrap">
         <table class="table">
@@ -97,7 +108,13 @@
                 @empty
                     <tr>
                         <td colspan="8" style="text-align: center; padding: 34px 16px" class="muted">
-                            Belum ada jadwal trip.
+                            @if ($search !== '')
+                                Jadwal "{{ $search }}" tidak ditemukan.
+                            @elseif ($activeFilterCount > 0)
+                                Tidak ada jadwal yang cocok dengan filter.
+                            @else
+                                Belum ada jadwal trip.
+                            @endif
                         </td>
                     </tr>
                 @endforelse
@@ -122,7 +139,8 @@
                     'selectedPackageId' => $selectedPackageId,
                 ])
                 <div class="full muted">
-                    Kursi terisi otomatis 0 dan akan dihitung dari pemesanan yang masuk.
+                    Kursi terisi tidak perlu diisi — dihitung otomatis dari jumlah
+                    peserta pada pemesanan yang masuk.
                 </div>
             </div>
 

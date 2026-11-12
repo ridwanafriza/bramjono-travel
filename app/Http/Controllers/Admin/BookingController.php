@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Illuminate\Http\RedirectResponse;
 
 class BookingController extends Controller
 {
@@ -19,6 +19,10 @@ class BookingController extends Controller
         $search = trim((string) $request->query('q'));
         $status = $request->query('status');
         $payment = $request->query('payment');
+
+        // rentang tanggal booking masuk (created_at), format YYYY-MM-DD
+        $bookingFrom = $this->dateParam($request, 'booking_from');
+        $bookingTo = $this->dateParam($request, 'booking_to');
 
         $bookings = Booking::query()
             ->with('user', 'schedule.package')
@@ -34,6 +38,12 @@ class BookingController extends Controller
             })
             ->when($payment !== null && $payment !== '', function ($query) use ($payment) {
                 $query->where('status_pembayaran', $payment);
+            })
+            ->when($bookingFrom !== '', function ($query) use ($bookingFrom) {
+                $query->whereDate('created_at', '>=', $bookingFrom);
+            })
+            ->when($bookingTo !== '', function ($query) use ($bookingTo) {
+                $query->whereDate('created_at', '<=', $bookingTo);
             })
             ->latest('id')
             ->get();
@@ -52,11 +62,23 @@ class BookingController extends Controller
             'lunas' => 'Lunas',
         ];
 
+        // jumlah filter aktif — badge di tombol Filter (q tidak dihitung,
+        // kolom pencarian punya kotak sendiri)
+        $activeFilterCount = count(array_filter([
+            'status' => (string) $status,
+            'payment' => (string) $payment,
+            'booking_from' => $bookingFrom,
+            'booking_to' => $bookingTo,
+        ], fn ($value) => $value !== ''));
+
         return view('admin.bookings.index', [
             'bookings' => $bookings,
             'search' => $search,
             'status' => $status,
             'payment' => $payment,
+            'bookingFrom' => $bookingFrom,
+            'bookingTo' => $bookingTo,
+            'activeFilterCount' => $activeFilterCount,
             'statusOptions' => $statusOptions,
             'paymentOptions' => $paymentOptions,
         ]);
@@ -105,8 +127,8 @@ class BookingController extends Controller
             // Full: nominal harus >= total harga
             if ($nominal < $totalHarga) {
                 return back()
-                    ->with('error', 'Nominal pembayaran (Rp ' . number_format($nominal, 0, ',', '.') .
-                        ') kurang dari total harga paket (Rp ' . number_format($totalHarga, 0, ',', '.') . ').');
+                    ->with('error', 'Nominal pembayaran (Rp '.number_format($nominal, 0, ',', '.').
+                        ') kurang dari total harga paket (Rp '.number_format($totalHarga, 0, ',', '.').').');
             }
             $booking->status_booking = 'disetujui';
             $booking->status_pembayaran = 'lunas';
@@ -115,8 +137,8 @@ class BookingController extends Controller
             $minimalDp = $totalHarga * 0.5;
             if ($nominal < $minimalDp) {
                 return back()
-                    ->with('error', 'Nominal DP minimal 50% dari total harga paket (Rp ' .
-                        number_format($minimalDp, 0, ',', '.') . ').');
+                    ->with('error', 'Nominal DP minimal 50% dari total harga paket (Rp '.
+                        number_format($minimalDp, 0, ',', '.').').');
             }
             $booking->status_booking = 'menunggu_verifikasi';
             $booking->status_pembayaran = 'dp';
@@ -126,7 +148,7 @@ class BookingController extends Controller
 
         return redirect()
             ->route('admin.bookings.index')
-            ->with('success', 'Pemesanan #' . $booking->id . ' berhasil diverifikasi.');
+            ->with('success', 'Pemesanan #'.$booking->id.' berhasil diverifikasi.');
     }
 
     /**
@@ -143,6 +165,6 @@ class BookingController extends Controller
 
         return redirect()
             ->route('admin.bookings.index')
-            ->with('success', 'Pemesanan #' . $booking->id . ' telah ditolak.');
+            ->with('success', 'Pemesanan #'.$booking->id.' telah ditolak.');
     }
 }

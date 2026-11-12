@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Illuminate\Http\RedirectResponse;
 
 class BookingController extends Controller
 {
@@ -117,7 +117,7 @@ class BookingController extends Controller
         // - tr_schedules_package_id = package_id dari schedule (foreign key ke tr_schedules.package_id)
         //   untuk custom travel (tanpa schedule), gunakan package_id paket itu sendiri
         $schedulePackageId = $package->id;
-        if (!empty($data['schedule_id'])) {
+        if (! empty($data['schedule_id'])) {
             $sched = Schedule::find($data['schedule_id']);
             if ($sched) {
                 $schedulePackageId = $sched->package_id;
@@ -168,5 +168,34 @@ class BookingController extends Controller
         return view('booking.history', [
             'bookings' => $bookings,
         ]);
+    }
+
+    /**
+     * Customer membatalkan pesanan miliknya sendiri.
+     *
+     * Hanya pesanan berstatus "menunggu verifikasi" atau "disetujui" yang
+     * masih boleh dibatalkan (yang sudah selesai / ditolak tidak bisa).
+     *
+     * Kursi yang ditahan otomatis kembali ke kuota, karena kolom
+     * "Terisi" pada jadwal dihitung ulang dari booking berstatus aktif
+     * (lihat Schedule::getKursiTerisiAttribute).
+     */
+    public function cancel(Booking $booking): RedirectResponse
+    {
+        // keamanan: pesanan harus milik user yang sedang login
+        if ((int) $booking->user_id !== (int) Auth::id()) {
+            abort(403, 'Ini bukan pesanan kamu.');
+        }
+
+        if (! in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true)) {
+            return back()->with('error', 'Pesanan ini sudah tidak bisa dibatalkan.');
+        }
+
+        $booking->update(['status_booking' => 'dibatalkan']);
+
+        return back()->with(
+            'success',
+            'Pesanan berhasil dibatalkan. Kursi yang ditahan sudah dikembalikan ke kuota.'
+        );
     }
 }

@@ -15,83 +15,53 @@
         </button>
     </div>
 
-    {{-- Toolbar ringkas ala gambar: tombol Filter + kolom pencarian langsung
-         tampil (tanpa toggle/popup) dipepetkan ke kiri dengan ukuran kecil —
-         tidak stretch memenuhi lebar container. --}}
-    <form method="GET" action="{{ route('superadmin.users.index') }}">
-        <div class="filters filters-compact">
-            <div class="field field-filter">
-                <button type="button" class="btn btn-outline" data-modal-open="modal-filter"
-                    aria-haspopup="dialog">
-                    <i data-lucide="sliders-horizontal"></i> <span class="btn-label">Filter</span>
-                    @if ($activeFilterCount > 0)
-                        <span class="filter-badge">{{ $activeFilterCount }}</span>
-                    @endif
-                </button>
+    {{-- Toolbar standar (rata kanan): tombol Filter -> modal + kolom pencarian
+         berikon. Isi modal = field filter khusus pengguna. --}}
+    <x-filter-toolbar
+        :action="route('superadmin.users.index')"
+        :search="$search"
+        search-placeholder="Cari nama atau email..."
+        search-label="Cari pengguna"
+        filter-title="Filter Pengguna"
+        :active-filter-count="$activeFilterCount"
+        :reset-url="route('superadmin.users.index')">
+        <div class="form-grid">
+            <div class="field">
+                <label for="f-name">Nama</label>
+                <input id="f-name" name="name" type="text" value="{{ $filters['name'] }}"
+                    placeholder="Nama lengkap...">
             </div>
-
-            <div class="field field-search">
-                <div class="input-icon toolbar-search">
-                    {{-- ikon dulu (kiri) baru input — dua-duanya item flex di dalam
-                         kotak yang sama, jadi isinya selalu selevel di tengah --}}
-                    <button type="submit" class="icon-submit" aria-label="Cari">
-                        <i data-lucide="search"></i>
-                    </button>
-                    <input id="q" name="q" type="search" value="{{ $search }}"
-                        placeholder="Cari nama atau email..." enterkeyhint="search"
-                        aria-label="Cari pengguna">
-                </div>
+            <div class="field">
+                <label for="f-email">Email</label>
+                <input id="f-email" name="email" type="text" value="{{ $filters['email'] }}"
+                    placeholder="nama@email.com">
+            </div>
+            <div class="field">
+                <label for="f-phone">No. WhatsApp</label>
+                <input id="f-phone" name="phone" type="text" value="{{ $filters['phone'] }}"
+                    placeholder="081234567890">
+            </div>
+            <div class="field">
+                <label for="f-role">Role</label>
+                <select id="f-role" name="role">
+                    <option value="">Semua role</option>
+                    @foreach ($roleOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="f-from">Terdaftar dari</label>
+                <input id="f-from" name="registered_from" type="date"
+                    value="{{ $filters['registered_from'] }}">
+            </div>
+            <div class="field">
+                <label for="f-to">Terdaftar sampai</label>
+                <input id="f-to" name="registered_to" type="date"
+                    value="{{ $filters['registered_to'] }}">
             </div>
         </div>
-
-        {{-- field filter satu form dengan kolom pencarian di atas,
-             supaya pencarian + filter terkirim bersamaan --}}
-        <x-modal id="modal-filter" title="Filter Pengguna">
-            <div class="form-grid">
-                <div class="field">
-                    <label for="f-name">Nama</label>
-                    <input id="f-name" name="name" type="text" value="{{ $filters['name'] }}"
-                        placeholder="Nama lengkap...">
-                </div>
-                <div class="field">
-                    <label for="f-email">Email</label>
-                    <input id="f-email" name="email" type="text" value="{{ $filters['email'] }}"
-                        placeholder="nama@email.com">
-                </div>
-                <div class="field">
-                    <label for="f-phone">No. WhatsApp</label>
-                    <input id="f-phone" name="phone" type="text" value="{{ $filters['phone'] }}"
-                        placeholder="081234567890">
-                </div>
-                <div class="field">
-                    <label for="f-role">Role</label>
-                    <select id="f-role" name="role">
-                        <option value="">Semua role</option>
-                        @foreach ($roleOptions as $value => $label)
-                            <option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="f-from">Terdaftar dari</label>
-                    <input id="f-from" name="registered_from" type="date"
-                        value="{{ $filters['registered_from'] }}">
-                </div>
-                <div class="field">
-                    <label for="f-to">Terdaftar sampai</label>
-                    <input id="f-to" name="registered_to" type="date"
-                        value="{{ $filters['registered_to'] }}">
-                </div>
-            </div>
-
-            <div class="modal-actions">
-                <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Reset</a>
-                <button type="submit" class="btn btn-primary">
-                    <i data-lucide="sliders-horizontal"></i> Terapkan Filter
-                </button>
-            </div>
-        </x-modal>
-    </form>
+    </x-filter-toolbar>
 
     <div class="table-wrap">
         <table class="table">

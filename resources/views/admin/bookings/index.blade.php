@@ -11,35 +11,44 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.bookings.index') }}" class="filters">
-        <div class="field">
-            <label for="q">Pencarian</label>
-            <input id="q" name="q" type="search" value="{{ $search }}"
-                placeholder="Nama pemesan, email, atau no. HP...">
+    {{-- Toolbar standar (rata kanan): tombol Filter -> modal + kolom pencarian --}}
+    <x-filter-toolbar
+        :action="route('admin.bookings.index')"
+        :search="$search"
+        search-placeholder="Nama pemesan, email, atau no. HP..."
+        search-label="Cari pemesanan"
+        filter-title="Filter Pemesanan"
+        :active-filter-count="$activeFilterCount"
+        :reset-url="route('admin.bookings.index')">
+        <div class="form-grid">
+            <div class="field">
+                <label for="status">Status Booking</label>
+                <select id="status" name="status">
+                    <option value="">Semua status</option>
+                    @foreach ($statusOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="payment">Status Pembayaran</label>
+                <select id="payment" name="payment">
+                    <option value="">Semua pembayaran</option>
+                    @foreach ($paymentOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($payment === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="booking_from">Tanggal booking dari</label>
+                <input id="booking_from" name="booking_from" type="date" value="{{ $bookingFrom }}">
+            </div>
+            <div class="field">
+                <label for="booking_to">Tanggal booking sampai</label>
+                <input id="booking_to" name="booking_to" type="date" value="{{ $bookingTo }}">
+            </div>
         </div>
-        <div class="field">
-            <label for="status">Status Booking</label>
-            <select id="status" name="status">
-                <option value="">Semua status</option>
-                @foreach ($statusOptions as $value => $label)
-                    <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="payment">Status Pembayaran</label>
-            <select id="payment" name="payment">
-                <option value="">Semua pembayaran</option>
-                @foreach ($paymentOptions as $value => $label)
-                    <option value="{{ $value }}" @selected($payment === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field" style="display: flex; flex-direction: row; gap: 12px; align-items: center">
-            <button class="btn btn-outline" type="submit">Filter</button>
-            <a class="btn btn-soft" href="{{ route('admin.bookings.index') }}">Reset</a>
-        </div>
-    </form>
+    </x-filter-toolbar>
 
     <div class="table-wrap">
         <table class="table">
@@ -118,7 +127,13 @@
                 @empty
                     <tr>
                         <td colspan="9" style="text-align: center; padding: 34px 16px" class="muted">
-                            Belum ada pemesanan.
+                            @if ($search !== '')
+                                Pemesanan "{{ $search }}" tidak ditemukan.
+                            @elseif ($activeFilterCount > 0)
+                                Tidak ada pemesanan yang cocok dengan filter.
+                            @else
+                                Belum ada pemesanan.
+                            @endif
                         </td>
                     </tr>
                 @endforelse

@@ -25,4 +25,19 @@ abstract class Controller
             ->withInput($request->except(['password', 'password_confirmation']))
             ->withErrors($e->errors());
     }
+
+    /**
+     * Ambil parameter filter tanggal dari query string.
+     *
+     * Mengembalikan string kosong kalau field-nya tidak diisi atau formatnya
+     * bukan YYYY-MM-DD — jadi input sembarang dari URL tidak membuat query
+     * error. Dipakai bersama oleh filter tanggal di halaman daftar
+     * (Pemesanan, Jadwal, Pengguna).
+     */
+    protected function dateParam(Request $request, string $key): string
+    {
+        $value = (string) $request->query($key);
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? $value : '';
+    }
 }

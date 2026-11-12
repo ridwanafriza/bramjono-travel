@@ -58,6 +58,20 @@ class Schedule extends Model
         'dibatalkan' => 'Dibatalkan',
     ];
 
+    /**
+     * Status booking yang MENAHAN kursi.
+     *
+     * Kursi dihitung begitu customer mengirim booking (belum diverifikasi)
+     * supaya kuota tidak kehabisan saat banyak booking pending masuk.
+     * Booking yang ditolak / dibatalkan otomatis melepas kursinya karena
+     * tidak ada di daftar ini.
+     */
+    public const STATUS_MENAHAN_KURSI = [
+        'menunggu_verifikasi',
+        'disetujui',
+        'selesai',
+    ];
+
     public function getStatusLabelAttribute(): string
     {
         if (! $this->status) {
@@ -67,9 +81,37 @@ class Schedule extends Model
         return self::STATUS_LABELS[$this->status] ?? ucfirst(str_replace('_', ' ', $this->status));
     }
 
+    /**
+     * Jumlah kursi yang terisi — DIHITUNG ULANG dari booking, bukan dari
+     * kolom tr_schedules.kursi_terisi.
+     *
+     * Kolomnya memang ada di database, tapi tidak pernah diisi (selalu 0)
+     * karena tidak ada form untuk mengisinya. Sumber kebenarannya adalah
+     * tabel tr_bookings, jadi angkanya selalu sinkron dengan pemesanan
+     * asli — termasuk saat customer membatalkan pesanan.
+     *
+     * Hasil di-cache per instance supaya satu model tidak query berkali-kali.
+     * (Kalau nanti daftar jadwal sangat panjang, baru perlu eager-load.)
+     */
+    private ?int $kursiTerisiCache = null;
+
     public function getKursiTerisiAttribute($value): int
     {
-        return (int) ($value ?? 0);
+        if ($this->kursiTerisiCache === null) {
+            $this->kursiTerisiCache = $this->hitungKursiTerisi();
+        }
+
+        return $this->kursiTerisiCache;
+    }
+
+    /**
+     * Total peserta dari booking yang masih menahan kursi.
+     */
+    public function hitungKursiTerisi(): int
+    {
+        return (int) $this->bookings()
+            ->whereIn('status_booking', self::STATUS_MENAHAN_KURSI)
+            ->sum('jumlah_peserta');
     }
 
     public function sisaKursi(): int

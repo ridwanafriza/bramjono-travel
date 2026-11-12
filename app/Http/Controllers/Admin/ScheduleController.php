@@ -18,6 +18,10 @@ class ScheduleController extends Controller
         $status = $request->query('status');
         $kategori = $request->query('kategori');
 
+        // rentang tanggal keberangkatan, format YYYY-MM-DD
+        $berangkatFrom = $this->dateParam($request, 'berangkat_from');
+        $berangkatTo = $this->dateParam($request, 'berangkat_to');
+
         $schedules = Schedule::query()
             ->with('package')
             ->when($search !== '', function ($query) use ($search) {
@@ -34,6 +38,12 @@ class ScheduleController extends Controller
                 $query->whereHas('package', function ($qq) use ($kategori) {
                     $qq->where('kategori', $kategori);
                 });
+            })
+            ->when($berangkatFrom !== '', function ($query) use ($berangkatFrom) {
+                $query->whereDate('tanggal_berangkat', '>=', $berangkatFrom);
+            })
+            ->when($berangkatTo !== '', function ($query) use ($berangkatTo) {
+                $query->whereDate('tanggal_berangkat', '<=', $berangkatTo);
             })
             ->orderByDesc('tanggal_berangkat')
             ->get();
@@ -64,11 +74,22 @@ class ScheduleController extends Controller
             $selectedPackageId = null;
         }
 
+        // jumlah filter aktif — badge di tombol Filter (q tidak dihitung)
+        $activeFilterCount = count(array_filter([
+            'kategori' => (string) $kategori,
+            'status' => (string) $status,
+            'berangkat_from' => $berangkatFrom,
+            'berangkat_to' => $berangkatTo,
+        ], fn ($value) => $value !== ''));
+
         return view('admin.schedules.index', [
             'schedules' => $schedules,
             'search' => $search,
             'status' => $status,
             'kategori' => $kategori,
+            'berangkatFrom' => $berangkatFrom,
+            'berangkatTo' => $berangkatTo,
+            'activeFilterCount' => $activeFilterCount,
             'statusOptions' => Schedule::STATUS_LABELS,
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
             'packages' => $packages,
@@ -195,7 +216,10 @@ class ScheduleController extends Controller
             'status.in' => 'Status jadwal tidak valid.',
         ]);
 
-        // saat edit: kuota tidak boleh kurang dari kursi yang sudah terisi
+        // saat edit: kuota tidak boleh kurang dari kursi yang sudah terisi.
+        // $schedule->kursi_terisi sudah dihitung ulang dari pemesanan
+        // (lihat Schedule::getKursiTerisiAttribute), jadi angkanya selalu
+        // benar — dan ikut tersimpan ke kolom sebagai salinan.
         $kursiTerisi = $schedule?->kursi_terisi ?? 0;
         if ((int) $data['kuota_kursi'] < $kursiTerisi) {
             throw ValidationException::withMessages([

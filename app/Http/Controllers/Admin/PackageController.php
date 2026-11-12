@@ -15,21 +15,39 @@ class PackageController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q'));
-        $kategori = $request->query('kategori');
+        $kategori = (string) $request->query('kategori');
+
+        // nilai status divalidasi dulu — selain 'aktif'/'nonaktif' diabaikan
+        // (dulu select status tampil di view tapi tidak pernah diproses sama sekali)
+        $status = (string) $request->query('status');
+        if (! in_array($status, ['aktif', 'nonaktif'], true)) {
+            $status = '';
+        }
 
         $packages = TravelPackage::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('nama_paket', 'like', "%{$search}%")
+                        ->orWhere('nama_kendaraan', 'like', "%{$search}%")
                         ->orWhere('deskripsi', 'like', "%{$search}%");
                 });
             })
-            ->when($kategori, function ($query) use ($kategori) {
+            ->when($kategori !== '', function ($query) use ($kategori) {
                 $query->where('kategori', $kategori);
+            })
+            ->when($status !== '', function ($query) use ($status) {
+                $query->where('is_active', $status === 'aktif');
             })
             ->withCount('schedules')
             ->latest()
             ->get();
+
+        // jumlah filter aktif — dipakai badge di tombol Filter (q tidak dihitung,
+        // kolom pencarian punya kotak sendiri)
+        $activeFilterCount = count(array_filter(
+            ['kategori' => $kategori, 'status' => $status],
+            fn ($value) => $value !== ''
+        ));
 
         // modal Edit: ?modal=edit&package={id} dari redirect gagal validasi
         $editing = null;
@@ -41,6 +59,8 @@ class PackageController extends Controller
             'packages' => $packages,
             'search' => $search,
             'kategori' => $kategori,
+            'status' => $status,
+            'activeFilterCount' => $activeFilterCount,
             'editing' => $editing,
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
             'opsiMakanOptions' => TravelPackage::OPSI_MAKAN_LABELS,

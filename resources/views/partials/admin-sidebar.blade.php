@@ -4,9 +4,8 @@
     - Link "Pengguna" hanya muncul untuk superadmin (aturan keputusan #4 di PROFIL.md).
     - Route profil menyesuaikan role: superadmin -> superadmin.profile.show,
     administrator -> admin.profile.show.
-    - Menu operasional (paket, jadwal) sudah route Blade dinamis;
-    sisanya (sewa, kendaraan, pemesanan) masih halaman statis di public/
-    sampai fitur CRUD Blade-nya dibuat.
+    - Menu operasional (paket, jadwal, kendaraan) sudah route Blade dinamis;
+    modul "Sewa Travel" (masih HTML statis di public/) sudah dihapus.
 --}}
 @php
     $me = auth()->user();
@@ -37,14 +36,13 @@
         href="{{ route('admin.packages.index') }}">
         <i data-lucide="map"></i><span>Paket Wisata</span>
     </a>
-    <a class="side-link {{ request()->is('admin-rentals.html') ? 'active' : '' }}" href="/admin-rentals.html">
-        <i data-lucide="bus-front"></i><span>Sewa Travel</span>
-    </a>
     <a class="side-link {{ request()->routeIs('admin.schedules.*') ? 'active' : '' }}"
         href="{{ route('admin.schedules.index') }}">
         <i data-lucide="calendar-days"></i><span>Jadwal</span>
     </a>
-    <a class="side-link {{ request()->is('admin-vehicles.html') ? 'active' : '' }}" href="/admin-vehicles.html">
+    {{-- data kendaraan diambil dari kolom kendaraan pada paket travel --}}
+    <a class="side-link {{ request()->routeIs('admin.vehicles.*') ? 'active' : '' }}"
+        href="{{ route('admin.vehicles.index') }}">
         <i data-lucide="car-front"></i><span>Kendaraan</span>
     </a>
 

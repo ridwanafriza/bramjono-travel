@@ -15,29 +15,35 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.packages.index') }}" class="filters">
-        <div class="field">
-            <label for="q">Pencarian</label>
-            <input id="q" name="q" type="search" value="{{ $search }}" placeholder="Nama paket...">
+    {{-- Toolbar standar (rata kanan): tombol Filter -> modal + kolom pencarian --}}
+    <x-filter-toolbar
+        :action="route('admin.packages.index')"
+        :search="$search"
+        search-placeholder="Nama paket, destinasi, atau kendaraan..."
+        search-label="Cari paket"
+        filter-title="Filter Paket Wisata"
+        :active-filter-count="$activeFilterCount"
+        :reset-url="route('admin.packages.index')">
+        <div class="form-grid">
+            <div class="field">
+                <label for="kategori">Jenis</label>
+                <select id="kategori" name="kategori">
+                    <option value="">Semua jenis</option>
+                    @foreach ($kategoriOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($kategori === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">Semua status</option>
+                    <option value="aktif" @selected($status === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected($status === 'nonaktif')>Nonaktif</option>
+                </select>
+            </div>
         </div>
-        <div class="field">
-            <label for="kategori">Jenis</label>
-            <select id="kategori" name="kategori">
-                <option value="">Semua</option>
-                <option value="paket_travel" @selected($kategori === 'paket_travel')>Paket Travel</option>
-                <option value="open_trip" @selected($kategori === 'open_trip')>Open Trip</option>
-                <option value="custom" @selected($kategori === 'custom')>Custom Travel</option>
-            </select>
-        </div>
-        <div class="field">
-            <label>Status</label>
-            <select onchange="this.form.submit()" name="status">
-                <option value="">Semua</option>
-                <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
-                <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
-            </select>
-        </div>
-    </form>
+    </x-filter-toolbar>
 
     <div class="table-wrap">
         <table class="table">
@@ -107,7 +113,13 @@
                 @empty
                     <tr>
                         <td colspan="6" style="text-align: center; padding: 34px 16px" class="muted">
-                            Belum ada paket travel.
+                            @if ($search !== '')
+                                Paket "{{ $search }}" tidak ditemukan.
+                            @elseif ($activeFilterCount > 0)
+                                Tidak ada paket yang cocok dengan filter.
+                            @else
+                                Belum ada paket travel.
+                            @endif
                         </td>
                     </tr>
                 @endforelse

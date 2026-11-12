@@ -34,23 +34,34 @@
                     </button>
                     <h1>@yield('heading', 'Panel Admin')</h1>
                 </div>
-                <div class="admin-user">
-                    <a href="{{ route($profileRoute) }}"
-                        title="Halaman profil saya">{{ auth()->user()->name }}</a>
-                    <a href="{{ route($profileRoute) }}" class="admin-avatar"
-                        title="Halaman profil saya">{{ auth()->user()->initials() }}</a>
+                <div class="admin-top-right">
+                    {{-- jam + tanggal hari ini, disegarkan tiap detik oleh js/clock.js --}}
+                    <div class="admin-clock" aria-label="Tanggal dan jam sekarang">
+                        <i data-lucide="calendar-days"></i>
+                        <span data-clock-date>{{ now()->locale('id')->translatedFormat('l, j F Y') }}</span>
+                        <span class="clock-divider" aria-hidden="true"></span>
+                        <i data-lucide="clock"></i>
+                        <span class="clock-time" data-clock-time>{{ now()->format('H:i:s') }}</span>
+                    </div>
 
-                    {{-- logout: form POST biasa, konfirmasi lewat modal global --}}
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" title="Keluar" aria-label="Keluar"
-                            class="btn btn-outline" style="padding: 8px 12px"
-                            data-modal-open="modal-confirm"
-                            data-confirm="Yakin ingin keluar dari akun kamu?"
-                            data-confirm-label="Ya, Keluar">
-                            <i data-lucide="log-out"></i>
-                        </button>
-                    </form>
+                    <div class="admin-user">
+                        <a href="{{ route($profileRoute) }}"
+                            title="Halaman profil saya">{{ auth()->user()->name }}</a>
+                        <a href="{{ route($profileRoute) }}" class="admin-avatar"
+                            title="Halaman profil saya">{{ auth()->user()->initials() }}</a>
+
+                        {{-- logout: form POST biasa, konfirmasi lewat modal global --}}
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" title="Keluar" aria-label="Keluar"
+                                class="btn btn-outline" style="padding: 8px 12px"
+                                data-modal-open="modal-confirm"
+                                data-confirm="Yakin ingin keluar dari akun kamu?"
+                                data-confirm-label="Ya, Keluar">
+                                <i data-lucide="log-out"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </header>
 
@@ -71,6 +82,7 @@
     <script src="{{ asset('js/password-toggle.js') }}"></script>
     <script src="{{ asset('js/modal.js') }}"></script>
     <script src="{{ asset('js/foto-preview.js') }}"></script>
+    <script src="{{ asset('js/clock.js') }}"></script>
     <script>
         function toggleSidebar() {
             var side = document.querySelector('.sidebar');

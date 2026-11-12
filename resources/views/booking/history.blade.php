@@ -34,6 +34,7 @@
                                     <th>Total</th>
                                     <th>Pembayaran</th>
                                     <th>Status</th>
+                                    <th>Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -42,6 +43,29 @@
                                         $kode = 'BRM-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT);
                                         $tanggal = $booking->schedule?->tanggal_berangkat?->format('d M Y') ?? $booking->created_at?->format('d M Y');
                                         $paket = $booking->schedule?->package->nama_paket ?? 'Paket Travel';
+
+                                        // label + warna badge status (match lebih aman daripada
+                                        // ternary bersarang — status 'selesai' dulu ikut
+                                        // tampil "Menunggu Verifikasi")
+                                        $statusLabel = match ($booking->status_booking) {
+                                            'disetujui' => 'Disetujui',
+                                            'ditolak' => 'Ditolak',
+                                            'dibatalkan' => 'Dibatalkan',
+                                            'selesai' => 'Selesai',
+                                            default => 'Menunggu Verifikasi',
+                                        };
+                                        $statusClass = match ($booking->status_booking) {
+                                            'disetujui', 'selesai' => 'success',
+                                            'ditolak', 'dibatalkan' => 'danger',
+                                            default => 'pending',
+                                        };
+
+                                        // boleh dibatalkan customer selama belum selesai
+                                        $bisaDibatalkan = in_array(
+                                            $booking->status_booking,
+                                            ['menunggu_verifikasi', 'disetujui'],
+                                            true
+                                        );
                                     @endphp
 
                                     <tr>
@@ -62,12 +86,25 @@
                                             </span>
                                         </td>
                                         <td>
-                                            <span class="status
-                                                @if($booking->status_booking === 'disetujui') success
-                                                @elseif($booking->status_booking === 'ditolak') danger
-                                                @else pending @endif">
-                                                {{ $booking->status_booking === 'disetujui' ? 'Disetujui' : ($booking->status_booking === 'ditolak' ? 'Ditolak' : ($booking->status_booking === 'dibatalkan' ? 'Dibatalkan' : 'Menunggu Verifikasi')) }}
-                                            </span>
+                                            <span class="status {{ $statusClass }}">{{ $statusLabel }}</span>
+                                        </td>
+                                        <td>
+                                            @if ($bisaDibatalkan)
+                                                <form method="POST"
+                                                    action="{{ route('booking.cancel', $booking) }}"
+                                                    style="display: inline">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <button type="submit" class="btn btn-danger"
+                                                        data-modal-open="modal-confirm"
+                                                        data-confirm="Yakin batalkan pesanan {{ $kode }}? Kursi yang ditahan akan dikembalikan ke kuota."
+                                                        data-confirm-label="Ya, Batalkan">
+                                                        Batalkan
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="muted">—</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
