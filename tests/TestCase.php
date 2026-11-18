@@ -37,6 +37,8 @@ abstract class TestCase extends BaseTestCase
                 $table->enum('status', [
                     'menunggu', 'diproses', 'disetujui', 'ditolak', 'selesai',
                 ])->default('menunggu');
+                // alasan penolakan — diisi admin saat status = ditolak
+                $table->text('alasan_penolakan')->nullable();
                 $table->timestamps();
             });
         }
