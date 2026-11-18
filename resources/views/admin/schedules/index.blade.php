@@ -151,6 +151,7 @@
                         // data baris untuk modal Ubah Status, diisi JS dari data-form
                         $customFormData = [
                             'status' => $customRequest->status,
+                            'alasan' => $customRequest->alasan_penolakan ?? '',
                         ];
                     @endphp
                     <tr>
@@ -169,6 +170,9 @@
                                 Durasi: {{ $customRequest->durasi ?: '-' }}<br>
                                 Makan: {{ $customRequest->opsi_makan_label }}<br>
                                 {{ $customRequest->detail_kebutuhan ?: 'Tidak ada catatan tambahan.' }}
+                                @if ($customRequest->status === 'ditolak' && $customRequest->alasan_penolakan)
+                                    <br><span style="color: #b83f3f">Alasan: {{ $customRequest->alasan_penolakan }}</span>
+                                @endif
                             </small>
                         </td>
                         <td>
@@ -270,7 +274,7 @@
 
             <label class="full">
                 Status Permintaan <span style="color: #dc2626">*</span>
-                <select name="status" required>
+                <select name="status" id="customStatus" required>
                     @foreach ($customStatusOptions as $value => $label)
                         <option value="{{ $value }}"
                             @selected(old('status', $editingCustom?->status) === $value)>{{ $label }}</option>
@@ -281,10 +285,55 @@
                 @enderror
             </label>
 
+            {{-- Alasan penolakan: hanya tampil & wajib diisi saat status Ditolak,
+                 biar customer bisa melihatnya di riwayat pesanannya --}}
+            <label class="full" id="customAlasanWrap"
+                @unless (old('status', $editingCustom?->status) === 'ditolak') hidden @endif>
+                Alasan Penolakan <span style="color: #dc2626">*</span>
+                <textarea name="alasan" id="customAlasan" rows="3" maxlength="500"
+                    placeholder="Tulis alasan penolakan..."
+                    @if (old('status', $editingCustom?->status) === 'ditolak') required @endif>{{ old('alasan', $editingCustom?->alasan_penolakan) }}</textarea>
+                @error('alasan')
+                    <div class="form-error">{{ $message }}</div>
+                @enderror
+            </label>
+
             <div class="modal-actions">
                 <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
                 <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
             </div>
         </form>
     </x-modal>
+
+    <script>
+        (function () {
+            var statusSelect = document.getElementById('customStatus');
+            var wrap = document.getElementById('customAlasanWrap');
+            var field = document.getElementById('customAlasan');
+            if (!statusSelect || !wrap || !field) return;
+
+            // alasan wajib hanya saat status = ditolak; selain itu disembunyikan
+            // dan nilainya dikosongkan supaya tidak ikut tersimpan.
+            function syncAlasan() {
+                var wajib = statusSelect.value === 'ditolak';
+                wrap.hidden = !wajib;
+                field.required = wajib;
+                if (!wajib) field.value = '';
+            }
+
+            statusSelect.addEventListener('change', syncAlasan);
+
+            // modal.js mengisi select dari data-form saat tombol diklik —
+            // tunggu satu tick supaya sinkronisasi jalan SETELAH pengisian.
+            document.addEventListener('click', function (event) {
+                var target = event.target;
+                if (target && target.closest && target.closest('[data-modal-open="modal-custom"]')) {
+                    setTimeout(syncAlasan, 0);
+                }
+            });
+
+            // kasus modal terbuka otomatis (?modal=custom setelah validasi gagal)
+            document.addEventListener('DOMContentLoaded', syncAlasan);
+        })();
+    </script>
 @endsection

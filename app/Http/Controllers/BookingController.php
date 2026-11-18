@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\CustomRequest;
 use App\Models\Pelunasan;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
@@ -158,16 +159,61 @@ class BookingController extends Controller
 
     /**
      * Riwayat pemesanan customer yang sedang login.
+     *
+     * Booking (Open Trip / Paket Travel) DIGABUNG dengan permintaan
+     * Custom Trip / Carter supaya customer melihat semua pesanannya di
+     * satu halaman, lengkap dengan status + alasan penolakannya.
+     *
+     * Filter tipe lewat query ?tipe= (open_trip | paket_travel | custom_trip);
+     * nilai lain dianggap "Semua Pesanan".
      */
-    public function history(): View
+    public function history(Request $request): View
     {
+        $tipeOptions = [
+            '' => 'Semua Pesanan',
+            'open_trip' => 'Open Trip',
+            'paket_travel' => 'Paket Travel',
+            'custom_trip' => 'Custom Trip',
+        ];
+
+        $tipe = (string) $request->query('tipe');
+        if (! array_key_exists($tipe, $tipeOptions) || $tipe === '') {
+            $tipe = '';
+        }
+
         $bookings = Booking::where('user_id', Auth::id())
-            ->with('schedule.package')
+            ->with(['schedule.package', 'package'])
             ->latest()
             ->get();
 
+        $customRequests = CustomRequest::where('user_id', Auth::id())
+            ->with('package')
+            ->latest()
+            ->get();
+
+        $totalAll = $bookings->count() + $customRequests->count();
+
+        if ($tipe !== '') {
+            $bookings = $bookings
+                ->filter(fn (Booking $booking) => $booking->tipe === $tipe)
+                ->values();
+
+            // permintaan custom selalu berada di tipe custom_trip
+            $customRequests = $tipe === 'custom_trip' ? $customRequests : collect();
+        }
+
+        // Digabung manual (spread), BUKAN Collection::merge(): merge() pada
+        // Eloquent Collection meng-index baris lewat primary key, jadi
+        // Booking id=1 dan CustomRequest id=1 saling menimpa walau beda model.
+        $rows = collect([...$bookings->all(), ...$customRequests->all()])
+            ->sortByDesc('created_at')
+            ->values();
+
         return view('booking.history', [
-            'bookings' => $bookings,
+            'rows' => $rows,
+            'tipe' => $tipe,
+            'tipeOptions' => $tipeOptions,
+            'totalAll' => $totalAll,
         ]);
     }
 

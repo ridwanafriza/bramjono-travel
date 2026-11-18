@@ -866,6 +866,28 @@ img {
   background: #fff0f0;
   color: #b83f3f;
 }
+
+/* ===== Riwayat pesanan (/pesanan) =====
+   Biar teks tidak pecah/teracak di sel sempit: semua sel nowrap,
+   kecuali paket & status yang isinya bisa panjang (tetap boleh wrap). */
+.pesanan-table th,
+.pesanan-table td {
+  white-space: nowrap;
+}
+.pesanan-table .cell-paket,
+.pesanan-table .cell-status {
+  white-space: normal;
+}
+.pesanan-table .cell-paket {
+  min-width: 150px;
+}
+.pesanan-table .cell-status {
+  min-width: 200px;
+  max-width: 320px;
+}
+.pesanan-table .cell-alasan {
+  margin-top: 6px;
+}
 .auth-page {
   min-height: calc(100vh - 112px);
   display: grid;

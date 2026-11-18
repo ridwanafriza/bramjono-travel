@@ -34,6 +34,7 @@ class CustomRequest extends Model
         'opsi_makan',
         'detail_kebutuhan',
         'status',
+        'alasan_penolakan',
     ];
 
     protected $casts = [
@@ -81,6 +82,17 @@ class CustomRequest extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    /**
+     * Tipe untuk filter riwayat pesanan customer: semua permintaan
+     * Custom Trip / Carter selalu masuk kategori "custom_trip".
+     *
+     * Nilainya sama dengan milik Booking (lihat Booking::getTipeAttribute).
+     */
+    public function getTipeAttribute(): string
+    {
+        return 'custom_trip';
     }
 
     public function getStatusLabelAttribute(): string

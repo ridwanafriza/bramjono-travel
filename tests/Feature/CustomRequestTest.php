@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\CustomRequest;
+use App\Models\Schedule;
+use App\Models\TravelPackage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -125,5 +128,203 @@ class CustomRequestTest extends TestCase
             ->assertSessionHasErrors('status');
 
         $this->assertSame('menunggu', $customRequest->fresh()->status);
+    }
+
+    /** Booking (Open Trip / Paket Travel / Custom) untuk uji filter riwayat. */
+    private function makeBooking(User $customer, string $kategori = 'open_trip'): Booking
+    {
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Riwayat',
+            'kategori' => $kategori,
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+
+        // paket custom dipesan langsung tanpa jadwal
+        $schedule = $kategori === 'custom' ? null : Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => '2026-12-20',
+            'tanggal_pulang' => '2026-12-21',
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        return Booking::create([
+            'user_id' => $customer->id,
+            'schedule_id' => $schedule?->id,
+            'package_id' => $package->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => $customer->phone,
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 2,
+            'total_harga' => 2000000,
+            'status_pembayaran' => 'lunas',
+            'nominal_bayar' => 2000000,
+            'status_booking' => 'menunggu_verifikasi',
+        ]);
+    }
+
+    private function kodeCustom(CustomRequest $customRequest): string
+    {
+        return 'CUS-'.str_pad((string) $customRequest->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    public function test_riwayat_menampilkan_permintaan_custom_trip(): void
+    {
+        $sender = User::factory()->create(['role' => 'customer']);
+        $customRequest = $this->makeRequest($sender);
+
+        $this->actingAs($sender)
+            ->get(route('booking.history'))
+            ->assertOk()
+            ->assertSee($this->kodeCustom($customRequest))
+            ->assertSee('Bromo, Malang')
+            ->assertSee('Menunggu')
+            ->assertSee('Custom Trip');
+    }
+
+    public function test_filter_tipe_memisahkan_custom_trip_dan_open_trip(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->makeBooking($customer);
+        $customRequest = $this->makeRequest($customer);
+        $kode = $this->kodeCustom($customRequest);
+
+        // tanpa filter: keduanya tampil di satu tabel
+        $this->actingAs($customer)->get(route('booking.history'))
+            ->assertOk()->assertSee('BRM-')->assertSee($kode);
+
+        // filter custom trip: booking open trip ikut tersembunyi
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'custom_trip']))
+            ->assertOk()->assertSee($kode)->assertDontSee('BRM-');
+
+        // filter open trip: permintaan custom ikut tersembunyi
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'open_trip']))
+            ->assertOk()->assertSee('BRM-')->assertDontSee($kode);
+
+        // filter yang tidak ada isinya -> pesan kosong + tombol reset
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'paket_travel']))
+            ->assertOk()->assertSee('Tidak ada pesanan bertipe Paket Travel.');
+    }
+
+    public function test_filter_tipe_mengikuti_kategori_paket_booking(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->makeBooking($customer, 'open_trip');
+        $customBooking = $this->makeBooking($customer, 'custom');
+        $customRequest = $this->makeRequest($customer);
+        $kodeBookingCustom = 'BRM-'.str_pad((string) $customBooking->id, 5, '0', STR_PAD_LEFT);
+
+        // booking atas paket custom masuk ke tipe custom_trip
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'custom_trip']))
+            ->assertOk()
+            ->assertSee($kodeBookingCustom)
+            ->assertSee($this->kodeCustom($customRequest));
+
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'open_trip']))
+            ->assertOk()
+            ->assertDontSee($kodeBookingCustom)
+            ->assertDontSee($this->kodeCustom($customRequest));
+    }
+
+    public function test_filter_tipe_tidak_valid_diabaikan(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->makeBooking($customer);
+        $customRequest = $this->makeRequest($customer);
+
+        $this->actingAs($customer)->get(route('booking.history', ['tipe' => 'ngawur']))
+            ->assertOk()
+            ->assertSee('BRM-')
+            ->assertSee($this->kodeCustom($customRequest));
+    }
+
+    public function test_riwayat_hanya_menampilkan_pesanan_sendiri(): void
+    {
+        $owner = User::factory()->create(['role' => 'customer']);
+        $other = User::factory()->create(['role' => 'customer']);
+        $customRequest = $this->makeRequest($other);
+
+        $this->actingAs($owner)->get(route('booking.history'))
+            ->assertOk()
+            ->assertDontSee($this->kodeCustom($customRequest))
+            ->assertDontSee('Bromo, Malang');
+    }
+
+    public function test_admin_tolak_wajib_mengisi_alasan(): void
+    {
+        $sender = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $customRequest = $this->makeRequest($sender);
+
+        $this->actingAs($admin)
+            ->from(route('admin.schedules.index'))
+            ->put(route('admin.custom-requests.status', $customRequest), [
+                'modal' => 'custom',
+                'status' => 'ditolak',
+                'alasan' => '',
+            ])
+            ->assertRedirect(route('admin.schedules.index', ['modal' => 'custom', 'custom' => $customRequest->id]))
+            ->assertSessionHasErrors('alasan');
+
+        $this->assertSame('menunggu', $customRequest->fresh()->status);
+        $this->assertNull($customRequest->fresh()->alasan_penolakan);
+    }
+
+    public function test_alasan_penolakan_disimpan_dan_terlihat_customer(): void
+    {
+        $sender = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $customRequest = $this->makeRequest($sender);
+        $reason = 'Armada tidak tersedia pada tanggal tersebut.';
+
+        $this->actingAs($admin)
+            ->put(route('admin.custom-requests.status', $customRequest), [
+                'modal' => 'custom',
+                'status' => 'ditolak',
+                'alasan' => $reason,
+            ])
+            ->assertRedirect(route('admin.schedules.index'))
+            ->assertSessionHas('success');
+
+        $customRequest->refresh();
+        $this->assertSame('ditolak', $customRequest->status);
+        $this->assertSame($reason, $customRequest->alasan_penolakan);
+
+        // admin melihat alasan di tabel Permintaan Custom Trip
+        $this->actingAs($admin)->get(route('admin.schedules.index'))
+            ->assertOk()->assertSee($reason);
+
+        // customer pelaku melihatnya di riwayat pesanan
+        $this->actingAs($sender)->get(route('booking.history'))
+            ->assertOk()->assertSee('Ditolak')->assertSee($reason);
+
+        // customer lain tidak melihatnya
+        $this->actingAs(User::factory()->create())->get(route('booking.history'))
+            ->assertOk()->assertDontSee($reason);
+    }
+
+    public function test_alasan_dihapus_ketika_status_bukan_ditolak(): void
+    {
+        $sender = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $customRequest = $this->makeRequest($sender);
+
+        $this->actingAs($admin)
+            ->put(route('admin.custom-requests.status', $customRequest), [
+                'modal' => 'custom',
+                'status' => 'ditolak',
+                'alasan' => 'Alasan sementara',
+            ])->assertSessionHas('success');
+
+        $this->actingAs($admin)
+            ->put(route('admin.custom-requests.status', $customRequest), [
+                'modal' => 'custom',
+                'status' => 'diproses',
+            ])->assertSessionHas('success');
+
+        $customRequest->refresh();
+        $this->assertSame('diproses', $customRequest->status);
+        $this->assertNull($customRequest->alasan_penolakan);
     }
 }

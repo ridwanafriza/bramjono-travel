@@ -96,4 +96,33 @@ class Booking extends Model
 
         return (int) (($berangkat->copy()->startOfDay()->getTimestamp() - today()->getTimestamp()) / 86400);
     }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(
+            TravelPackage::class,
+            'package_id'
+        );
+    }
+
+    /**
+     * Tipe pesanan untuk filter riwayat customer.
+     *
+     * Diambil dari kategori paketnya: booking yang punya jadwal ikut
+     * kategori paket pada jadwalnya, booking langsung tanpa jadwal
+     * (mis. paket custom) ikut kategori paketnya sendiri.
+     *
+     * Nilai: open_trip | paket_travel | custom_trip
+     */
+    public function getTipeAttribute(): string
+    {
+        $kategori = $this->schedule?->package->kategori
+            ?? $this->package?->kategori;
+
+        return match ($kategori) {
+            'open_trip' => 'open_trip',
+            'custom' => 'custom_trip',
+            default => 'paket_travel',
+        };
+    }
 }

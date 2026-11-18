@@ -185,21 +185,30 @@ class ScheduleController extends Controller
     /**
      * Ubah status permintaan Custom Trip / Carter dari modal di halaman Jadwal.
      * Kolom handled_by otomatis diisi admin yang mengubah statusnya.
+     *
+     * Status "ditolak" wajib menyertakan alasan supaya customer tahu
+     * kenapa permintaannya ditolak (tampil di riwayat pesanannya).
+     * Alasan otomatis dikosongkan kalau statusnya bukan ditolak.
      */
     public function updateCustomStatus(Request $request, CustomRequest $customRequest)
     {
         try {
             $data = $request->validate([
                 'status' => ['required', Rule::in(array_keys(CustomRequest::STATUS_LABELS))],
+                'alasan' => ['required_if:status,ditolak', 'nullable', 'string', 'max:500'],
             ], [
                 'status.required' => 'Status wajib dipilih.',
                 'status.in' => 'Status tidak valid.',
+                'alasan.required_if' => 'Alasan penolakan wajib diisi saat status Ditolak.',
+                'alasan.max' => 'Alasan penolakan maksimal 500 karakter.',
             ]);
         } catch (ValidationException $e) {
             return $this->redirectModalBack($request, $e, 'admin.schedules.index', ['custom' => $customRequest->id]);
         }
 
-        $customRequest->update($data + [
+        $customRequest->update([
+            'status' => $data['status'],
+            'alasan_penolakan' => $data['status'] === 'ditolak' ? ($data['alasan'] ?? null) : null,
             'handled_by' => $request->user()?->id,
         ]);
 
