@@ -35,6 +35,9 @@
                     <h1>@yield('heading', 'Panel Admin')</h1>
                 </div>
                 <div class="admin-top-right">
+                    {{-- bell notifikasi in-app (pengingat DP, booking hangus) --}}
+                    @include('partials.notification-bell')
+
                     {{-- jam + tanggal hari ini, disegarkan tiap detik oleh js/clock.js --}}
                     <div class="admin-clock" aria-label="Tanggal dan jam sekarang">
                         <i data-lucide="calendar-days"></i>

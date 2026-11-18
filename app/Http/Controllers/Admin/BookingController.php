@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Pelunasan;
+use App\Notifications\DpReminderNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -71,6 +73,22 @@ class BookingController extends Controller
             'booking_to' => $bookingTo,
         ], fn ($value) => $value !== ''));
 
+        // booking DP yang mendekati batas H-2 — tampil di panel merah atas daftar
+        $dpWarnings = Booking::query()
+            ->with(['user', 'schedule.package'])
+            ->where('status_pembayaran', 'dp')
+            ->whereIn('status_booking', ['menunggu_verifikasi', 'disetujui'])
+            ->whereNotNull('schedule_id')
+            ->get()
+            ->map(function (Booking $booking) {
+                $booking->hari_menuju = $booking->hariKeberangkatan();
+
+                return $booking;
+            })
+            ->filter(fn (Booking $booking) => $booking->hari_menuju !== null && $booking->hari_menuju <= 3)
+            ->sortBy('hari_menuju')
+            ->values();
+
         return view('admin.bookings.index', [
             'bookings' => $bookings,
             'search' => $search,
@@ -81,6 +99,7 @@ class BookingController extends Controller
             'activeFilterCount' => $activeFilterCount,
             'statusOptions' => $statusOptions,
             'paymentOptions' => $paymentOptions,
+            'dpWarnings' => $dpWarnings,
         ]);
     }
 
@@ -93,6 +112,8 @@ class BookingController extends Controller
 
         return view('admin.bookings.detail', [
             'booking' => $booking,
+            'sisa' => $booking->sisaPelunasan(),
+            'pelunasan' => $booking->pelunasan()->first(),
         ]);
     }
 
@@ -172,5 +193,76 @@ class BookingController extends Controller
         return redirect()
             ->route('admin.bookings.index')
             ->with('success', 'Pemesanan #'.$booking->id.' telah ditolak.');
+    }
+
+    /**
+     * Verifikasi bukti pelunasan: baris jadi 'disetujui', booking naik
+     * jadi 'lunas', customer dikabari.
+     */
+    public function verifyPelunasan(Pelunasan $pelunasan): RedirectResponse
+    {
+        if ($pelunasan->status !== 'menunggu_verifikasi') {
+            return back()->with('error', 'Bukti pelunasan ini sudah diproses.');
+        }
+
+        $booking = $pelunasan->booking;
+
+        if ($booking->status_pembayaran !== 'dp' || $booking->status_booking !== 'disetujui') {
+            return back()->with('error', 'Pesanan ini sudah tidak dalam status pelunasan DP.');
+        }
+
+        $sisa = $booking->sisaPelunasan();
+        $nominal = (float) $pelunasan->nominal_bayar;
+
+        if ($nominal < $sisa) {
+            return back()
+                ->with('error', 'Nominal pelunasan (Rp '.number_format($nominal, 0, ',', '.').
+                    ') kurang dari sisa pelunasan (Rp '.number_format($sisa, 0, ',', '.').').');
+        }
+
+        $pelunasan->status = 'disetujui';
+        $pelunasan->save();
+
+        $booking->status_pembayaran = 'lunas';
+        $booking->nominal_bayar = (float) ($booking->nominal_bayar ?? 0) + $nominal;
+        $booking->save();
+
+        $booking->user?->notify(new DpReminderNotification(
+            $booking,
+            DpReminderNotification::KIND_LUNAS
+        ));
+
+        return redirect()
+            ->route('admin.bookings.detail', $booking)
+            ->with('success', 'Pelunasan pesanan #'.$booking->id.' terverifikasi. Status pembayaran: Lunas.');
+    }
+
+    /**
+     * Tolak bukti pelunasan beserta alasannya. Booking tetap 'dp',
+     * customer boleh upload ulang selama belum lewat H-2.
+     */
+    public function rejectPelunasan(Request $request, Pelunasan $pelunasan): RedirectResponse
+    {
+        if ($pelunasan->status !== 'menunggu_verifikasi') {
+            return back()->with('error', 'Bukti pelunasan ini sudah diproses.');
+        }
+
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'max:500'],
+        ]);
+
+        $pelunasan->status = 'ditolak';
+        $pelunasan->alasan_penolakan = $data['alasan'];
+        $pelunasan->save();
+
+        $booking = $pelunasan->booking;
+        $booking->user?->notify(new DpReminderNotification(
+            $booking,
+            DpReminderNotification::KIND_PELUNASAN_DITOLAK
+        ));
+
+        return redirect()
+            ->route('admin.bookings.detail', $booking)
+            ->with('success', 'Bukti pelunasan pesanan #'.$booking->id.' ditolak.');
     }
 }

@@ -66,6 +66,12 @@
                                             ['menunggu_verifikasi', 'disetujui'],
                                             true
                                         );
+
+                                        // booking DP yang belum lunas -> tombol pelunasan
+                                        $bisaDilunasi = $booking->status_pembayaran === 'dp'
+                                            && $booking->status_booking === 'disetujui'
+                                            && $booking->schedule?->tanggal_berangkat
+                                            && $booking->hariKeberangkatan() > 1;
                                     @endphp
 
                                     <tr>
@@ -79,19 +85,31 @@
                                         <td>Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</td>
                                         <td>
                                             <span class="badge
-                                                @if($booking->status_pembayaran === 'lunas') orange
+                                                @if($booking->status_pembayaran === 'lunas') green
                                                 @elseif($booking->status_pembayaran === 'dp') orange
                                                 @else muted-badge @endif">
                                                 {{ $booking->status_pembayaran === 'lunas' ? 'Lunas' : ($booking->status_pembayaran === 'dp' ? 'DP 50%' : 'Belum Bayar') }}
                                             </span>
-                                        </td>
-                                        <td>
-                                            <span class="status {{ $statusClass }}">{{ $statusLabel }}</span>
-                                            @if ($booking->status_booking === 'ditolak' && $booking->alasan_penolakan)
-                                                <div style="margin-top: 6px; white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</div>
+                                            @if ($booking->status_pembayaran === 'dp' && $booking->sisaPelunasan() > 0)
+                                                <br><small class="muted">
+                                                    Sisa Rp {{ number_format($booking->sisaPelunasan(), 0, ',', '.') }}
+                                                </small>
                                             @endif
                                         </td>
                                         <td>
+                                            <span class="status {{ $statusClass }}">{{ $statusLabel }}</span>
+                                            @if (in_array($booking->status_booking, ['ditolak', 'dibatalkan'], true) && $booking->alasan_penolakan)
+                                                <div style="margin-top: 6px; white-space: pre-wrap"><strong>{{ $booking->status_booking === 'ditolak' ? 'Alasan penolakan' : 'Alasan pembatalan' }}:</strong> {{ $booking->alasan_penolakan }}</div>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if ($bisaDilunasi)
+                                                <a class="btn btn-primary" style="font-size: 13px; padding: 7px 12px; margin-bottom: 6px"
+                                                    href="{{ route('booking.payRemaining', $booking) }}">
+                                                    💰 Lunasi Rp {{ number_format($booking->sisaPelunasan(), 0, ',', '.') }}
+                                                </a>
+                                                <br>
+                                            @endif
                                             @if ($bisaDibatalkan)
                                                 <form method="POST"
                                                     action="{{ route('booking.cancel', $booking) }}"

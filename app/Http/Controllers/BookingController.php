@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\Pelunasan;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
 use Illuminate\Http\RedirectResponse;
@@ -197,5 +198,123 @@ class BookingController extends Controller
             'success',
             'Pesanan berhasil dibatalkan. Kursi yang ditahan sudah dikembalikan ke kuota.'
         );
+    }
+
+    /**
+     * Halaman pelunasan sisa DP: rincian tagihan, QRIS, dan form unggah bukti.
+     * Kalau bukti sebelumnya masih menunggu, tampilkan kartu status saja.
+     */
+    public function payRemaining(Booking $booking): View|RedirectResponse
+    {
+        // keamanan: pesanan harus milik user yang sedang login
+        if ((int) $booking->user_id !== (int) Auth::id()) {
+            abort(403, 'Ini bukan pesanan kamu.');
+        }
+
+        // bukti masih menunggu verifikasi — halaman terbuka, form dikunci
+        $menunggu = $booking->pelunasan()->where('status', 'menunggu_verifikasi')->exists();
+
+        if (! $menunggu) {
+            $error = $this->cekBisaLunasi($booking);
+            if ($error !== null) {
+                return redirect()->route('booking.history')->with('error', $error);
+            }
+        }
+
+        $booking->load('schedule.package');
+
+        return view('booking.pelunasan', [
+            'booking' => $booking,
+            'sisa' => $booking->sisaPelunasan(),
+            'hari' => $booking->hariKeberangkatan(),
+            'deadline' => $booking->schedule?->tanggal_berangkat?->copy()->subDays(2),
+            'pelunasan' => $booking->pelunasan()->first(),
+            'adaMenunggu' => $menunggu,
+        ]);
+    }
+
+    /**
+     * Simpan bukti pelunasan. Booking tetap 'dp' sampai diverifikasi admin,
+     * baru berubah jadi 'lunas'.
+     */
+    public function storePaymentRemaining(Request $request, Booking $booking): RedirectResponse
+    {
+        // keamanan: pesanan harus milik user yang sedang login
+        if ((int) $booking->user_id !== (int) Auth::id()) {
+            abort(403, 'Ini bukan pesanan kamu.');
+        }
+
+        if ($booking->pelunasan()->where('status', 'menunggu_verifikasi')->exists()) {
+            return back()->with('error', 'Bukti pelunasan sebelumnya masih menunggu verifikasi admin.');
+        }
+
+        $error = $this->cekBisaLunasi($booking);
+        if ($error !== null) {
+            return back()->with('error', $error);
+        }
+
+        $sisa = $booking->sisaPelunasan();
+
+        $data = $request->validate([
+            'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'nominal_bayar' => ['required', 'numeric', 'min:1'],
+        ], [
+            'bukti_transfer.required' => 'Bukti transfer pelunasan wajib diunggah.',
+            'bukti_transfer.file' => 'Bukti transfer harus berupa file.',
+            'bukti_transfer.mimes' => 'Bukti transfer harus berformat JPG, JPEG, PNG, atau WebP.',
+            'bukti_transfer.max' => 'Ukuran bukti transfer maksimal 4 MB.',
+            'nominal_bayar.required' => 'Nominal pelunasan wajib diisi.',
+            'nominal_bayar.numeric' => 'Nominal pelunasan harus berupa angka.',
+            'nominal_bayar.min' => 'Nominal pelunasan harus lebih dari 0.',
+        ]);
+
+        if ((float) $data['nominal_bayar'] < $sisa) {
+            return back()
+                ->withInput()
+                ->withErrors(['nominal_bayar' => 'Nominal kurang dari sisa pelunasan (Rp '.
+                    number_format($sisa, 0, ',', '.').').']);
+        }
+
+        $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
+
+        Pelunasan::create([
+            'booking_id' => $booking->id,
+            'nominal_bayar' => $data['nominal_bayar'],
+            'bukti_transfer' => $buktiPath,
+            'status' => 'menunggu_verifikasi',
+        ]);
+
+        return redirect()
+            ->route('booking.history')
+            ->with('success', 'Bukti pelunasan berhasil dikirim dan menunggu verifikasi admin.');
+    }
+
+    /**
+     * Cek booking masih boleh dilunasi. Balas pesan error, atau null kalau lolos.
+     * Deadline = akhir hari H-2 (hari <= 1 dianggap sudah lewat).
+     */
+    private function cekBisaLunasi(Booking $booking): ?string
+    {
+        if ($booking->status_pembayaran === 'lunas') {
+            return 'Pesanan ini sudah lunas.';
+        }
+
+        if ($booking->status_pembayaran !== 'dp') {
+            return 'Pelunasan hanya tersedia untuk pesanan dengan metode DP.';
+        }
+
+        if ($booking->status_booking !== 'disetujui') {
+            return 'Pesanan belum disetujui admin, sehingga belum bisa dilunasi.';
+        }
+
+        if (! $booking->schedule?->tanggal_berangkat) {
+            return 'Pesanan ini tidak memiliki jadwal keberangkatan.';
+        }
+
+        if ($booking->hariKeberangkatan() <= 1) {
+            return 'Batas pelunasan (H-2) sudah lewat. Silakan hubungi admin untuk informasi lebih lanjut.';
+        }
+
+        return null;
     }
 }

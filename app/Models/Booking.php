@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Booking extends Model
 {
@@ -57,5 +58,42 @@ class Booking extends Model
             Schedule::class,
             'schedule_id'
         );
+    }
+
+    /** Bukti pelunasan sisa DP, urut terbaru dulu. */
+    public function pelunasan(): HasMany
+    {
+        return $this->hasMany(Pelunasan::class, 'booking_id')->latest('id');
+    }
+
+    /** Kode pesanan tampilan: BRM-00001. */
+    public function kode(): string
+    {
+        return 'BRM-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /** Sisa tagihan = total - yang sudah dibayar. Booking lunas = 0. */
+    public function sisaPelunasan(): float
+    {
+        if ($this->status_pembayaran === 'lunas') {
+            return 0.0;
+        }
+
+        return max(0, (float) $this->total_harga - (float) ($this->nominal_bayar ?? 0));
+    }
+
+    /**
+     * Hari ke berangkat: 3 = H-3, 0 = hari H, negatif = sudah lewat.
+     * Dihitung dari timestamp biar hasilnya bulat dan arahnya jelas.
+     */
+    public function hariKeberangkatan(): ?int
+    {
+        $berangkat = $this->schedule?->tanggal_berangkat;
+
+        if (! $berangkat) {
+            return null;
+        }
+
+        return (int) (($berangkat->copy()->startOfDay()->getTimestamp() - today()->getTimestamp()) / 86400);
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomRequestController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
@@ -81,6 +82,17 @@ Route::middleware('auth')->group(function () {
     // customer membatalkan pesanan miliknya sendiri
     Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
 
+    // pelunasan sisa DP (fitur DP) — tampilkan form + simpan bukti transfer
+    Route::get('pesanan/{booking}/pelunasan', [BookingController::class, 'payRemaining'])
+        ->name('booking.payRemaining');
+    Route::post('pesanan/{booking}/pelunasan', [BookingController::class, 'storePaymentRemaining'])
+        ->name('booking.payRemaining.store');
+
+    // notifikasi in-app (bell) — daftar + tandai sudah dibaca
+    Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::put('notifikasi/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    Route::put('notifikasi/{notification}', [NotificationController::class, 'markRead'])->name('notifications.read');
+
     // permintaan Custom Trip / Carter (halaman /custom-travel) — wajib login
     Route::post('custom-travel', [CustomRequestController::class, 'store'])->name('custom.store');
 });
@@ -126,4 +138,10 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     Route::get('bookings/{booking}/detail', [AdminBookingController::class, 'detail'])->name('bookings.detail');
     Route::put('bookings/{booking}/verify', [AdminBookingController::class, 'verify'])->name('bookings.verify');
     Route::put('bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
+
+    // Verifikasi bukti pelunasan sisa DP (fitur DP)
+    Route::put('pelunasan/{pelunasan}/verify', [AdminBookingController::class, 'verifyPelunasan'])
+        ->name('pelunasan.verify');
+    Route::put('pelunasan/{pelunasan}/reject', [AdminBookingController::class, 'rejectPelunasan'])
+        ->name('pelunasan.reject');
 });

@@ -122,6 +122,78 @@
             </div>
         </div>
 
+        {{-- Info pelunasan sisa DP + verifikasi bukti pelunasan --}}
+        @if ($booking->status_pembayaran === 'dp' && $booking->status_booking !== 'menunggu_verifikasi')
+            <div style="margin-top: 24px; padding: 14px 16px; background: #eff6ff;
+                border-radius: 8px; border-left: 4px solid #2563eb">
+                <strong>Sisa Pelunasan:</strong>
+                Rp {{ number_format($sisa, 0, ',', '.') }}
+                @if ($sisa > 0 && $booking->schedule?->tanggal_berangkat)
+                    <span style="font-size: 13px">
+                        — batas {{ $booking->schedule->tanggal_berangkat->copy()->subDays(2)->format('d M Y') }} (H-2),
+                        hangus otomatis di H-1.
+                    </span>
+                @endif
+            </div>
+        @endif
+
+        @if ($pelunasan)
+            <div style="margin-top: 18px; padding: 16px; border: 1px solid var(--line);
+                border-radius: 10px; background: #fff">
+                <div style="display: flex; align-items: center; justify-content: space-between;
+                    gap: 10px; flex-wrap: wrap">
+                    <strong style="font-size: 16px">Bukti Pelunasan Sisa DP</strong>
+                    <span class="status {{ $pelunasan->statusBadgeClass() }}">{{ $pelunasan->statusLabel() }}</span>
+                </div>
+
+                <div style="margin-top: 10px; font-size: 14px; display: grid; gap: 6px">
+                    <div><strong>Nominal:</strong>
+                        Rp {{ number_format($pelunasan->nominal_bayar, 0, ',', '.') }}</div>
+                    <div><strong>Dikirim:</strong>
+                        {{ $pelunasan->created_at?->format('d M Y H:i') ?? '-' }}</div>
+                    @if ($pelunasan->alasan_penolakan)
+                        <div style="color: #b91c1c; white-space: pre-wrap">
+                            <strong>Alasan penolakan:</strong> {{ $pelunasan->alasan_penolakan }}</div>
+                    @endif
+                </div>
+
+                @if ($pelunasan->bukti_transfer)
+                    <div style="margin-top: 10px">
+                        <img src="{{ Storage::disk('public')->url($pelunasan->bukti_transfer) }}"
+                            alt="Bukti pelunasan" style="max-width: 300px; max-height: 300px;
+                            border-radius: 8px; border: 1px solid var(--line)">
+                        <br><a href="{{ Storage::disk('public')->url($pelunasan->bukti_transfer) }}"
+                            target="_blank" class="btn btn-soft" style="font-size: 13px; margin-top: 6px">
+                            Buka bukti asli
+                        </a>
+                    </div>
+                @endif
+
+                @if ($pelunasan->status === 'menunggu_verifikasi')
+                    <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start">
+                        <form method="POST" action="{{ route('admin.pelunasan.verify', $pelunasan) }}"
+                            onsubmit="return confirm('Yakin memverifikasi pelunasan ini? Status jadi LUNAS.')">
+                            @csrf
+                            @method('PUT')
+                            <button class="btn btn-primary" type="submit">Verifikasi Pelunasan</button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.pelunasan.reject', $pelunasan) }}"
+                            style="display: inline"
+                            onsubmit="return confirm('Yakin menolak bukti pelunasan ini?')">
+                            @csrf
+                            @method('PUT')
+                            <label style="margin-right: 8px; display: block; margin-bottom: 6px">
+                                Alasan Penolakan
+                                <textarea name="alasan" rows="2" placeholder="Tulis alasan penolakan" required></textarea>
+                            </label>
+                            <button class="btn btn-danger" type="submit">Tolak</button>
+                        </form>
+                    </div>
+                @endif
+            </div>
+        @endif
+
         {{-- Aksi Verifikasi --}}
         @if ($booking->status_booking === 'menunggu_verifikasi')
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">

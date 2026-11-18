@@ -11,6 +11,71 @@
         </div>
     </div>
 
+    {{-- Peringatan DP: booking mendekati batas H-2, hangus otomatis di H-1 --}}
+    @if ($dpWarnings->isNotEmpty())
+        <div style="margin-bottom: 18px; padding: 14px 16px; background: #fef2f2; border-radius: 10px;
+            border: 1px solid #fecaca; border-left: 4px solid #dc2626">
+            <strong style="color: #b91c1c">⚠ Peringatan Pelunasan DP</strong>
+            <span style="font-size: 13px; color: #7f1d1d">
+                — booking DP berikut mendekati batas (H-2). Yang belum lunas otomatis
+                <strong>hangus di H-1</strong> (kursi dilepas, DP hangus).
+            </span>
+
+            <div class="table-wrap" style="margin-top: 10px; background: #fff">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Customer</th>
+                            <th>Paket / Jadwal</th>
+                            <th>Sisa Pelunasan</th>
+                            <th>Status</th>
+                            <th>Hitung Mundur</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($dpWarnings as $warning)
+                            @php
+                                $hariLabel = match (true) {
+                                    $warning->hari_menuju <= 0 => 'LEWAT — siap hangus',
+                                    $warning->hari_menuju === 1 => 'H-1 — hangus hari ini',
+                                    $warning->hari_menuju === 2 => 'H-2 — batas hari ini',
+                                    default => 'H-' . $warning->hari_menuju,
+                                };
+                                $hariClass = $warning->hari_menuju <= 1 ? 'danger'
+                                    : ($warning->hari_menuju === 2 ? 'pending' : 'success');
+                            @endphp
+                            <tr>
+                                <td><strong>{{ $warning->kode() }}</strong></td>
+                                <td>{{ $warning->nama_pemesan ?: ($warning->user->name ?? '-') }}</td>
+                                <td>
+                                    {{ $warning->schedule?->package?->nama_paket ?? '-' }}
+                                    <br><small class="muted">
+                                        {{ $warning->schedule?->tanggal_berangkat?->format('d M Y') ?? '-' }}
+                                    </small>
+                                </td>
+                                <td><strong>Rp {{ number_format($warning->sisaPelunasan(), 0, ',', '.') }}</strong></td>
+                                <td>
+                                    @if ($warning->status_booking === 'menunggu_verifikasi')
+                                        <span class="status pending">Belum diverifikasi</span>
+                                    @else
+                                        <span class="status success">Disetujui (DP)</span>
+                                    @endif
+                                </td>
+                                <td><span class="status {{ $hariClass }}">{{ $hariLabel }}</span></td>
+                                <td>
+                                    <a class="btn btn-soft" style="font-size: 13px"
+                                        href="{{ route('admin.bookings.detail', $warning) }}">Detail</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     {{-- Toolbar standar (rata kanan): tombol Filter -> modal + kolom pencarian --}}
     <x-filter-toolbar
         :action="route('admin.bookings.index')"

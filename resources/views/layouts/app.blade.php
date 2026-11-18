@@ -52,6 +52,8 @@
                             <i data-lucide="circle-user-round"></i>
                             <span data-user="name">{{ auth()->user()->name }}</span>
                         </a>
+                        {{-- bell notifikasi in-app (pengingat DP, status pesanan) --}}
+                        @include('partials.notification-bell')
                         @if (!auth()->user()->isAdmin() && !auth()->user()->isSuperadmin())
                             <a class="nav-profile" href="{{ route('booking.history') }}">
                                 <i data-lucide="clipboard-list"></i>
