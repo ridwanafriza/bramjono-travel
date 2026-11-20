@@ -33,6 +33,7 @@ class Booking extends Model
         'status_booking',
         'alasan_penolakan',
         'whatsapp_sent_at',
+        'created_at',
     ];
 
     protected $casts = [

@@ -7,12 +7,53 @@ use App\Models\Schedule;
 use App\Models\TravelPackage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BookingVerificationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_customer_booking_saves_order_date_visible_to_admin(): void
+    {
+        Storage::fake('public');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Tanggal',
+            'kategori' => 'open_trip',
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+        $schedule = Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => now()->addMonth()->toDateString(),
+            'tanggal_pulang' => now()->addMonth()->addDay()->toDateString(),
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        $this->actingAs($customer)->post(route('booking.store'), [
+            'package_id' => $package->id,
+            'schedule_id' => $schedule->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => '081234567890',
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 1,
+            'payment_method' => 'full',
+            'nominal_bayar' => 1000000,
+            'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
+        ])->assertRedirect(route('booking.history'));
+
+        $booking = Booking::firstOrFail();
+        $this->assertNotNull($booking->created_at);
+
+        $this->actingAs(User::factory()->create(['role' => 'administrator']))
+            ->get(route('admin.bookings.detail', $booking))
+            ->assertOk()
+            ->assertSee($booking->created_at->format('d M Y H:i'));
+    }
 
     private function makeBooking(array $overrides = []): Booking
     {
