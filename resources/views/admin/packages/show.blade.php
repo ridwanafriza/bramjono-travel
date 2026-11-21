@@ -46,7 +46,7 @@
             </div>
             <div>
                 <strong>Kendaraan</strong>
-                <div>{{ $package->nama_kendaraan ?? '-' }} {{ $package->tipe_kendaraan ? '(' . $package->tipe_kendaraan . ')' : '' }} {{ $package->kapasitas_kendaraan ? '• Kap. ' . $package->kapasitas_kendaraan : '' }}</div>
+                <div>{{ $package->vehicle?->nama ?? '-' }} {{ $package->vehicle?->tipe ? '(' . $package->vehicle->tipe . ')' : '' }} {{ $package->vehicle?->kapasitas ? '• Kap. ' . $package->vehicle->kapasitas : '' }}</div>
             </div>
             <div>
                 <strong>Hotel</strong>

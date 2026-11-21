@@ -31,7 +31,7 @@
                   <li>Harga per Orang: Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }} @if($package->kategori === 'custom')<small>(estimasi)</small>@endif</li>
                   <li>Opsi Makan: {{ $package->opsi_makan_label }} (bisa menambahkan opsi Include/Exclude Makan)</li>
                   @if($package->minimal_peserta)<li>Minimal Peserta: {{ $package->minimal_peserta }} orang</li>@endif
-                  @if($package->nama_kendaraan)<li>Kendaraan: {{ $package->nama_kendaraan }} {{ $package->tipe_kendaraan ? '(' . $package->tipe_kendaraan . ')' : '' }} {{ $package->kapasitas_kendaraan ? '- Kapasitas ' . $package->kapasitas_kendaraan : '' }}</li>@endif
+                  @if($package->vehicle)<li>Kendaraan: {{ $package->vehicle->nama }} ({{ $package->vehicle->tipe }}){{ $package->vehicle->kapasitas ? ' - Kapasitas ' . $package->vehicle->kapasitas : '' }}</li>@endif
                   @if($package->nama_hotel)<li>Hotel: {{ $package->nama_hotel }} {{ $package->kategori_hotel ? '- ' . $package->kategori_hotel . ' Bintang' : '' }}</li>@endif
                 </ul>
 

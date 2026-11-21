@@ -130,8 +130,11 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     Route::put('custom-requests/{customRequest}/status', [AdminScheduleController::class, 'updateCustomStatus'])
         ->name('custom-requests.status');
 
-    // Modul Kendaraan — data dari kolom kendaraan pada paket travel
+    // Modul Kendaraan — data mandiri di tabel ms_vehicles
     Route::get('vehicles', [AdminVehicleController::class, 'index'])->name('vehicles.index');
+    Route::post('vehicles', [AdminVehicleController::class, 'store'])->name('vehicles.store');
+    Route::put('vehicles/{vehicle}', [AdminVehicleController::class, 'update'])->name('vehicles.update');
+    Route::delete('vehicles/{vehicle}', [AdminVehicleController::class, 'destroy'])->name('vehicles.destroy');
 
     // Manajemen Pemesanan (Admin & Superadmin)
     Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');

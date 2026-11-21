@@ -6,7 +6,7 @@
       $editing          = paket yang diedit (null saat tambah)
       $useOld           = tampilkan old() + pesan error (nyalakan hanya untuk
                           form yang tadi gagal validasi)
-      $kategoriOptions, $opsiMakanOptions, $tipeKendaraanOptions = pilihan dropdown
+      $kategoriOptions, $opsiMakanOptions, $vehicleOptions = pilihan dropdown
 
     Catatan foto: input file tidak bisa diisi dari old(), jadi preview selalu
     mulai dari foto lama / kosong. Opsi "hapus foto" pakai data-show-when supaya
@@ -79,32 +79,19 @@
     @endif
 </label>
 
-<label>
-    Nama Kendaraan
-    <input name="nama_kendaraan" value="{{ $val('nama_kendaraan', $editing?->nama_kendaraan) }}">
-    @if ($useOld)
-        @error('nama_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
-    @endif
-</label>
-
-<label>
-    Tipe Kendaraan
-    <select name="tipe_kendaraan">
-        <option value="">Pilih tipe</option>
-        @foreach ($tipeKendaraanOptions as $tipe)
-            <option value="{{ $tipe }}" @selected($val('tipe_kendaraan', $editing?->tipe_kendaraan) === $tipe)>{{ $tipe }}</option>
+<label class="full">
+    Kendaraan
+    <select name="vehicle_id">
+        <option value="">— Tanpa kendaraan —</option>
+        @foreach ($vehicleOptions as $vehicle)
+            <option value="{{ $vehicle->id }}" @selected((int) $val('vehicle_id', $editing?->vehicle_id) === $vehicle->id)>
+                {{ $vehicle->nama }} ({{ $vehicle->tipe }}{{ $vehicle->kapasitas ? ' · ' . $vehicle->kapasitas . ' kursi' : '' }})
+            </option>
         @endforeach
     </select>
+    <small class="muted">Kendaraan dikelola di menu Kendaraan — belum ada? Tambah dulu di sana.</small>
     @if ($useOld)
-        @error('tipe_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
-    @endif
-</label>
-
-<label>
-    Kapasitas Kendaraan
-    <input type="number" name="kapasitas_kendaraan" value="{{ $val('kapasitas_kendaraan', $editing?->kapasitas_kendaraan) }}" min="1">
-    @if ($useOld)
-        @error('kapasitas_kendaraan')<div class="form-error">{{ $message }}</div>@enderror
+        @error('vehicle_id')<div class="form-error">{{ $message }}</div>@enderror
     @endif
 </label>
 

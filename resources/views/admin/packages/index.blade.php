@@ -69,9 +69,7 @@
                             'opsi_makan' => $package->opsi_makan,
                             'minimal_peserta' => $package->minimal_peserta,
                             'tingkat_budget' => $package->tingkat_budget,
-                            'nama_kendaraan' => $package->nama_kendaraan,
-                            'tipe_kendaraan' => $package->tipe_kendaraan,
-                            'kapasitas_kendaraan' => $package->kapasitas_kendaraan,
+                            'vehicle_id' => $package->vehicle_id,
                             'nama_hotel' => $package->nama_hotel,
                             'kategori_hotel' => $package->kategori_hotel,
                             'deskripsi' => $package->deskripsi,
@@ -126,6 +124,8 @@
             </tbody>
         </table>
     </div>
+
+    <x-pagination :paginator="$packages" />
 
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Paket" :wide="true"

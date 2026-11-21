@@ -48,7 +48,7 @@ class BookingController extends Controller
                 $query->whereDate('created_at', '<=', $bookingTo);
             })
             ->latest('id')
-            ->get();
+            ->paginate(15);
 
         $statusOptions = [
             'menunggu_verifikasi' => 'Menunggu Verifikasi',

@@ -40,7 +40,7 @@
         href="{{ route('admin.schedules.index') }}">
         <i data-lucide="calendar-days"></i><span>Jadwal</span>
     </a>
-    {{-- data kendaraan diambil dari kolom kendaraan pada paket travel --}}
+    {{-- data kendaraan: tabel mandiri ms_vehicles (relasi vehicle_id) --}}
     <a class="side-link {{ request()->routeIs('admin.vehicles.*') ? 'active' : '' }}"
         href="{{ route('admin.vehicles.index') }}">
         <i data-lucide="car-front"></i><span>Kendaraan</span>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TravelPackage;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class PackageController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('nama_paket', 'like', "%{$search}%")
-                        ->orWhere('nama_kendaraan', 'like', "%{$search}%")
+                        ->orWhereHas('vehicle', fn ($vq) => $vq->where('nama', 'like', "%{$search}%"))
                         ->orWhere('deskripsi', 'like', "%{$search}%");
                 });
             })
@@ -40,7 +41,7 @@ class PackageController extends Controller
             })
             ->withCount('schedules')
             ->latest()
-            ->get();
+            ->paginate(15);
 
         // jumlah filter aktif — dipakai badge di tombol Filter (q tidak dihitung,
         // kolom pencarian punya kotak sendiri)
@@ -64,7 +65,7 @@ class PackageController extends Controller
             'editing' => $editing,
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
             'opsiMakanOptions' => TravelPackage::OPSI_MAKAN_LABELS,
-            'tipeKendaraanOptions' => TravelPackage::TIPE_KENDARAAN_OPTIONS,
+            'vehicleOptions' => Vehicle::query()->orderBy('nama')->get(),
         ]);
     }
 
@@ -73,7 +74,7 @@ class PackageController extends Controller
         return view('admin.packages.create', [
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
             'opsiMakanOptions' => TravelPackage::OPSI_MAKAN_LABELS,
-            'tipeKendaraanOptions' => TravelPackage::TIPE_KENDARAAN_OPTIONS,
+            'vehicleOptions' => Vehicle::query()->orderBy('nama')->get(),
         ]);
     }
 
@@ -112,7 +113,7 @@ class PackageController extends Controller
             'package' => $package,
             'kategoriOptions' => TravelPackage::KATEGORI_LABELS,
             'opsiMakanOptions' => TravelPackage::OPSI_MAKAN_LABELS,
-            'tipeKendaraanOptions' => TravelPackage::TIPE_KENDARAAN_OPTIONS,
+            'vehicleOptions' => Vehicle::query()->orderBy('nama')->get(),
         ]);
     }
 
@@ -173,9 +174,7 @@ class PackageController extends Controller
             'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
             'minimal_peserta' => ['nullable', 'integer', 'min:1'],
             'harga_per_orang' => ['required', 'numeric', 'min:0'],
-            'nama_kendaraan' => ['nullable', 'string', 'max:100'],
-            'tipe_kendaraan' => ['nullable', Rule::in(TravelPackage::TIPE_KENDARAAN_OPTIONS)],
-            'kapasitas_kendaraan' => ['nullable', 'integer', 'min:1'],
+            'vehicle_id' => ['nullable', 'integer', Rule::exists('ms_vehicles', 'id')],
             'nama_hotel' => ['nullable', 'string', 'max:150'],
             'kategori_hotel' => ['nullable', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],

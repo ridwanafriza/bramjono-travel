@@ -867,6 +867,64 @@ img {
   color: #b83f3f;
 }
 
+/* ===== Pagination baku halaman index (x-pagination) =====
+   Dipakai semua panel admin/superadmin; ringkas di kanan, info jumlah
+   data di kiri. Tombol nomor ikut gaya .btn (radius 11px) tapi lebih kecil. */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.page-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: 0.2s ease;
+}
+.page-btn:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+.page-btn.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.page-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  transform: none;
+}
+.page-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.page-dots {
+  color: var(--muted);
+  padding: 0 3px;
+}
+
 /* ===== Riwayat pesanan (/pesanan) =====
    Biar teks tidak pecah/teracak di sel sempit: semua sel nowrap,
    kecuali paket & status yang isinya bisa panjang (tetap boleh wrap). */

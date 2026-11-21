@@ -76,7 +76,7 @@ class UserManagementController extends Controller
             ->when($filters['registered_from'] !== '', fn ($query) => $query->whereDate('created_at', '>=', $filters['registered_from']))
             ->when($filters['registered_to'] !== '', fn ($query) => $query->whereDate('created_at', '<=', $filters['registered_to']))
             ->latest()
-            ->get();
+            ->paginate(15);
 
         return view('superadmin.users.index', [
             'users' => $users,

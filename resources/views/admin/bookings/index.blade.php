@@ -206,6 +206,8 @@
         </table>
     </div>
 
+    <x-pagination :paginator="$bookings" />
+
     {{--
         Satu modal per pemesanan, dirender langsung dari data database.
         Tidak ada JS pengisi data: public/js/modal.js hanya membuka/menutup.

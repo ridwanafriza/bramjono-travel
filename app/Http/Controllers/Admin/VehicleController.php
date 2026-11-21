@@ -3,23 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\TravelPackage;
+use App\Models\Vehicle;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Modul Kendaraan — menampilkan kendaraan yang tercatat pada paket travel.
- *
- * Keputusan struktur data: TIDAK ada tabel ms_vehicles. Data kendaraan
- * (nama_kendaraan, tipe_kendaraan, kapasitas_kendaraan) disimpan per paket
- * di tabel ms_travel_packages, jadi halaman ini membaca dan MENGOLOMPOKKAN
- * kolom-kolom tersebut — paket yang memakai kendaraan sama digabung jadi
- * satu baris.
- *
- * Karena datanya milik paket, aksi di halaman ini mengarahkan admin ke
- * halaman Paket Wisata (edit / cari paket pemakai kendaraan tersebut),
- * bukan CRUD kendaraan terpisah.
+ * Modul Kendaraan — CRUD data mandiri di tabel ms_vehicles.
+ * Paket memakai kendaraan lewat kolom vehicle_id; edit sekali langsung
+ * berlaku untuk semua paket pemakai.
  */
 class VehicleController extends Controller
 {
@@ -33,7 +27,7 @@ class VehicleController extends Controller
 
         // tipe divalidasi dulu — selain opsi yang dikenal diabaikan
         $tipe = (string) $request->query('tipe');
-        if (! in_array($tipe, TravelPackage::TIPE_KENDARAAN_OPTIONS, true)) {
+        if (! in_array($tipe, Vehicle::TIPE_OPTIONS, true)) {
             $tipe = '';
         }
 
@@ -42,20 +36,18 @@ class VehicleController extends Controller
             $kapasitas = 0;
         }
 
-        $packages = TravelPackage::query()
-            ->whereNotNull('nama_kendaraan')
-            ->where('nama_kendaraan', '!=', '')
+        $vehicles = Vehicle::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('nama_kendaraan', 'like', "%{$search}%")
-                        ->orWhere('nama_paket', 'like', "%{$search}%");
+                    $q->where('nama', 'like', "%{$search}%")
+                        ->orWhereHas('packages', fn ($pq) => $pq->where('nama_paket', 'like', "%{$search}%"));
                 });
             })
-            ->when($tipe !== '', fn ($query) => $query->where('tipe_kendaraan', $tipe))
-            ->when($kapasitas > 0, fn ($query) => $query->where('kapasitas_kendaraan', '>=', $kapasitas))
-            ->orderBy('nama_kendaraan')
-            ->orderBy('nama_paket')
-            ->get();
+            ->when($tipe !== '', fn ($query) => $query->where('tipe', $tipe))
+            ->when($kapasitas > 0, fn ($query) => $query->where('kapasitas', '>=', $kapasitas))
+            ->with('packages')
+            ->orderBy('nama')
+            ->paginate(15);
 
         // jumlah filter aktif — badge di tombol Filter (q tidak dihitung,
         // kolom pencarian punya kotak sendiri)
@@ -64,43 +56,82 @@ class VehicleController extends Controller
             fn ($value) => $value !== ''
         ));
 
+        // modal Edit: ?modal=edit&vehicle={id} dari redirect gagal validasi
+        $editing = null;
+        if ($request->query('modal') === 'edit') {
+            $editing = Vehicle::find($request->query('vehicle'));
+        }
+
         return view('admin.vehicles.index', [
-            'vehicles' => $this->groupByVehicle($packages),
+            'vehicles' => $vehicles,
             'search' => $search,
             'tipe' => $tipe,
             'kapasitas' => $kapasitas,
             'activeFilterCount' => $activeFilterCount,
-            'tipeOptions' => TravelPackage::TIPE_KENDARAAN_OPTIONS,
+            'editing' => $editing,
+            'tipeOptions' => Vehicle::TIPE_OPTIONS,
         ]);
     }
 
-    /**
-     * Gabungkan paket yang memakai kendaraan sama (nama + tipe + kapasitas
-     * identik) menjadi satu entri kendaraan.
-     *
-     * @return Collection<int, array{nama: string, tipe: string, kapasitas: int|null, packages: Collection, jumlah_paket: int, paket_aktif: int}>
-     */
-    private function groupByVehicle(Collection $packages): Collection
+    public function store(Request $request): RedirectResponse
     {
-        return $packages
-            ->groupBy(fn ($package) => implode('|', [
-                mb_strtolower(trim((string) $package->nama_kendaraan)),
-                (string) $package->tipe_kendaraan,
-                (string) $package->kapasitas_kendaraan,
-            ]))
-            ->map(function ($group) {
-                $first = $group->first();
+        try {
+            $data = $this->validatedData($request);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.vehicles.index');
+        }
 
-                return [
-                    'nama' => trim((string) $first->nama_kendaraan),
-                    'tipe' => $first->tipe_kendaraan ?: 'Lainnya',
-                    'kapasitas' => $first->kapasitas_kendaraan,
-                    'packages' => $group->values(),
-                    'jumlah_paket' => $group->count(),
-                    'paket_aktif' => $group->where('is_active', true)->count(),
-                ];
-            })
-            ->sortBy([['nama', 'asc'], ['tipe', 'asc']])
-            ->values();
+        Vehicle::create($data);
+
+        return redirect()
+            ->route('admin.vehicles.index')
+            ->with('success', 'Kendaraan berhasil ditambahkan.');
+    }
+
+    public function update(Request $request, Vehicle $vehicle): RedirectResponse
+    {
+        try {
+            $data = $this->validatedData($request);
+        } catch (ValidationException $e) {
+            return $this->redirectModalBack($request, $e, 'admin.vehicles.index', ['vehicle' => $vehicle->id]);
+        }
+
+        $vehicle->update($data);
+
+        return redirect()
+            ->route('admin.vehicles.index')
+            ->with('success', 'Kendaraan berhasil diperbarui.');
+    }
+
+    /** Hapus hanya bila belum dipakai paket mana pun. */
+    public function destroy(Vehicle $vehicle): RedirectResponse
+    {
+        $jumlahPaket = $vehicle->packages()->count();
+
+        if ($jumlahPaket > 0) {
+            return redirect()
+                ->route('admin.vehicles.index')
+                ->with('error', "Kendaraan {$vehicle->nama} masih dipakai {$jumlahPaket} paket — lepas dulu di Paket Wisata.");
+        }
+
+        $vehicle->delete();
+
+        return redirect()
+            ->route('admin.vehicles.index')
+            ->with('success', 'Kendaraan berhasil dihapus.');
+    }
+
+    /** Aturan validasi dipakai bersama oleh store() dan update(). */
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'tipe' => ['required', Rule::in(Vehicle::TIPE_OPTIONS)],
+            'kapasitas' => ['nullable', 'integer', 'min:1'],
+        ], [
+            'nama.required' => 'Nama kendaraan wajib diisi.',
+            'tipe.required' => 'Tipe kendaraan wajib dipilih.',
+            'tipe.in' => 'Tipe kendaraan tidak valid.',
+        ]);
     }
 }

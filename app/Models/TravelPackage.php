@@ -20,9 +20,7 @@ class TravelPackage extends Model
         'opsi_makan',
         'minimal_peserta',
         'harga_per_orang',
-        'nama_kendaraan',
-        'tipe_kendaraan',
-        'kapasitas_kendaraan',
+        'vehicle_id',
         'nama_hotel',
         'kategori_hotel',
         'is_active',
@@ -34,13 +32,19 @@ class TravelPackage extends Model
         'is_active' => 'boolean',
         'tingkat_budget' => 'integer',
         'minimal_peserta' => 'integer',
-        'kapasitas_kendaraan' => 'integer',
+        'vehicle_id' => 'integer',
         'kategori_hotel' => 'integer',
     ];
 
     public function schedules(): HasMany
     {
         return $this->hasMany(Schedule::class, 'package_id');
+    }
+
+    /** Kendaraan yang dipakai paket ini. */
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id');
     }
 
     public function user(): BelongsTo
@@ -57,14 +61,6 @@ class TravelPackage extends Model
     public const OPSI_MAKAN_LABELS = [
         'include' => 'Include Makan',
         'exclude' => 'Exclude Makan',
-    ];
-
-    public const TIPE_KENDARAAN_OPTIONS = [
-        'Hiace',
-        'Elf',
-        'Bus Besar',
-        'Minibus',
-        'Lainnya',
     ];
 
     /**

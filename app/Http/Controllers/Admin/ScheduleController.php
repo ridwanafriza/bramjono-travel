@@ -48,7 +48,7 @@ class ScheduleController extends Controller
                 $query->whereDate('tanggal_berangkat', '<=', $berangkatTo);
             })
             ->orderByDesc('tanggal_berangkat')
-            ->get();
+            ->paginate(15);
 
         // paket sudah terpilih dari link "Tambah Jadwal" di halaman detail paket
         $selectedPackageId = $request->query('package_id');
@@ -59,11 +59,12 @@ class ScheduleController extends Controller
             $editing = Schedule::with('package')->find($request->query('schedule'));
         }
 
-        // permintaan Custom Trip / Carter — ditampilkan semua di halaman ini
+        // permintaan Custom Trip / Carter — daftar terpisah, page name khusus
+        // biar tidak tabrakan dengan paginasi tabel jadwal di atasnya
         $customRequests = CustomRequest::query()
             ->with(['user', 'package', 'handler'])
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(15, ['*'], 'custom_page');
 
         // modal Ubah Status permintaan: ?modal=custom&custom={id}
         $editingCustom = null;

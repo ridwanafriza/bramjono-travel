@@ -122,6 +122,8 @@
         </table>
     </div>
 
+    <x-pagination :paginator="$schedules" />
+
     {{-- ===== Permintaan Custom Trip / Carter ===== --}}
     <div class="section-head" style="margin-top: 34px">
         <div>
@@ -197,6 +199,8 @@
             </tbody>
         </table>
     </div>
+
+    <x-pagination :paginator="$customRequests" />
 
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Jadwal Trip" :wide="true"

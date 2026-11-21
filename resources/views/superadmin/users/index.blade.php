@@ -135,6 +135,8 @@
         </table>
     </div>
 
+    <x-pagination :paginator="$users" />
+
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Pengguna" :wide="true"
         :auto-open="request('modal') === 'create'">
