@@ -103,6 +103,8 @@
                         </td>
                         <td>{{ $item->created_at?->format('d M Y') ?? '-' }}</td>
                         <td>
+                            <a class="btn btn-outline"
+                                href="{{ route('superadmin.users.show', $item) }}">Lihat</a>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('superadmin.users.update', $item) }}"
                                 data-form="{{ json_encode($formData) }}">Ubah</button>

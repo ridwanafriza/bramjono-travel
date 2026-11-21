@@ -95,6 +95,8 @@
                         <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
                         <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                         <td>
+                            <a class="btn btn-outline"
+                                href="{{ route('admin.packages.show', $package) }}">Lihat</a>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('admin.packages.update', $package) }}"
                                 data-form="{{ json_encode($formData) }}">Edit</button>

@@ -120,6 +120,29 @@ class VehicleTest extends TestCase
             ->assertSee('Belum dipakai paket');
     }
 
+    public function test_vehicle_detail_page_lists_using_packages(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->makePackage(['nama_paket' => 'Paket A', 'vehicle_id' => $vehicle->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.vehicles.show', $vehicle))
+            ->assertOk()
+            ->assertSee('Hiace Commuter')
+            ->assertSee('Dipakai oleh Paket')
+            ->assertSee('Paket A');
+    }
+
+    public function test_vehicle_detail_page_shows_empty_state_when_unused(): void
+    {
+        $vehicle = $this->makeVehicle();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.vehicles.show', $vehicle))
+            ->assertOk()
+            ->assertSee('Belum ada paket yang memakai kendaraan ini');
+    }
+
     public function test_package_form_shows_vehicle_dropdown(): void
     {
         $this->makeVehicle();

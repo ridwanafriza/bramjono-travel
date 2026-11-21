@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Schedule;
 use App\Models\TravelPackage;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -88,6 +89,11 @@ class SmokeTest extends TestCase
             'kursi_terisi' => 2,
             'status' => 'tersedia',
         ]);
+        $vehicle = Vehicle::create([
+            'nama' => 'Hiace Uji',
+            'tipe' => 'Hiace',
+            'kapasitas' => 14,
+        ]);
 
         $pages = [
             '/admin/profile',
@@ -99,11 +105,18 @@ class SmokeTest extends TestCase
             '/admin/schedules/create',
             '/admin/schedules/'.$schedule->id,
             '/admin/schedules/'.$schedule->id.'/edit',
+            '/admin/vehicles',
+            '/admin/vehicles/'.$vehicle->id,
         ];
 
         foreach ($pages as $uri) {
             $this->actingAs($admin)->get($uri)->assertStatus(200);
         }
+
+        // tombol Lihat di tiap tabel harus mengarah ke halaman detail
+        $this->actingAs($admin)->get('/admin/packages')->assertSee(route('admin.packages.show', $package));
+        $this->actingAs($admin)->get('/admin/schedules')->assertSee(route('admin.schedules.show', $schedule));
+        $this->actingAs($admin)->get('/admin/vehicles')->assertSee(route('admin.vehicles.show', $vehicle));
     }
 
     public function test_superadmin_pages_render(): void
@@ -116,6 +129,10 @@ class SmokeTest extends TestCase
 
         $target = $this->makeUser('customer');
         $this->actingAs($sa)->get('/superadmin/users/'.$target->id.'/edit')->assertStatus(200);
+        $this->actingAs($sa)->get('/superadmin/users/'.$target->id)->assertStatus(200);
+
+        // tombol Lihat di tabel pengguna mengarah ke halaman detail
+        $this->actingAs($sa)->get('/superadmin/users')->assertSee(route('superadmin.users.show', $target));
     }
 
     public function test_api_endpoints(): void

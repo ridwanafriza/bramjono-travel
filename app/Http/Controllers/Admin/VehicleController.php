@@ -73,6 +73,20 @@ class VehicleController extends Controller
         ]);
     }
 
+    /** Halaman detail kendaraan + daftar paket yang memakainya. */
+    public function show(Vehicle $vehicle): View
+    {
+        $packages = $vehicle->packages()
+            ->withCount('schedules')
+            ->latest()
+            ->get();
+
+        return view('admin.vehicles.show', [
+            'vehicle' => $vehicle,
+            'packages' => $packages,
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         try {

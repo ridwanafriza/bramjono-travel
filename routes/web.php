@@ -108,6 +108,8 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('users/create', [UserManagementController::class, 'create'])->name('users.create');
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
+    // diletakkan setelah users/create supaya "create" tidak tertangkap {user}
+    Route::get('users/{user}', [UserManagementController::class, 'show'])->name('users.show');
     Route::get('users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
     Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
     Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
@@ -132,6 +134,7 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 
     // Modul Kendaraan — data mandiri di tabel ms_vehicles
     Route::get('vehicles', [AdminVehicleController::class, 'index'])->name('vehicles.index');
+    Route::get('vehicles/{vehicle}', [AdminVehicleController::class, 'show'])->name('vehicles.show');
     Route::post('vehicles', [AdminVehicleController::class, 'store'])->name('vehicles.store');
     Route::put('vehicles/{vehicle}', [AdminVehicleController::class, 'update'])->name('vehicles.update');
     Route::delete('vehicles/{vehicle}', [AdminVehicleController::class, 'destroy'])->name('vehicles.destroy');

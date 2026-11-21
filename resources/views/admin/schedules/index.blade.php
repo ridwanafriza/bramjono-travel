@@ -93,6 +93,8 @@
                         <td>{{ $schedule->sisaKursi() }}</td>
                         <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
                         <td>
+                            <a class="btn btn-outline"
+                                href="{{ route('admin.schedules.show', $schedule) }}">Lihat</a>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('admin.schedules.update', $schedule) }}"
                                 data-form="{{ json_encode($formData) }}">Edit</button>

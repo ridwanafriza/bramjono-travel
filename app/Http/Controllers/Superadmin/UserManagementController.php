@@ -97,6 +97,16 @@ class UserManagementController extends Controller
     }
 
     /**
+     * Halaman detail pengguna (read) — ubah & hapus tetap dari halaman daftar.
+     */
+    public function show(User $user): View
+    {
+        return view('superadmin.users.show', [
+            'user' => $user,
+        ]);
+    }
+
+    /**
      * Simpan pengguna baru.
      */
     public function store(Request $request)
