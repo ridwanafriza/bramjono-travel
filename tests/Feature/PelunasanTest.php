@@ -187,6 +187,21 @@ class PelunasanTest extends TestCase
 
     // ---------- admin ----------
 
+    public function test_admin_and_superadmin_use_confirmation_modal_for_pelunasan(): void
+    {
+        $booking = $this->makeDpBooking(7);
+        $this->makePelunasan($booking);
+
+        foreach (['administrator', 'superadmin'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route('admin.bookings.detail', $booking))->assertOk()
+                ->assertSee('id="modal-confirm"', false)
+                ->assertSee('data-confirm-label="Ya, Verifikasi Pelunasan"', false)
+                ->assertSee('data-confirm-label="Ya, Tolak Pelunasan"', false)
+                ->assertDontSee('onsubmit="return confirm(', false);
+        }
+    }
+
     public function test_admin_verify_pelunasan_makes_booking_lunas(): void
     {
         $booking = $this->makeDpBooking(7);

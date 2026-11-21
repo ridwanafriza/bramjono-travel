@@ -18,6 +18,7 @@
 
   // form yang akan dijalankan saat tombol "Ya" pada modal konfirmasi ditekan
   var pendingConfirmForm = null;
+  var pendingConfirmTrigger = null;
 
   function fillForm(form, data) {
     if (!form) return;
@@ -81,12 +82,13 @@
       if (okButton) okButton.textContent = trigger.dataset.confirmLabel || "Ya, Hapus";
 
       pendingConfirmForm = trigger.form || null;
+      pendingConfirmTrigger = trigger;
     }
 
     modal.classList.add("show");
     modal.setAttribute("aria-hidden", "false");
 
-    var firstField = modal.querySelector("select, input, textarea");
+    var firstField = modal.querySelector("select, input, textarea") || modal.querySelector("[data-modal-close]");
     if (firstField) firstField.focus({ preventScroll: true });
   }
 
@@ -94,6 +96,12 @@
     if (!modal) return;
     modal.classList.remove("show");
     modal.setAttribute("aria-hidden", "true");
+
+    if (modal.querySelector("[data-confirm-submit]")) {
+      pendingConfirmForm = null;
+      if (pendingConfirmTrigger) pendingConfirmTrigger.focus({ preventScroll: true });
+      pendingConfirmTrigger = null;
+    }
   }
 
   document.addEventListener("click", function (event) {
@@ -106,13 +114,14 @@
       var formToSubmit = pendingConfirmForm;
       pendingConfirmForm = null;
       closeModal(confirmButton.closest(".modal"));
-      if (formToSubmit) formToSubmit.submit();
+      if (formToSubmit) formToSubmit.requestSubmit();
       return;
     }
 
     var opener = event.target.closest("[data-modal-open]");
     if (opener) {
       event.preventDefault();
+      if (opener.dataset.confirm && opener.form && !opener.form.reportValidity()) return;
       openModal(document.getElementById(opener.getAttribute("data-modal-open")), opener);
       return;
     }

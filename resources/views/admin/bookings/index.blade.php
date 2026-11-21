@@ -354,8 +354,7 @@
             @if ($booking->status_booking === 'menunggu_verifikasi')
                 {{-- Alasan penolakan dibuat lebar penuh di atas tombol agar rapi --}}
                 <form id="reject-form-{{ $booking->id }}" method="POST"
-                    action="{{ route('admin.bookings.reject', $booking) }}"
-                    onsubmit="return confirm('Yakin menolak pemesanan {{ $kode }}?')">
+                    action="{{ route('admin.bookings.reject', $booking) }}">
                     @csrf
                     @method('PUT')
 
@@ -384,16 +383,21 @@
                 {{-- Tombol Verifikasi & Tolak sejajar dalam satu baris --}}
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px">
                     @if ($booking->status_pembayaran !== 'belum_dp' && $booking->bukti_transfer)
-                        <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}"
-                            onsubmit="return confirm('Yakin memverifikasi pemesanan {{ $kode }}?')">
+                        <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}">
                             @csrf
                             @method('PUT')
-                            <button class="btn btn-primary" type="submit">Verifikasi</button>
+                            <button class="btn btn-primary" type="submit"
+                                data-modal-open="modal-confirm"
+                                data-confirm="Yakin memverifikasi pemesanan {{ $kode }}?"
+                                data-confirm-label="Ya, Verifikasi">Verifikasi</button>
                         </form>
                     @endif
 
                     {{-- tombol Tolak men-submit form alasan di atas lewat atribut form --}}
-                    <button class="btn btn-danger" type="submit" form="reject-form-{{ $booking->id }}">
+                    <button class="btn btn-danger" type="submit" form="reject-form-{{ $booking->id }}"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin menolak pemesanan {{ $kode }}?"
+                        data-confirm-label="Ya, Tolak">
                         Tolak
                     </button>
                 </div>

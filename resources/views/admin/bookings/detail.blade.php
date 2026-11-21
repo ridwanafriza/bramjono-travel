@@ -171,23 +171,27 @@
 
                 @if ($pelunasan->status === 'menunggu_verifikasi')
                     <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start">
-                        <form method="POST" action="{{ route('admin.pelunasan.verify', $pelunasan) }}"
-                            onsubmit="return confirm('Yakin memverifikasi pelunasan ini? Status jadi LUNAS.')">
+                        <form method="POST" action="{{ route('admin.pelunasan.verify', $pelunasan) }}">
                             @csrf
                             @method('PUT')
-                            <button class="btn btn-primary" type="submit">Verifikasi Pelunasan</button>
+                            <button class="btn btn-primary" type="submit"
+                                data-modal-open="modal-confirm"
+                                data-confirm="Yakin memverifikasi pelunasan pesanan {{ $booking->kode() }}? Status jadi LUNAS."
+                                data-confirm-label="Ya, Verifikasi Pelunasan">Verifikasi Pelunasan</button>
                         </form>
 
                         <form method="POST" action="{{ route('admin.pelunasan.reject', $pelunasan) }}"
-                            style="display: inline"
-                            onsubmit="return confirm('Yakin menolak bukti pelunasan ini?')">
+                            style="display: inline">
                             @csrf
                             @method('PUT')
                             <label style="margin-right: 8px; display: block; margin-bottom: 6px">
                                 Alasan Penolakan
-                                <textarea name="alasan" rows="2" placeholder="Tulis alasan penolakan" required></textarea>
+                                <textarea name="alasan" rows="2" maxlength="500" placeholder="Tulis alasan penolakan" required></textarea>
                             </label>
-                            <button class="btn btn-danger" type="submit">Tolak</button>
+                            <button class="btn btn-danger" type="submit"
+                                data-modal-open="modal-confirm"
+                                data-confirm="Yakin menolak bukti pelunasan pesanan {{ $booking->kode() }}?"
+                                data-confirm-label="Ya, Tolak Pelunasan">Tolak</button>
                         </form>
                     </div>
                 @endif
@@ -199,12 +203,14 @@
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">
                 {{-- Verifikasi --}}
                 @if ($booking->status_pembayaran !== 'belum_dp' && $booking->bukti_transfer)
-                    <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}"
-                        onsubmit="return confirm('Yakin memverifikasi pemesanan ini?')">
+                    <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}">
                         @csrf
                         @method('PUT')
 
-                        <button class="btn btn-primary" type="submit">
+                        <button class="btn btn-primary" type="submit"
+                            data-modal-open="modal-confirm"
+                            data-confirm="Yakin memverifikasi pemesanan {{ $booking->kode() }}?"
+                            data-confirm-label="Ya, Verifikasi">
                             Verifikasi
                         </button>
                     </form>
@@ -220,17 +226,19 @@
 
                 {{-- Tolak --}}
                 <form method="POST" action="{{ route('admin.bookings.reject', $booking) }}"
-                    style="display: inline"
-                    onsubmit="return confirm('Yakin menolak pemesanan ini?')">
+                    style="display: inline">
                     @csrf
                     @method('PUT')
 
                     <label style="margin-right: 8px; display: block; margin-bottom: 6px">
                         Alasan Penolakan
-                        <textarea name="alasan" rows="2" placeholder="Tulis alasan penolakan" required></textarea>
+                        <textarea name="alasan" rows="2" maxlength="500" placeholder="Tulis alasan penolakan" required></textarea>
                     </label>
 
-                    <button class="btn btn-danger" type="submit">
+                    <button class="btn btn-danger" type="submit"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin menolak pemesanan {{ $booking->kode() }}?"
+                        data-confirm-label="Ya, Tolak">
                         Tolak
                     </button>
                 </form>

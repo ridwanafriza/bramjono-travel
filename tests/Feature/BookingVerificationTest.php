@@ -97,6 +97,23 @@ class BookingVerificationTest extends TestCase
     }
 
     #[DataProvider('validPayments')]
+    public function test_booking_actions_use_application_confirmation_modal(string $payment, int $amount, string $role): void
+    {
+        $booking = $this->makeBooking(['status_pembayaran' => $payment, 'nominal_bayar' => $amount]);
+        $this->actingAs(User::factory()->create(['role' => $role]));
+
+        foreach ([route('admin.bookings.index'), route('admin.bookings.detail', $booking)] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('id="modal-confirm"', false)
+                ->assertSee('data-confirm="Yakin memverifikasi pemesanan '.$booking->kode().'?"', false)
+                ->assertSee('data-confirm-label="Ya, Verifikasi"', false)
+                ->assertSee('data-confirm="Yakin menolak pemesanan '.$booking->kode().'?"', false)
+                ->assertSee('data-confirm-label="Ya, Tolak"', false)
+                ->assertDontSee('onsubmit="return confirm(', false);
+        }
+    }
+
+    #[DataProvider('validPayments')]
     public function test_verification_is_saved_and_visible_to_customer(string $payment, int $amount, string $role): void
     {
         $booking = $this->makeBooking(['status_pembayaran' => $payment, 'nominal_bayar' => $amount]);
