@@ -20,7 +20,6 @@ return new class extends Migration
 
         Schema::create('ms_travel_packages', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('ms_users_id')->nullable()->constrained('ms_users');
             $table->string('nama_paket', 150);
             $table->enum('kategori', ['paket_travel', 'open_trip', 'custom']);
             $table->text('deskripsi')->nullable();

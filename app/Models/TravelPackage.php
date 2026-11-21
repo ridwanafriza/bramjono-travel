@@ -24,7 +24,6 @@ class TravelPackage extends Model
         'nama_hotel',
         'kategori_hotel',
         'is_active',
-        'ms_users_id',
     ];
 
     protected $casts = [
@@ -45,11 +44,6 @@ class TravelPackage extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'ms_users_id');
     }
 
     public const KATEGORI_LABELS = [
