@@ -45,7 +45,7 @@ class VehicleController extends Controller
             })
             ->when($tipe !== '', fn ($query) => $query->where('tipe', $tipe))
             ->when($kapasitas > 0, fn ($query) => $query->where('kapasitas', '>=', $kapasitas))
-            ->with('packages')
+            ->with(['packages' => fn ($query) => $query->withCount('schedules')])
             ->orderBy('nama')
             ->paginate(15);
 

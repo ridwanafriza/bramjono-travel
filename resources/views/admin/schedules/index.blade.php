@@ -93,8 +93,9 @@
                         <td>{{ $schedule->sisaKursi() }}</td>
                         <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
                         <td>
-                            <a class="btn btn-outline"
-                                href="{{ route('admin.schedules.show', $schedule) }}">Lihat</a>
+                            {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
+                            <button type="button" class="btn btn-outline"
+                                data-modal-open="schedule-detail-{{ $schedule->id }}">Lihat</button>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('admin.schedules.update', $schedule) }}"
                                 data-form="{{ json_encode($formData) }}">Edit</button>
@@ -125,6 +126,63 @@
     </div>
 
     <x-pagination :paginator="$schedules" />
+
+    {{--
+        Satu modal detail per jadwal, dirender langsung dari data halaman
+        (pola sama dengan modal Detail Pemesanan) — tidak ada JS pengisi data.
+    --}}
+    @foreach ($schedules as $schedule)
+        <x-modal id="schedule-detail-{{ $schedule->id }}" title="Detail Jadwal Trip">
+            <div class="form-grid">
+                <div class="full">
+                    <strong>Paket</strong>
+                    <div style="margin-top: 6px">
+                        @if ($schedule->package)
+                            <a href="{{ route('admin.packages.show', $schedule->package) }}">{{ $schedule->package->nama_paket }}</a>
+                            <br><small class="muted">{{ $schedule->package->kategori_label }}</small>
+                        @else
+                            -
+                        @endif
+                    </div>
+                </div>
+                <div>
+                    <strong>Status</strong>
+                    <div style="margin-top: 6px">
+                        <span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span>
+                    </div>
+                </div>
+                <div>
+                    <strong>Berangkat</strong>
+                    <div style="margin-top: 6px">{{ $schedule->tanggal_berangkat?->format('d M Y') ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Pulang</strong>
+                    <div style="margin-top: 6px">{{ $schedule->tanggal_pulang?->format('d M Y') ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Kuota Kursi</strong>
+                    <div style="margin-top: 6px">{{ $schedule->kuota_kursi }}</div>
+                </div>
+                <div>
+                    <strong>Kursi Terisi</strong>
+                    <div style="margin-top: 6px">{{ $schedule->kursi_terisi }}</div>
+                </div>
+                <div>
+                    <strong>Sisa Kursi</strong>
+                    <div style="margin-top: 6px">{{ $schedule->sisaKursi() }}</div>
+                </div>
+                <div>
+                    <strong>Jumlah Pemesanan</strong>
+                    <div style="margin-top: 6px">{{ $schedule->bookings_count }}</div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <a class="btn btn-outline" href="{{ route('admin.schedules.show', $schedule) }}">Halaman Lengkap</a>
+                <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
+            </div>
+        </x-modal>
+    @endforeach
 
     {{-- ===== Permintaan Custom Trip / Carter ===== --}}
     <div class="section-head" style="margin-top: 34px">

@@ -95,8 +95,9 @@
                         <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
                         <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                         <td>
-                            <a class="btn btn-outline"
-                                href="{{ route('admin.packages.show', $package) }}">Lihat</a>
+                            {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
+                            <button type="button" class="btn btn-outline"
+                                data-modal-open="package-detail-{{ $package->id }}">Lihat</button>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('admin.packages.update', $package) }}"
                                 data-form="{{ json_encode($formData) }}">Edit</button>
@@ -128,6 +129,64 @@
     </div>
 
     <x-pagination :paginator="$packages" />
+
+    {{--
+        Satu modal detail per paket, dirender langsung dari data halaman
+        (pola sama dengan modal Detail Pemesanan) — tidak ada JS pengisi data.
+    --}}
+    @foreach ($packages as $package)
+        <x-modal id="package-detail-{{ $package->id }}" title="Detail Paket {{ $package->nama_paket }}" :wide="true">
+            <div style="display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px">
+                @if ($package->foto_destinasi_url)
+                    <img src="{{ $package->foto_destinasi_url }}" alt="Foto {{ $package->nama_paket }}"
+                        style="width: 92px; height: 92px; object-fit: cover; border-radius: 8px; flex-shrink: 0">
+                @endif
+                <div>
+                    <strong style="font-size: 17px">{{ $package->nama_paket }}</strong>
+                    <div style="margin-top: 6px">
+                        <span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span>
+                    </div>
+                    @if ($package->deskripsi)
+                        <p class="muted" style="margin: 8px 0 0">
+                            {{ \Illuminate\Support\Str::limit((string) $package->deskripsi, 220) }}
+                        </p>
+                    @endif
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div>
+                    <strong>Jenis</strong>
+                    <div style="margin-top: 6px">{{ $package->kategori_label }}</div>
+                </div>
+                <div>
+                    <strong>Opsi Makan</strong>
+                    <div style="margin-top: 6px">{{ $package->opsi_makan_label }}</div>
+                </div>
+                <div>
+                    <strong>Harga / Orang</strong>
+                    <div style="margin-top: 6px">Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</div>
+                </div>
+                <div>
+                    <strong>Kendaraan</strong>
+                    <div style="margin-top: 6px">{{ $package->vehicle->nama ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Jumlah Jadwal</strong>
+                    <div style="margin-top: 6px">{{ $package->schedules_count }} jadwal</div>
+                </div>
+                <div>
+                    <strong>Hotel</strong>
+                    <div style="margin-top: 6px">{{ $package->nama_hotel ?: '-' }}</div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <a class="btn btn-outline" href="{{ route('admin.packages.show', $package) }}">Halaman Lengkap</a>
+                <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
+            </div>
+        </x-modal>
+    @endforeach
 
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Paket" :wide="true"

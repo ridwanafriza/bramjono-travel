@@ -103,8 +103,9 @@
                         </td>
                         <td>{{ $item->created_at?->format('d M Y') ?? '-' }}</td>
                         <td>
-                            <a class="btn btn-outline"
-                                href="{{ route('superadmin.users.show', $item) }}">Lihat</a>
+                            {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
+                            <button type="button" class="btn btn-outline"
+                                data-modal-open="user-detail-{{ $item->id }}">Lihat</button>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('superadmin.users.update', $item) }}"
                                 data-form="{{ json_encode($formData) }}">Ubah</button>
@@ -138,6 +139,59 @@
     </div>
 
     <x-pagination :paginator="$users" />
+
+    {{--
+        Satu modal detail per pengguna, dirender langsung dari data halaman
+        (pola sama dengan modal Detail Pemesanan) — tidak ada JS pengisi data.
+    --}}
+    @foreach ($users as $item)
+        <x-modal id="user-detail-{{ $item->id }}" title="Detail Pengguna {{ $item->name }}">
+            <div class="form-grid">
+                <div class="full">
+                    <strong>Nama Lengkap</strong>
+                    <div style="margin-top: 6px">
+                        {{ $item->name }}
+                        @if ($item->id === auth()->id())
+                            <span class="badge orange">Kamu</span>
+                        @endif
+                    </div>
+                </div>
+                <div>
+                    <strong>Email</strong>
+                    <div style="margin-top: 6px">{{ $item->email }}</div>
+                </div>
+                <div>
+                    <strong>No. WhatsApp</strong>
+                    <div style="margin-top: 6px">{{ $item->phone ?: '-' }}</div>
+                </div>
+                <div>
+                    <strong>Role</strong>
+                    <div style="margin-top: 6px">
+                        <span class="status {{ $item->isSuperadmin() ? 'pending' : 'success' }}">{{ $item->roleLabel() }}</span>
+                    </div>
+                </div>
+                <div>
+                    <strong>Terdaftar</strong>
+                    <div style="margin-top: 6px">{{ $item->created_at?->format('d M Y H:i') ?? '-' }}</div>
+                </div>
+                <div class="full">
+                    <strong>Terakhir Diubah</strong>
+                    <div style="margin-top: 6px">{{ $item->updated_at?->format('d M Y H:i') ?? '-' }}</div>
+                </div>
+            </div>
+
+            @if ($item->id === auth()->id())
+                <p class="muted" style="margin-bottom: 0">
+                    Ini akun kamu sendiri — penghapusan akun sendiri tidak diizinkan.
+                </p>
+            @endif
+
+            <div class="modal-actions">
+                <a class="btn btn-outline" href="{{ route('superadmin.users.show', $item) }}">Halaman Lengkap</a>
+                <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
+            </div>
+        </x-modal>
+    @endforeach
 
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Pengguna" :wide="true"

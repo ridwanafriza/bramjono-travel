@@ -88,8 +88,9 @@
                             @endif
                         </td>
                         <td>
-                            <a class="btn btn-outline"
-                                href="{{ route('admin.vehicles.show', $vehicle) }}">Lihat</a>
+                            {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
+                            <button type="button" class="btn btn-outline"
+                                data-modal-open="vehicle-detail-{{ $vehicle->id }}">Lihat</button>
                             <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
                                 data-action="{{ route('admin.vehicles.update', $vehicle) }}"
                                 data-form="{{ json_encode($formData) }}">Edit</button>
@@ -122,6 +123,78 @@
     </div>
 
     <x-pagination :paginator="$vehicles" />
+
+    {{--
+        Satu modal detail per kendaraan, dirender langsung dari data halaman
+        (pola sama dengan modal Detail Pemesanan) — tidak ada JS pengisi data.
+    --}}
+    @foreach ($vehicles as $vehicle)
+        <x-modal id="vehicle-detail-{{ $vehicle->id }}" title="Detail Kendaraan {{ $vehicle->nama }}" :wide="true">
+            <div class="form-grid">
+                <div>
+                    <strong>Nama Kendaraan</strong>
+                    <div style="margin-top: 6px">{{ $vehicle->nama }}</div>
+                </div>
+                <div>
+                    <strong>Tipe</strong>
+                    <div style="margin-top: 6px"><span class="badge orange">{{ $vehicle->tipe }}</span></div>
+                </div>
+                <div>
+                    <strong>Kapasitas</strong>
+                    <div style="margin-top: 6px">{{ $vehicle->kapasitas ? $vehicle->kapasitas . ' kursi' : '-' }}</div>
+                </div>
+                <div>
+                    <strong>Ditambahkan</strong>
+                    <div style="margin-top: 6px">{{ $vehicle->created_at?->format('d M Y') ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Terakhir Diubah</strong>
+                    <div style="margin-top: 6px">{{ $vehicle->updated_at?->format('d M Y') ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Jumlah Paket Pemakai</strong>
+                    <div style="margin-top: 6px">{{ $vehicle->packages->count() }} paket</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 18px">
+                <strong>Dipakai oleh Paket</strong>
+                @if ($vehicle->packages->isEmpty())
+                    <p class="muted" style="margin: 8px 0 0">
+                        Belum ada paket yang memakai kendaraan ini.
+                    </p>
+                @else
+                    <table class="table" style="margin-top: 8px">
+                        <thead>
+                            <tr>
+                                <th>Paket</th>
+                                <th>Kategori</th>
+                                <th>Jadwal</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($vehicle->packages as $package)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('admin.packages.show', $package) }}">{{ $package->nama_paket }}</a>
+                                    </td>
+                                    <td>{{ $package->kategori_label }}</td>
+                                    <td>{{ $package->schedules_count }} jadwal</td>
+                                    <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+
+            <div class="modal-actions">
+                <a class="btn btn-outline" href="{{ route('admin.vehicles.show', $vehicle) }}">Halaman Lengkap</a>
+                <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
+            </div>
+        </x-modal>
+    @endforeach
 
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Kendaraan"

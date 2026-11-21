@@ -113,10 +113,10 @@ class SmokeTest extends TestCase
             $this->actingAs($admin)->get($uri)->assertStatus(200);
         }
 
-        // tombol Lihat di tiap tabel harus mengarah ke halaman detail
-        $this->actingAs($admin)->get('/admin/packages')->assertSee(route('admin.packages.show', $package));
-        $this->actingAs($admin)->get('/admin/schedules')->assertSee(route('admin.schedules.show', $schedule));
-        $this->actingAs($admin)->get('/admin/vehicles')->assertSee(route('admin.vehicles.show', $vehicle));
+        // tombol Lihat di tiap tabel harus membuka modal detail baris itu
+        $this->actingAs($admin)->get('/admin/packages')->assertSee('package-detail-'.$package->id);
+        $this->actingAs($admin)->get('/admin/schedules')->assertSee('schedule-detail-'.$schedule->id);
+        $this->actingAs($admin)->get('/admin/vehicles')->assertSee('vehicle-detail-'.$vehicle->id);
     }
 
     public function test_superadmin_pages_render(): void
@@ -131,8 +131,8 @@ class SmokeTest extends TestCase
         $this->actingAs($sa)->get('/superadmin/users/'.$target->id.'/edit')->assertStatus(200);
         $this->actingAs($sa)->get('/superadmin/users/'.$target->id)->assertStatus(200);
 
-        // tombol Lihat di tabel pengguna mengarah ke halaman detail
-        $this->actingAs($sa)->get('/superadmin/users')->assertSee(route('superadmin.users.show', $target));
+        // tombol Lihat di tabel pengguna membuka modal detail baris itu
+        $this->actingAs($sa)->get('/superadmin/users')->assertSee('user-detail-'.$target->id);
     }
 
     public function test_api_endpoints(): void

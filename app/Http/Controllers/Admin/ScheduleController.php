@@ -26,6 +26,7 @@ class ScheduleController extends Controller
 
         $schedules = Schedule::query()
             ->with('package')
+            ->withCount('bookings')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->whereHas('package', function ($qq) use ($search) {
