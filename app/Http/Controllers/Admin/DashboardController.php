@@ -149,7 +149,9 @@ class DashboardController extends Controller
 
     /**
      * Gaya conic-gradient donut dari persentase tiap status pembayaran.
-     * Data kosong jadi cincin abu-abu supaya chart tidak hilang.
+     * Tiap stop dikalikan variabel CSS --sweep supaya sapuan jarum jam
+     * bisa dianimasikan; sisa cincinnya jadi lintasan abu-abu.
+     * Data kosong jadi cincin abu-abu polos supaya chart tidak hilang.
      */
     private function donutStyle(array $bayar, int $total): string
     {
@@ -163,9 +165,17 @@ class DashboardController extends Controller
         $segmen = [];
         foreach ($bayar as $status => $jumlah) {
             $persen = $jumlah / $total * 100;
-            $segmen[] = sprintf('%s %.3f%% %.3f%%', $warna[$status], $offset, $offset + $persen);
+            $segmen[] = sprintf(
+                '%s calc(var(--sweep) * %.3f%%) calc(var(--sweep) * %.3f%%)',
+                $warna[$status],
+                $offset,
+                $offset + $persen
+            );
             $offset += $persen;
         }
+
+        // lintasan abu: tertutup penuh saat --sweep = 1, menyusut saat sapuan jalan
+        $segmen[] = sprintf('#e5e9e8 calc(var(--sweep) * %.3f%%) 100%%', $offset);
 
         return 'conic-gradient('.implode(', ', $segmen).')';
     }

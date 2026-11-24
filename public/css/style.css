@@ -2820,13 +2820,18 @@ input.input-error {
   font-size: 12px;
   font-weight: 700;
   color: var(--ink);
+  /* angka muncul menyusul bar (delay pakai --i dari view) */
+  animation: chart-muncul 0.35s ease both;
+  animation-delay: min(calc(var(--i, 0) * 60ms + 150ms), 750ms);
 }
 .chart-col small {
   font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
+  animation: chart-muncul 0.35s ease both;
+  animation-delay: min(calc(var(--i, 0) * 60ms + 150ms), 750ms);
 }
-/* lintasan kosong: bar tumbuh dari dasar lewat height inline (%) */
+/* lintasan kosong: bar tumbuh dari dasar lewat tinggi (--tinggi dari view) */
 .chart-track {
   flex: 1;
   width: 100%;
@@ -2837,10 +2842,23 @@ input.input-error {
 .chart-track i {
   display: block;
   width: 100%;
+  height: var(--tinggi, 0);
   min-height: 3px;
   border-radius: 6px 6px 0 0;
   background: linear-gradient(180deg, var(--cyan), #1a9aa5);
-  transition: height 0.3s ease;
+  /* scaleY dari dasar: sebelum delay selesai bar masih tak terlihat,
+     delay kiri→kanan dibatasi 600ms supaya periode panjang tidak lama */
+  transform-origin: bottom;
+  animation: chart-tumbuh 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  animation-delay: min(calc(var(--i, 0) * 60ms), 600ms);
+}
+@keyframes chart-tumbuh {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes chart-muncul {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ===== Dashboard: donut status bayar (conic-gradient) ===== */
@@ -2851,12 +2869,27 @@ input.input-error {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+/* --sweep: 0→1 jadi poros animasi sapuan; didaftarkan biar browser
+   bisa meng-interpolasi nilainya (tanpa @property animasinya patah) */
+@property --sweep {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .donut {
+  --sweep: 1;
   position: relative;
   width: 150px;
   height: 150px;
   border-radius: 50%;
   flex-shrink: 0;
+  /* warna menyapu searah jarum jam; angka tengah sengaja diam agar
+     lubang donut tetap tertutup putih sejak awal */
+  animation: donut-sapu 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both;
+}
+@keyframes donut-sapu {
+  from { --sweep: 0; }
+  to { --sweep: 1; }
 }
 /* lubang tengah donut */
 .donut-center {
@@ -2894,6 +2927,9 @@ input.input-error {
   align-items: center;
   gap: 9px;
   font-size: 13px;
+  /* masuk berurutan nyusul sapuan donut (--l dari view) */
+  animation: chart-muncul 0.4s ease both;
+  animation-delay: calc(350ms + var(--l, 0) * 90ms);
 }
 .donut-legend li b {
   margin-left: auto;
@@ -2907,6 +2943,18 @@ input.input-error {
 .dot.belum_dp { background: var(--orange); }
 .dot.dp { background: var(--cyan); }
 .dot.lunas { background: var(--success); }
+
+/* aksesibilitas: user yang minta gerakan minimal dapat chart statis
+   (tinggi bar & --sweep tetap final lewat nilai dasarnya) */
+@media (prefers-reduced-motion: reduce) {
+  .chart-track i,
+  .chart-col b,
+  .chart-col small,
+  .donut,
+  .donut-legend li {
+    animation: none;
+  }
+}
 
 /* ===== Dashboard: kolom kanan panel aksi (3 kartu kecil menumpuk) ===== */
 .stack-col {

@@ -9,6 +9,8 @@
     Data disiapkan Admin\DashboardController::ringkasan().
     Chart CSS murni (div + conic-gradient), tanpa library — aman offline.
     Dropdown periode pakai GET biasa, jadi filter ikut tersimpan di URL.
+    Animasi (bar tumbuh + sapuan donut) juga CSS keyframe — jalan ulang
+    otomatis tiap halaman reload, termasuk saat ganti periode.
 --}}
 @php
     $maksChart = max(1, $chartBulan->max('jumlah'));
@@ -39,11 +41,13 @@
 
         @if ($chartTotal > 0)
             <div class="chart-bars">
+                {{-- --i = urutan kolom (delay bergelombang), --tinggi = tinggi bar final --}}
                 @foreach ($chartBulan as $bulan)
-                    <div class="chart-col">
+                    <div class="chart-col"
+                         style="--i: {{ $loop->index }}; --tinggi: {{ round($bulan['jumlah'] / $maksChart * 100) }}%">
                         <b>{{ $bulan['jumlah'] }}</b>
                         <div class="chart-track">
-                            <i style="height: {{ round($bulan['jumlah'] / $maksChart * 100) }}%"></i>
+                            <i></i>
                         </div>
                         <small>{{ $bulan['label'] }}</small>
                     </div>
@@ -67,7 +71,7 @@
             </div>
             <ul class="donut-legend">
                 @foreach ($bayar as $status => $jumlah)
-                    <li>
+                    <li style="--l: {{ $loop->index }}">
                         <i class="dot {{ $status }}"></i>
                         {{ $labelBayar[$status] }}
                         <b>{{ $jumlah }}</b>
