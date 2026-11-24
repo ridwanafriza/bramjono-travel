@@ -138,7 +138,7 @@
                     <strong>Paket</strong>
                     <div style="margin-top: 6px">
                         @if ($schedule->package)
-                            <a href="{{ route('admin.packages.show', $schedule->package) }}">{{ $schedule->package->nama_paket }}</a>
+                            {{ $schedule->package->nama_paket }}
                             <br><small class="muted">{{ $schedule->package->kategori_label }}</small>
                         @else
                             -
@@ -178,7 +178,6 @@
             </div>
 
             <div class="modal-actions">
-                <a class="btn btn-outline" href="{{ route('admin.schedules.show', $schedule) }}">Halaman Lengkap</a>
                 <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
             </div>
         </x-modal>

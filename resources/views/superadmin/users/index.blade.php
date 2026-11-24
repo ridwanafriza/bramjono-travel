@@ -187,7 +187,6 @@
             @endif
 
             <div class="modal-actions">
-                <a class="btn btn-outline" href="{{ route('superadmin.users.show', $item) }}">Halaman Lengkap</a>
                 <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
             </div>
         </x-modal>

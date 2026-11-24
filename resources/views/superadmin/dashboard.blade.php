@@ -4,7 +4,7 @@
 @section('heading', 'Dashboard Superadmin')
 
 @section('content')
-    {{-- statistik pengguna, diambil langsung dari ms_users --}}
+    {{-- ringkasan pengguna, tetap di paling atas seperti dashboard lama --}}
     <div class="stat-grid">
         <div class="stat">
             <small>Total Pengguna</small><strong>{{ $totalUsers }}</strong>
@@ -24,12 +24,16 @@
         </div>
     </div>
 
-    <div class="admin-grid">
+    {{-- baris statistik + KPI + panel aksi — dipakai bersama dengan dashboard admin --}}
+    @include('partials.dashboard-summary')
+
+    {{-- ===== Baris 4: pengguna ===== --}}
+    <div class="admin-grid" style="margin-top: 20px">
         <section class="form-card">
             <div class="section-head" style="margin-bottom: 15px">
                 <div>
                     <h2 style="font-size: 22px">Pengguna terbaru</h2>
-                    {{-- <p>Akun yang terdaftar di database (ms_users).</p> --}}
+                    <p class="muted">Akun yang baru terdaftar di database (ms_users).</p>
                 </div>
                 <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">
                     Lihat semua <i data-lucide="arrow-right"></i>
@@ -66,6 +70,7 @@
         <section class="form-card">
             <h2 style="font-size: 22px">Manajemen pengguna</h2>
             <p class="muted">Kelola akun customer, administrator, dan superadmin lain.</p>
+
             <div class="quick-grid">
                 <a class="quick" href="{{ route('superadmin.users.index') }}"><i data-lucide="users"></i> Kelola Pengguna</a>
                 {{-- langsung ke modal Tambah di halaman Pengguna --}}

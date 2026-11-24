@@ -40,7 +40,7 @@ class PackageController extends Controller
                 $query->where('is_active', $status === 'aktif');
             })
             ->withCount('schedules')
-            ->with('vehicle')
+            ->with(['vehicle', 'schedules' => fn ($query) => $query->orderByDesc('tanggal_berangkat')])
             ->latest()
             ->paginate(15);
 

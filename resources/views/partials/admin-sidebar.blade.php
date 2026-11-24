@@ -25,8 +25,9 @@
             <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
         </a>
     @else
-        <a class="side-link {{ request()->routeIs('admin.profile.*') ? 'active' : '' }}"
-            href="{{ route('admin.profile.show') }}">
+        {{-- dashboard administrator: ringkasan modul (route admin.dashboard) --}}
+        <a class="side-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
+            href="{{ route('admin.dashboard') }}">
             <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
         </a>
     @endif

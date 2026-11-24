@@ -96,6 +96,7 @@ class SmokeTest extends TestCase
         ]);
 
         $pages = [
+            '/admin',
             '/admin/profile',
             '/admin/packages',
             '/admin/packages/create',

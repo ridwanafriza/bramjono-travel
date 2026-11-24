@@ -133,6 +133,7 @@
     {{--
         Satu modal detail per paket, dirender langsung dari data halaman
         (pola sama dengan modal Detail Pemesanan) — tidak ada JS pengisi data.
+        Modal mandiri: semua informasi tampil di sini, tanpa link ke halaman lain.
     --}}
     @foreach ($packages as $package)
         <x-modal id="package-detail-{{ $package->id }}" title="Detail Paket {{ $package->nama_paket }}" :wide="true">
@@ -145,44 +146,87 @@
                     <strong style="font-size: 17px">{{ $package->nama_paket }}</strong>
                     <div style="margin-top: 6px">
                         <span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span>
+                        <span class="badge orange">{{ $package->kategori_label }}</span>
                     </div>
-                    @if ($package->deskripsi)
-                        <p class="muted" style="margin: 8px 0 0">
-                            {{ \Illuminate\Support\Str::limit((string) $package->deskripsi, 220) }}
-                        </p>
-                    @endif
                 </div>
             </div>
 
             <div class="form-grid">
                 <div>
-                    <strong>Jenis</strong>
-                    <div style="margin-top: 6px">{{ $package->kategori_label }}</div>
+                    <strong>Harga / Orang</strong>
+                    <div style="margin-top: 6px">Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</div>
                 </div>
                 <div>
                     <strong>Opsi Makan</strong>
                     <div style="margin-top: 6px">{{ $package->opsi_makan_label }}</div>
                 </div>
                 <div>
-                    <strong>Harga / Orang</strong>
-                    <div style="margin-top: 6px">Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</div>
+                    <strong>Minimal Peserta</strong>
+                    <div style="margin-top: 6px">{{ $package->minimal_peserta ?? '-' }}</div>
+                </div>
+                <div>
+                    <strong>Tingkat Budget</strong>
+                    <div style="margin-top: 6px">{{ $package->tingkat_budget ?? '-' }}</div>
                 </div>
                 <div>
                     <strong>Kendaraan</strong>
-                    <div style="margin-top: 6px">{{ $package->vehicle->nama ?? '-' }}</div>
-                </div>
-                <div>
-                    <strong>Jumlah Jadwal</strong>
-                    <div style="margin-top: 6px">{{ $package->schedules_count }} jadwal</div>
+                    <div style="margin-top: 6px">
+                        @if ($package->vehicle)
+                            {{ $package->vehicle->nama }} ({{ $package->vehicle->tipe }})
+                            {{ $package->vehicle->kapasitas ? '• Kap. ' . $package->vehicle->kapasitas : '' }}
+                        @else
+                            -
+                        @endif
+                    </div>
                 </div>
                 <div>
                     <strong>Hotel</strong>
-                    <div style="margin-top: 6px">{{ $package->nama_hotel ?: '-' }}</div>
+                    <div style="margin-top: 6px">
+                        {{ $package->nama_hotel ?: '-' }}
+                        {{ $package->kategori_hotel ? '• ' . $package->kategori_hotel . ' Bintang' : '' }}
+                    </div>
+                </div>
+                <div class="full">
+                    <strong>Deskripsi</strong>
+                    <div style="white-space: pre-wrap; margin-top: 6px">{{ $package->deskripsi ?: '-' }}</div>
                 </div>
             </div>
 
+            {{-- Daftar jadwal keberangkatan (maksimal 5, sisanya diringkas) --}}
+            <div style="margin-top: 18px">
+                <strong>Jadwal ({{ $package->schedules_count }})</strong>
+                @if ($package->schedules->isEmpty())
+                    <p class="muted" style="margin: 8px 0 0">Belum ada jadwal untuk paket ini.</p>
+                @else
+                    <table class="table" style="margin-top: 8px">
+                        <thead>
+                            <tr>
+                                <th>Berangkat</th>
+                                <th>Pulang</th>
+                                <th>Kuota</th>
+                                <th>Terisi</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($package->schedules->take(5) as $schedule)
+                                <tr>
+                                    <td>{{ $schedule->tanggal_berangkat?->format('d M Y') ?? '-' }}</td>
+                                    <td>{{ $schedule->tanggal_pulang?->format('d M Y') ?? '-' }}</td>
+                                    <td>{{ $schedule->kuota_kursi }}</td>
+                                    <td>{{ $schedule->kursi_terisi ?? 0 }}</td>
+                                    <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @if ($package->schedules->count() > 5)
+                        <small class="muted">+{{ $package->schedules->count() - 5 }} jadwal lainnya</small>
+                    @endif
+                @endif
+            </div>
+
             <div class="modal-actions">
-                <a class="btn btn-outline" href="{{ route('admin.packages.show', $package) }}">Halaman Lengkap</a>
                 <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
             </div>
         </x-modal>

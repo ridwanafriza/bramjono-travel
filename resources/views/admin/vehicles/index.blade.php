@@ -169,6 +169,7 @@
                             <tr>
                                 <th>Paket</th>
                                 <th>Kategori</th>
+                                <th>Harga / Orang</th>
                                 <th>Jadwal</th>
                                 <th>Status</th>
                             </tr>
@@ -176,10 +177,9 @@
                         <tbody>
                             @foreach ($vehicle->packages as $package)
                                 <tr>
-                                    <td>
-                                        <a href="{{ route('admin.packages.show', $package) }}">{{ $package->nama_paket }}</a>
-                                    </td>
+                                    <td><strong>{{ $package->nama_paket }}</strong></td>
                                     <td>{{ $package->kategori_label }}</td>
+                                    <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
                                     <td>{{ $package->schedules_count }} jadwal</td>
                                     <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                                 </tr>
@@ -190,7 +190,6 @@
             </div>
 
             <div class="modal-actions">
-                <a class="btn btn-outline" href="{{ route('admin.vehicles.show', $vehicle) }}">Halaman Lengkap</a>
                 <button type="button" class="btn btn-primary" data-modal-close>Tutup</button>
             </div>
         </x-modal>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
@@ -118,6 +119,8 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
 // panel admin — profil + CRUD paket & jadwal
 // role:administrator,superadmin = FR07 jadwal (dan katalog) boleh diakses kedua role
 Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->name('admin.')->group(function () {
+    // dashboard ringkasan semua modul (ditempatkan sebelum resource biar tidak tertangkap)
+    Route::get('/', [AdminDashboardController::class, 'show'])->name('dashboard');
     Route::get('profile', [AdminProfileController::class, 'show'])->name('profile.show');
     Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
