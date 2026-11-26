@@ -99,19 +99,4 @@
             </form>
         </section>
     </div>
-
-    {{-- ringkas pengguna (akses cepat ke kelola pengguna, khusus superadmin) --}}
-    @if (Route::has('superadmin.users.index'))
-        <section class="form-card">
-            <div class="section-head">
-                <div>
-                    <h2>Kelola Pengguna</h2>
-                    <p class="muted">Tambah, ubah, atau hapus akun customer / administrator / superadmin.</p>
-                </div>
-                <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">
-                    Buka Kelola Pengguna <i data-lucide="arrow-right"></i>
-                </a>
-            </div>
-        </section>
-    @endif
 @endsection

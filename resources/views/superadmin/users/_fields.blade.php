@@ -3,7 +3,8 @@
     Pengguna (superadmin), plus halaman create & edit terpisah.
 
     Parameter:
-      $editing = user yang diedit (null saat tambah)
+      $editing = user yang diedit (null saat tambah atau sebelum modal diisi JS)
+      $isEdit  = form ubah, meski modal belum diisi
       $useOld  = tampilkan old() + pesan error (nyalakan hanya untuk form
                  yang tadi gagal validasi)
 
@@ -12,6 +13,7 @@
 --}}
 @php
     $editing = $editing ?? null;
+    $isEdit = $isEdit ?? ($editing !== null);
     $useOld = $useOld ?? true;
 
     // old() dulu (kalau form ini tadi gagal validasi), lalu data user
@@ -50,27 +52,29 @@
     @endif
 </label>
 
-<label>
-    Role
-    <select name="role" required>
-        {{-- opsi role dari User::ROLE_LABELS --}}
-        @foreach (\App\Models\User::roleOptions() as $value => $label)
-            <option value="{{ $value }}" @selected($val('role', $editing?->role) === $value)>{{ $label }}</option>
-        @endforeach
-    </select>
-    @if ($useOld)
-        @error('role')
-            <span class="field-error">{{ $message }}</span>
-        @enderror
-    @endif
-</label>
+@if (! $isEdit)
+    <label>
+        Role
+        <select name="role" required>
+            {{-- opsi role dari User::ROLE_LABELS --}}
+            @foreach (\App\Models\User::roleOptions() as $value => $label)
+                <option value="{{ $value }}" @selected($val('role') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        @if ($useOld)
+            @error('role')
+                <span class="field-error">{{ $message }}</span>
+            @enderror
+        @endif
+    </label>
+@endif
 
 <label>
-    {{ $editing ? 'Password Baru (opsional)' : 'Password' }}
+    {{ $isEdit ? 'Password Baru (opsional)' : 'Password' }}
     <span class="field-wrap">
         {{-- tanpa old(): password tidak ditampilkan ulang --}}
         <input name="password" type="password" autocomplete="new-password"
-            @if ($editing) placeholder="Biarkan kosong kalau tidak diganti" @else required @endif>
+            @if ($isEdit) placeholder="Biarkan kosong kalau tidak diganti" @else required @endif>
         <button type="button" class="pw-toggle" data-pw-toggle
             aria-label="Tampilkan password" title="Tampilkan password">
             <i data-lucide="eye"></i>
@@ -84,10 +88,10 @@
 </label>
 
 <label>
-    {{ $editing ? 'Ulangi Password Baru' : 'Ulangi Password' }}
+    {{ $isEdit ? 'Ulangi Password Baru' : 'Ulangi Password' }}
     <span class="field-wrap">
         <input name="password_confirmation" type="password" autocomplete="new-password"
-            @if (! $editing) required @endif>
+            @if (! $isEdit) required @endif>
         <button type="button" class="pw-toggle" data-pw-toggle
             aria-label="Tampilkan password" title="Tampilkan password">
             <i data-lucide="eye"></i>

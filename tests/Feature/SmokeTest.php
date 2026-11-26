@@ -128,8 +128,10 @@ class SmokeTest extends TestCase
             $this->actingAs($sa)->get($uri)->assertStatus(200);
         }
 
+        $admin = $this->makeUser('administrator');
+        $this->actingAs($sa)->get('/superadmin/users/'.$admin->id.'/edit')->assertStatus(200);
+
         $target = $this->makeUser('customer');
-        $this->actingAs($sa)->get('/superadmin/users/'.$target->id.'/edit')->assertStatus(200);
         $this->actingAs($sa)->get('/superadmin/users/'.$target->id)->assertStatus(200);
 
         // tombol Lihat di tabel pengguna membuka modal detail baris itu

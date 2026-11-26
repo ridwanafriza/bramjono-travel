@@ -13,7 +13,9 @@
             </p>
         </div>
         <div style="display: flex; gap: 8px">
-            <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Edit</a>
+            @if ($user->isAdmin())
+                <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Edit</a>
+            @endif
             <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Kembali</a>
         </div>
     </div>
@@ -54,7 +56,9 @@
     </div>
 
     <div style="display: flex; gap: 10px; margin-top: 18px">
-        <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Ubah Data</a>
+        @if ($user->isAdmin())
+            <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Ubah Data</a>
+        @endif
         <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Daftar Pengguna</a>
     </div>
 @endsection

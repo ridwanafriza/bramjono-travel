@@ -77,16 +77,6 @@
             </thead>
             <tbody>
                 @forelse ($users as $item)
-                    @php
-                        // data baris untuk form modal Edit, diisi JS
-                        // dari atribut data-form
-                        $formData = [
-                            'name' => $item->name,
-                            'phone' => $item->phone,
-                            'email' => $item->email,
-                            'role' => $item->role,
-                        ];
-                    @endphp
                     <tr>
                         <td>
                             <strong>{{ $item->name }}</strong>
@@ -106,19 +96,32 @@
                             {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
                             <button type="button" class="btn btn-outline"
                                 data-modal-open="user-detail-{{ $item->id }}">Lihat</button>
-                            <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
-                                data-action="{{ route('superadmin.users.update', $item) }}"
-                                data-form="{{ json_encode($formData) }}">Ubah</button>
+                            @if ($item->isAdmin())
+                                @php
+                                    // data baris untuk form modal Edit, diisi JS
+                                    // dari atribut data-form
+                                    $formData = [
+                                        'name' => $item->name,
+                                        'phone' => $item->phone,
+                                        'email' => $item->email,
+                                    ];
+                                @endphp
+                                <button type="button" class="btn btn-soft" data-modal-open="modal-edit"
+                                    data-action="{{ route('superadmin.users.update', $item) }}"
+                                    data-form="{{ json_encode($formData) }}">Ubah</button>
+                            @endif
 
-                            {{-- hapus: form POST biasa, konfirmasi lewat modal global --}}
-                            <form method="POST" action="{{ route('superadmin.users.destroy', $item) }}"
-                                style="display: inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger"
-                                    data-modal-open="modal-confirm"
-                                    data-confirm="Yakin hapus pengguna {{ $item->name }}?">Hapus</button>
-                            </form>
+                            @if ($item->id !== auth()->id())
+                                {{-- hapus: form POST biasa, konfirmasi lewat modal global --}}
+                                <form method="POST" action="{{ route('superadmin.users.destroy', $item) }}"
+                                    style="display: inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger"
+                                        data-modal-open="modal-confirm"
+                                        data-confirm="Yakin hapus pengguna {{ $item->name }}?">Hapus</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -218,8 +221,7 @@
     </x-modal>
 
     {{-- ===== Modal Edit ===== --}}
-    <x-modal id="modal-edit" title="Ubah Pengguna" :wide="true"
-        :auto-open="request('modal') === 'edit' && $editing !== null">
+    <x-modal id="modal-edit" title="Ubah Pengguna" :wide="true" :auto-open="$editing !== null">
         {{-- action diisi JS saat tombol Ubah diklik; setelah gagal validasi
              action diisi server dari $editing --}}
         <form method="POST" action="{{ $editing ? route('superadmin.users.update', $editing) : '' }}">
@@ -232,7 +234,8 @@
             <div class="form-grid">
                 @include('superadmin.users._fields', [
                     'editing' => $editing,
-                    'useOld' => request('modal') === 'edit',
+                    'isEdit' => true,
+                    'useOld' => $editing !== null,
                 ])
             </div>
 

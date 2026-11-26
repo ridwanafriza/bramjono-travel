@@ -14,7 +14,8 @@ use Illuminate\View\View;
  * khusus superadmin, dijaga middleware role:superadmin di routes/web.php.
  *
  * Aturan keamanan:
- * - role hanya boleh lewat validasi in:... (jangan request('role') mentah)
+ * - hanya Administrator yang bisa diubah, tanpa mengubah role
+ * - saat membuat akun, role harus lolos validasi in:...
  * - superadmin tidak boleh hapus akun sendiri
  * - superadmin terakhir tidak boleh dihapus (biar tidak ada yang terkunci)
  */
@@ -58,8 +59,10 @@ class UserManagementController extends Controller
 
         // modal Edit: ?modal=edit&user={id} dari redirect gagal validasi
         $editing = null;
-        if ($request->query('modal') === 'edit') {
-            $editing = User::find($request->query('user'));
+        $editId = $request->query('user');
+        if ($request->query('modal') === 'edit' && is_string($editId) && ctype_digit($editId)) {
+            $user = User::find($editId);
+            $editing = $user?->isAdmin() ? $user : null;
         }
 
         $users = User::query()
@@ -145,27 +148,30 @@ class UserManagementController extends Controller
     }
 
     /**
-     * Form ubah pengguna.
+     * Form ubah administrator.
      */
     public function edit(User $user): View
     {
+        abort_unless($user->isAdmin(), 403);
+
         return view('superadmin.users.edit', [
             'user' => $user,
         ]);
     }
 
     /**
-     * Simpan perubahan pengguna. Password opsional (kosong = tidak diganti).
+     * Simpan perubahan administrator. Password opsional (kosong = tidak diganti).
      */
     public function update(Request $request, User $user)
     {
+        abort_unless($user->isAdmin(), 403);
+
         try {
             $data = $request->validate([
                 'name' => ['required', 'string', 'max:150'],
                 'email' => ['required', 'email', 'max:150', Rule::unique('ms_users', 'email')->ignore($user->id)],
                 'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', Rule::unique('ms_users', 'phone')->ignore($user->id)],
                 'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-                'role' => ['required', 'string', Rule::in(User::roleValues())],
             ], [
                 'name.required' => 'Nama wajib diisi.',
                 'email.required' => 'Email wajib diisi.',
@@ -176,7 +182,6 @@ class UserManagementController extends Controller
                 'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
                 'password.min' => 'Password baru minimal 8 karakter.',
                 'password.confirmed' => 'Konfirmasi password tidak cocok.',
-                'role.in' => 'Role tidak dikenal.',
             ]);
         } catch (ValidationException $e) {
             return $this->redirectModalBack($request, $e, 'superadmin.users.index', ['user' => $user->id]);
