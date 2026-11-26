@@ -25,6 +25,10 @@
     <div class="admin-shell">
         @include('partials.admin-sidebar')
 
+        {{-- overlay gelap di belakang sidebar off-canvas (hanya tampil <=980px);
+             klik untuk menutup sidebar — lihat toggleSidebar() di bawah --}}
+        <div class="sidebar-overlay" onclick="toggleSidebar()" aria-hidden="true"></div>
+
         <main class="admin-main">
             <header class="admin-top">
                 <div style="display: flex; align-items: center; gap: 12px">
@@ -89,7 +93,12 @@
     <script>
         function toggleSidebar() {
             var side = document.querySelector('.sidebar');
-            if (side) side.classList.toggle('open');
+            if (!side) return;
+            var open = side.classList.toggle('open');
+            // overlay gelap di belakang sidebar (mobile) ikut disetel;
+            // hanya tampil lewat media query <=980px, jadi aman di desktop
+            var overlay = document.querySelector('.sidebar-overlay');
+            if (overlay) overlay.classList.toggle('show', open);
         }
         lucide.createIcons();
     </script>

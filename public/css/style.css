@@ -1206,10 +1206,17 @@ img {
   font-size: 27px;
   margin-top: 4px;
 }
+/* minmax(0, …) + min-width:0 pada anaknya mencegah kartu yang berisi tabel
+   (min-width: 760px) menarik track melebar sampai keluar viewport.
+   Tanpa ini .form-card ditarik jadi ~814px: halaman overflow horizontal
+   di layar 360-1439px dan kolom dashboard tidak sejajar di 1440-1599px. */
 .admin-grid {
   display: grid;
-  grid-template-columns: 1.35fr 0.65fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
   gap: 20px;
+}
+.admin-grid > * {
+  min-width: 0;
 }
 .quick-grid {
   display: grid;
@@ -1307,6 +1314,16 @@ img {
   text-align: center;
   color: var(--muted);
 }
+/* ---- panel admin: aturan dasar off-canvas ----
+   Tombol hamburger hanya untuk layar <=980px (ditampilkan oleh media
+   query di bawah). Overlay gelap menutupi konten saat sidebar off-canvas
+   terbuka; klik overlay untuk menutup sidebar kembali. */
+.admin-menu-btn {
+  display: none !important;
+}
+.sidebar-overlay {
+  display: none;
+}
 @media (max-width: 980px) {
   .hero-grid,
   .detail-grid,
@@ -1343,11 +1360,20 @@ img {
   .admin-menu-btn {
     display: inline-flex !important;
   }
+  /* overlay gelap di belakang sidebar off-canvas — .show ditambahkan oleh
+     toggleSidebar() di layouts/admin.blade.php; klik untuk menutup */
+  .sidebar-overlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 29, 31, 0.45);
+    z-index: 70; /* di bawah sidebar (z-index 80) */
+  }
   .stat-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .admin-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
@@ -3010,5 +3036,75 @@ input.input-error {
   }
   .donut-wrap {
     justify-content: center;
+  }
+}
+
+/* =====================================================================
+   RESPONSIF PANEL ADMIN / SUPERADMIN (tambahan)
+   Semua aturan di bawah HANYA berlaku di layar sempit dan di-scope ke
+   .admin-content supaya halaman website customer tidak ikut berubah.
+   Tampilan desktop/laptop tidak terpengaruh (semua di dalam media query).
+   ===================================================================== */
+
+@media (max-width: 760px) {
+  /* judul + tombol aksi (Tambah, Kembali, Buka, dll) boleh turun baris
+     supaya tidak terhimpit di HP/tablet sempit */
+  .admin-content .section-head {
+    flex-wrap: wrap;
+  }
+
+  /* tabel tetap scroll horizontal (min-width 760px), tapi padding sel &
+     font sedikit dirapatkan supaya lebih banyak kolom yang terlihat */
+  .admin-content .table th,
+  .admin-content .table td {
+    padding: 11px 12px;
+  }
+  .admin-content .table td {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 520px) {
+  /* topbar: nama user disembunyikan — avatar & tombol keluar tetap ada
+     (avatar tetap membuka halaman profil, sama seperti nama).
+     520px, bukan 460px: di lebar 461-496px nama + jam bersama-sama membuat
+     isi topbar 497px sehingga terdorong keluar layar (terukur 497 > 461). */
+  .admin-user > a:not(.admin-avatar) {
+    display: none;
+  }
+}
+
+@media (max-width: 460px) {
+  /* modal: padding dirapatkan supaya isi form lebih lega,
+     tombol aksi boleh turun baris kalau labelnya panjang */
+  .admin-content .modal {
+    padding: 12px;
+  }
+  .admin-content .modal-card {
+    padding: 18px;
+  }
+  .admin-content .modal-actions {
+    flex-wrap: wrap;
+  }
+
+  /* kartu isi (form, detail) lebih ramping di layar sangat sempit */
+  .admin-content .form-card {
+    padding: 18px;
+  }
+
+  /* pagination: daftar nomor halaman boleh wrap, jangan overflow ke kanan.
+     min-width: 0 supaya flex item-nya boleh menyusut (default min-width:auto
+     membuatnya tetap selebar konten sehingga wrap tidak pernah terjadi) */
+  .admin-content .page-list {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* kartu statistik superadmin: 4 kartu menumpuk 1 kolom jadi 2 kolom
+     supaya halaman tidak terlalu panjang di HP (terukur muat di 360px) */
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
