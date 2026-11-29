@@ -86,7 +86,6 @@ class SmokeTest extends TestCase
             'tanggal_berangkat' => '2026-11-01',
             'tanggal_pulang' => '2026-11-05',
             'kuota_kursi' => 10,
-            'kursi_terisi' => 2,
             'status' => 'tersedia',
         ]);
         $vehicle = Vehicle::create([
