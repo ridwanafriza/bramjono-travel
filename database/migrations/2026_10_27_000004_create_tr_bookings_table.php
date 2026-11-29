@@ -30,6 +30,7 @@ return new class extends Migration
             $table->string('nama_pemesan', 150);
             $table->string('no_hp_pemesan', 20);
             $table->string('email_pemesan', 150);
+            $table->string('catatan', 500)->nullable();
             $table->integer('jumlah_peserta');
             $table->decimal('total_harga', 12, 2);
             $table->enum('status_pembayaran', ['belum_dp', 'dp', 'lunas'])->nullable();

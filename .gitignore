@@ -29,3 +29,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 db_transwisata.sql
+db_transwisata(2).sql
+audit-db.md
+db_transwisata_live.sql
+db_transwisata_test.sql

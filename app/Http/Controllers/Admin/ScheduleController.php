@@ -271,17 +271,14 @@ class ScheduleController extends Controller
         ]);
 
         // saat edit: kuota tidak boleh kurang dari kursi yang sudah terisi.
-        // $schedule->kursi_terisi sudah dihitung ulang dari pemesanan
-        // (lihat Schedule::getKursiTerisiAttribute), jadi angkanya selalu
-        // benar — dan ikut tersimpan ke kolom sebagai salinan.
+        // $schedule->kursi_terisi dihitung dari pemesanan
+        // (lihat Schedule::getKursiTerisiAttribute), bukan kolom tersimpan.
         $kursiTerisi = $schedule?->kursi_terisi ?? 0;
         if ((int) $data['kuota_kursi'] < $kursiTerisi) {
             throw ValidationException::withMessages([
                 'kuota_kursi' => 'Kuota kursi tidak boleh kurang dari jumlah kursi terisi ('.$kursiTerisi.').',
             ]);
         }
-
-        $data['kursi_terisi'] = $kursiTerisi;
 
         // Kolom legacy ms_travel_packages_id: tidak ada di migration, tapi masih
         // ada di sebagian database dan bisa berupa NOT NULL tanpa default.

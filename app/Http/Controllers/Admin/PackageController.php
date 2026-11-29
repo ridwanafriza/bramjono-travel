@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\TravelPackage;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
@@ -149,6 +150,12 @@ class PackageController extends Controller
 
     public function destroy(TravelPackage $package)
     {
+        // FK memakai RESTRICT: paket yang sudah punya jadwal atau booking
+        // tidak boleh dihapus supaya riwayat transaksi tetap utuh.
+        if ($package->schedules()->exists() || Booking::where('package_id', $package->id)->exists()) {
+            return back()->with('error', 'Paket tidak bisa dihapus karena sudah memiliki jadwal atau booking. Nonaktifkan paket ini saja.');
+        }
+
         if ($package->foto_destinasi) {
             Storage::disk('public')->delete($package->foto_destinasi);
         }

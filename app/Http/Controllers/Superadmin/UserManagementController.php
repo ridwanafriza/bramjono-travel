@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -213,6 +214,12 @@ class UserManagementController extends Controller
 
         if ($isLastSuperadmin) {
             return back()->with('error', 'Tidak bisa menghapus superadmin terakhir — nanti tidak ada yang bisa kelola panel.');
+        }
+
+        // FK memakai RESTRICT: user yang punya riwayat booking/permintaan
+        // tidak boleh dihapus.
+        if ($user->bookings()->exists() || CustomRequest::where('user_id', $user->id)->exists()) {
+            return back()->with('error', 'Pengguna tidak bisa dihapus karena memiliki riwayat pemesanan.');
         }
 
         $name = $user->name;

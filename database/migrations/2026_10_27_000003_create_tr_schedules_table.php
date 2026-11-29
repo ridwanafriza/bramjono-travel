@@ -26,7 +26,6 @@ return new class extends Migration
             $table->date('tanggal_berangkat');
             $table->date('tanggal_pulang');
             $table->integer('kuota_kursi');
-            $table->integer('kursi_terisi')->default(0);
             $table->enum('status', ['tersedia', 'hampir_penuh', 'penuh', 'dibatalkan'])->nullable();
             $table->timestamps();
         });
