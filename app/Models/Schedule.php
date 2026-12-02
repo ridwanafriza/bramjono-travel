@@ -59,6 +59,12 @@ class Schedule extends Model
     ];
 
     /**
+     * Porsi sisa kursi yang dianggap "hampir penuh".
+     * Sisa <= 20% kuota (minimal 1 kursi) -> status hampir_penuh.
+     */
+    public const RASIO_HAMPIR_PENUH = 0.2;
+
+    /**
      * Status booking yang MENAHAN kursi.
      *
      * Kursi dihitung begitu customer mengirim booking (belum diverifikasi)
@@ -117,6 +123,52 @@ class Schedule extends Model
     public function sisaKursi(): int
     {
         return max(0, (int) $this->kuota_kursi - $this->kursi_terisi);
+    }
+
+    /**
+     * Sinkronkan kolom `status` jadwal dengan kenyataan di lapangan
+     * (dihitung ulang dari booking yang masih menahan kursi).
+     *
+     * Aturan:
+     * - sisa 0            -> penuh
+     * - sisa <= 20% kuota -> hampir_penuh (minimal 1 kursi, dan sudah ada isi)
+     * - selain itu        -> tersedia
+     * - status "dibatalkan" TIDAK disentuh — itu keputusan manual admin.
+     *
+     * Dipanggil otomatis saat booking masuk / dibatalkan / ditolak / hangus,
+     * saat admin ubah jadwal, dan oleh command schedule:sync-status.
+     *
+     * @return bool true kalau status benar-benar berubah
+     */
+    public function syncStatus(): bool
+    {
+        if ($this->status === 'dibatalkan') {
+            return false;
+        }
+
+        // hitung segar (bukan cache) karena jumlah booking baru saja berubah
+        $terisi = $this->hitungKursiTerisi();
+        $this->kursiTerisiCache = $terisi;
+
+        $kuota = (int) $this->kuota_kursi;
+        $sisa = max(0, $kuota - $terisi);
+        $ambangHampirPenuh = max(1, (int) ceil($kuota * self::RASIO_HAMPIR_PENUH));
+
+        $status = match (true) {
+            $sisa <= 0 && $kuota > 0 => 'penuh',
+            $terisi > 0 && $sisa <= $ambangHampirPenuh => 'hampir_penuh',
+            default => 'tersedia',
+        };
+
+        if ($this->status === $status) {
+            return false;
+        }
+
+        // tulis hanya kolom status supaya tidak menimpa field lain
+        static::whereKey($this->getKey())->update(['status' => $status]);
+        $this->status = $status;
+
+        return true;
     }
 
     /**

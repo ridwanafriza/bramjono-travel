@@ -43,7 +43,7 @@ class PackageController extends Controller
             ->withCount('schedules')
             ->with(['vehicle', 'schedules' => fn ($query) => $query->orderByDesc('tanggal_berangkat')])
             ->latest()
-            ->paginate(15);
+            ->paginate(self::PER_PAGE);
 
         // jumlah filter aktif — dipakai badge di tombol Filter (q tidak dihitung,
         // kolom pencarian punya kotak sendiri)
@@ -103,9 +103,17 @@ class PackageController extends Controller
 
     public function show(TravelPackage $package): View
     {
-        $package->load('schedules');
+        // jadwal dipaginasi (maks 10/halaman) supaya detail paket yang
+        // jadwalnya banyak tidak membuat halaman scroll panjang
+        $schedules = $package->schedules()
+            ->orderBy('tanggal_berangkat')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
-        return view('admin.packages.show', compact('package'));
+        return view('admin.packages.show', [
+            'package' => $package,
+            'schedules' => $schedules,
+        ]);
     }
 
     public function edit(TravelPackage $package): View

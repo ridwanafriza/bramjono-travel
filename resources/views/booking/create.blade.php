@@ -56,7 +56,15 @@
                         <label>
                             Jumlah Peserta <span style="color: #dc2626">*</span>
                             <input name="jumlah_peserta" type="number" value="{{ old('jumlah_peserta', 1) }}"
-                                min="1" required>
+                                min="{{ $package->minimal_peserta ?: 1 }}" required
+                                @if ($package->minimal_peserta)
+                                    aria-describedby="hint-minimal-peserta"
+                                @endif>
+                            @if ($package->minimal_peserta)
+                                <small id="hint-minimal-peserta" class="muted">
+                                    Minimal {{ $package->minimal_peserta }} peserta untuk paket ini.
+                                </small>
+                            @endif
                             @error('jumlah_peserta')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
@@ -141,7 +149,11 @@
                         {{-- Catatan tambahan --}}
                         <label class="full">
                             Catatan Tambahan
-                            <textarea name="catatan" rows="4" placeholder="Permintaan tambahan jika ada...">{{ old('catatan') }}</textarea>
+                            <textarea name="catatan_tambahan" rows="4" maxlength="500"
+                                placeholder="Permintaan tambahan jika ada...">{{ old('catatan_tambahan') }}</textarea>
+                            @error('catatan_tambahan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
                         </label>
                     </div>
 

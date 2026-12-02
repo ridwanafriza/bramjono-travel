@@ -99,6 +99,9 @@ class RemindDp extends Command
         $booking->alasan_penolakan = 'Pelunasan DP melewati batas (H-2) — dibatalkan otomatis oleh sistem.';
         $booking->save();
 
+        // kursi dilepas kembali -> status jadwal disinkronkan
+        $booking->schedule?->syncStatus();
+
         $booking->user->notify(new DpReminderNotification(
             $booking,
             DpReminderNotification::KIND_HANGUS

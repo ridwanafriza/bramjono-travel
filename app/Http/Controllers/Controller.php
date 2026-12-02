@@ -8,6 +8,13 @@ use Illuminate\Validation\ValidationException;
 abstract class Controller
 {
     /**
+     * Jumlah baris per halaman untuk semua daftar data panel admin,
+     * superadmin, dan laporan — maksimal 10 supaya tidak ada yang harus
+     * scroll panjang. Dipakai oleh ->paginate(self::PER_PAGE) di controller.
+     */
+    public const PER_PAGE = 10;
+
+    /**
      * Validasi gagal saat submit dari modal: kembali ke halaman daftar dengan
      * ?modal=... supaya modal terbuka lagi dan pesan error tampil di dalamnya.
      * Submit dari halaman create/edit biasa dilempar seperti biasa.

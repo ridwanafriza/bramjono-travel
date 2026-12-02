@@ -17,17 +17,29 @@ class DpReminderNotification extends Notification
     use Queueable;
 
     public const KIND_H3 = 'h3';
+
     public const KIND_H2 = 'h2';
+
     public const KIND_HANGUS = 'hangus';
+
     public const KIND_HANGUS_ADMIN = 'hangus_admin';
+
     public const KIND_LUNAS = 'lunas';
+
     public const KIND_PELUNASAN_DITOLAK = 'pelunasan_ditolak';
 
+    public const KIND_SELESAI = 'selesai';
+
     public Booking $booking;
+
     public string $kind;
+
     public string $title;
+
     public string $message;
+
     public string $subject;
+
     public ?string $url;
 
     public function __construct(Booking $booking, string $kind)
@@ -53,14 +65,14 @@ class DpReminderNotification extends Notification
             self::KIND_H2 => [
                 'Hari Ini Batas Pelunasan DP (H-2)',
                 "Sisa pelunasan Rp {$sisa} untuk pesanan {$kode} ({$paket}) dengan jadwal berangkat {$tanggal}. ".
-                "Hari ini batas pelunasan (H-2)! Mulai H-1 pesanan otomatis dibatalkan dan DP hangus.",
+                'Hari ini batas pelunasan (H-2)! Mulai H-1 pesanan otomatis dibatalkan dan DP hangus.',
                 "Batas Pelunasan Hari Ini — {$kode} (H-2)",
                 route('booking.payRemaining', $booking),
             ],
             self::KIND_HANGUS => [
                 'Pesanan Dibatalkan — DP Hangus',
                 "Pelunasan melewati batas H-2, pesanan {$kode} ({$paket}) dengan jadwal {$tanggal} ".
-                "otomatis dibatalkan. DP dianggap hangus sesuai ketentuan. Hubungi admin bila ada pertanyaan.",
+                'otomatis dibatalkan. DP dianggap hangus sesuai ketentuan. Hubungi admin bila ada pertanyaan.',
                 "Pesanan {$kode} Dibatalkan — DP Hangus",
                 route('booking.history'),
             ],
@@ -81,6 +93,13 @@ class DpReminderNotification extends Notification
                 'Bukti Pelunasan Ditolak',
                 "Bukti pelunasan pesanan {$kode} ditolak. Silakan hubungi admin untuk informasi lebih lanjut.",
                 "Bukti Pelunasan Ditolak — {$kode}",
+                route('booking.history'),
+            ],
+            self::KIND_SELESAI => [
+                'Pesanan Selesai ✅',
+                "Trip pesanan {$kode} ({$paket}) dengan jadwal {$tanggal} sudah selesai. ".
+                'Terima kasih sudah berpergian bersama Bramjono Transwisata!',
+                "Pesanan Selesai — {$kode}",
                 route('booking.history'),
             ],
             default => [

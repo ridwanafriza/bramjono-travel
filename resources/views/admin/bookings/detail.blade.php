@@ -13,7 +13,13 @@
             <h2 style="font-size: 26px">Detail Pesanan #{{ $booking->id }}</h2>
             <p>Verifikasi pembayaran dan data pemesan sebelum menyetujui pemesanan.</p>
         </div>
-        <a class="btn btn-outline" href="{{ route('admin.bookings.index') }}">Kembali ke Daftar</a>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            {{-- Cetak Invoice / E-Ticket PDF (poin #6) --}}
+            <a class="btn btn-outline" href="{{ route('booking.invoice', $booking) }}">
+                <i data-lucide="file-down"></i> Cetak Invoice (PDF)
+            </a>
+            <a class="btn btn-outline" href="{{ route('admin.bookings.index') }}">Kembali ke Daftar</a>
+        </div>
     </div>
 
     @if ($booking->status_booking === 'menunggu_verifikasi')
@@ -106,6 +112,12 @@
                 </div>
             </div>
             <div class="full">
+                <strong>Catatan Tambahan</strong>
+                <div style="margin-top: 6px; white-space: pre-wrap; word-break: break-word">
+                    {{ $booking->catatan_tambahan ?: '-' }}
+                </div>
+            </div>
+            <div class="full">
                 <strong>Bukti Transfer</strong>
                 <div style="margin-top: 6px">
                     @if ($booking->bukti_transfer)
@@ -195,6 +207,25 @@
                         </form>
                     </div>
                 @endif
+            </div>
+        @endif
+
+        {{-- Aksi Tandai Selesai: hanya untuk pesanan yang sudah disetujui --}}
+        @if ($booking->status_booking === 'disetujui')
+            <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start">
+                <form method="POST" action="{{ route('admin.bookings.selesai', $booking) }}">
+                    @csrf
+                    @method('PUT')
+                    <button class="btn btn-primary" type="submit"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin menandai pesanan {{ $booking->kode() }} sebagai SELESAI? Tindakan ini tidak bisa dibatalkan."
+                        data-confirm-label="Ya, Tandai Selesai">
+                        Tandai Selesai
+                    </button>
+                </form>
+                <span class="muted" style="font-size: 13px; align-self: center">
+                    Trip sudah berakhir? Tandai selesai — atau biarkan, otomatis selesai setelah tanggal pulang.
+                </span>
             </div>
         @endif
 

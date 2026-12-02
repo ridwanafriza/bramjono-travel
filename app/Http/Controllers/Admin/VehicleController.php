@@ -47,7 +47,7 @@ class VehicleController extends Controller
             ->when($kapasitas > 0, fn ($query) => $query->where('kapasitas', '>=', $kapasitas))
             ->with(['packages' => fn ($query) => $query->withCount('schedules')])
             ->orderBy('nama')
-            ->paginate(15);
+            ->paginate(self::PER_PAGE);
 
         // jumlah filter aktif — badge di tombol Filter (q tidak dihitung,
         // kolom pencarian punya kotak sendiri)
@@ -76,10 +76,12 @@ class VehicleController extends Controller
     /** Halaman detail kendaraan + daftar paket yang memakainya. */
     public function show(Vehicle $vehicle): View
     {
+        // dipaginasi 10/halaman — header paket memakai ->total()
         $packages = $vehicle->packages()
             ->withCount('schedules')
             ->latest()
-            ->get();
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         return view('admin.vehicles.show', [
             'vehicle' => $vehicle,

@@ -326,6 +326,12 @@
                     </div>
                 </div>
                 <div class="full">
+                    <strong>Catatan Tambahan</strong>
+                    <div style="margin-top: 6px; white-space: pre-wrap; word-break: break-word">
+                        {{ $booking->catatan_tambahan ?: '-' }}
+                    </div>
+                </div>
+                <div class="full">
                     <strong>Bukti Transfer</strong>
                     <div style="margin-top: 6px">
                         @if ($booking->bukti_transfer)
@@ -400,6 +406,21 @@
                         data-confirm-label="Ya, Tolak">
                         Tolak
                     </button>
+                </div>
+            @elseif ($booking->status_booking === 'disetujui')
+                {{-- Tandai Selesai manual oleh admin --}}
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px">
+                    <form method="POST" action="{{ route('admin.bookings.selesai', $booking) }}">
+                        @csrf
+                        @method('PUT')
+                        <button class="btn btn-primary" type="submit"
+                            data-modal-open="modal-confirm"
+                            data-confirm="Yakin menandai pesanan {{ $kode }} sebagai SELESAI? Tindakan ini tidak bisa dibatalkan."
+                            data-confirm-label="Ya, Tandai Selesai">Tandai Selesai</button>
+                    </form>
+                    <span class="muted" style="font-size: 13px">
+                        Otomatis selesai setelah tanggal pulang.
+                    </span>
                 </div>
             @else
                 <p class="muted" style="margin-top: 24px">

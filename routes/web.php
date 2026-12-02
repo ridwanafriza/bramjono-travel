@@ -4,11 +4,13 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomRequestController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ProfileController;
@@ -89,6 +91,10 @@ Route::middleware('auth')->group(function () {
     Route::post('pesanan/{booking}/pelunasan', [BookingController::class, 'storePaymentRemaining'])
         ->name('booking.payRemaining.store');
 
+    // cetak Invoice / E-Ticket PDF (poin #6) — milik sendiri atau admin
+    Route::get('pesanan/{booking}/invoice', [InvoiceController::class, 'show'])
+        ->name('booking.invoice');
+
     // notifikasi in-app (bell) — daftar + tandai sudah dibaca
     Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
     Route::put('notifikasi/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
@@ -148,9 +154,17 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     Route::put('bookings/{booking}/verify', [AdminBookingController::class, 'verify'])->name('bookings.verify');
     Route::put('bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
 
+    // Tandai selesai manual (di samping auto-complete harian setelah tanggal pulang)
+    Route::put('bookings/{booking}/selesai', [AdminBookingController::class, 'markSelesai'])->name('bookings.selesai');
+
     // Verifikasi bukti pelunasan sisa DP (fitur DP)
     Route::put('pelunasan/{pelunasan}/verify', [AdminBookingController::class, 'verifyPelunasan'])
         ->name('pelunasan.verify');
     Route::put('pelunasan/{pelunasan}/reject', [AdminBookingController::class, 'rejectPelunasan'])
         ->name('pelunasan.reject');
+
+    // Laporan pemesanan + ekspor PDF (dompdf) / CSV-Excel (poin #6)
+    Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/pdf', [AdminReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('reports/csv', [AdminReportController::class, 'csv'])->name('reports.csv');
 });

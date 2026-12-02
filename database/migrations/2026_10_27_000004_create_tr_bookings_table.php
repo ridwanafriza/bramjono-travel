@@ -31,6 +31,9 @@ return new class extends Migration
             $table->string('no_hp_pemesan', 20);
             $table->string('email_pemesan', 150);
             $table->string('catatan', 500)->nullable();
+            // catatan tambahan dari form pemesanan — di MySQL produksi ditambahkan
+            // lewat database/sql/2026-11-29_add_catatan_tambahan.sql (bukan migrate)
+            $table->string('catatan_tambahan', 500)->nullable();
             $table->integer('jumlah_peserta');
             $table->decimal('total_harga', 12, 2);
             $table->enum('status_pembayaran', ['belum_dp', 'dp', 'lunas'])->nullable();

@@ -30,8 +30,7 @@
 @if ($paginator->hasPages())
     <nav class="pagination" aria-label="Navigasi halaman">
         <span class="muted">
-            Menampilkan {{ number_format($paginator->firstItem()) }}–{{ number_format($paginator->lastItem()) }}
-            dari {{ number_format($paginator->total()) }} data
+            Menampilkan {{ number_format($paginator->firstItem()) }}–{{ number_format($paginator->lastItem()) }} dari {{ number_format($paginator->total()) }} data
         </span>
 
         <ul class="page-list">

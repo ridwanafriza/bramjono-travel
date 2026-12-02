@@ -103,6 +103,12 @@
                                                 && $row->status_booking === 'disetujui'
                                                 && $row->schedule?->tanggal_berangkat
                                                 && $row->hariKeberangkatan() > 1;
+                                            // cetak Invoice/E-Ticket PDF (poin #6) — yang ditolak /
+                                            // dibatalkan tidak berlaku sebagai tiket
+                                            $bisaCetakInvoice = ! in_array($row->status_booking, ['ditolak', 'dibatalkan'], true);
+                                            $labelCetak = in_array($row->status_booking, ['disetujui', 'selesai'], true)
+                                                ? 'E-Ticket'
+                                                : 'Cetak Invoice';
                                         @endphp
                                         <tr>
                                             <td>
@@ -110,7 +116,14 @@
                                                 <br><small class="muted">{{ $row->created_at?->format('d M Y H:i') }}</small>
                                             </td>
                                             <td><span class="badge {{ $tipeClass }}">{{ $tipeOptions[$row->tipe] ?? '-' }}</span></td>
-                                            <td class="cell-paket">{{ $paket }}</td>
+                                            <td class="cell-paket">
+                                                {{ $paket }}
+                                                @if ($row->catatan_tambahan)
+                                                    <br><small class="muted" style="white-space: pre-wrap; word-break: break-word">
+                                                        <strong>Catatan:</strong> {{ $row->catatan_tambahan }}
+                                                    </small>
+                                                @endif
+                                            </td>
                                             <td>{{ $tanggal }}</td>
                                             <td>{{ $row->jumlah_peserta }} orang</td>
                                             <td>Rp {{ number_format($row->total_harga, 0, ',', '.') }}</td>
@@ -134,6 +147,13 @@
                                                 @endif
                                             </td>
                                             <td>
+                                                @if ($bisaCetakInvoice)
+                                                    <a class="btn btn-outline" style="font-size: 13px; padding: 7px 12px; margin-bottom: 6px"
+                                                        href="{{ route('booking.invoice', $row) }}">
+                                                        🎫 {{ $labelCetak }}
+                                                    </a>
+                                                    <br>
+                                                @endif
                                                 @if ($bisaDilunasi)
                                                     <a class="btn btn-primary" style="font-size: 13px; padding: 7px 12px; margin-bottom: 6px"
                                                         href="{{ route('booking.payRemaining', $row) }}">
@@ -154,7 +174,7 @@
                                                             Batalkan
                                                         </button>
                                                     </form>
-                                                @else
+                                                @elseif (! $bisaCetakInvoice)
                                                     <span class="muted">—</span>
                                                 @endif
                                             </td>

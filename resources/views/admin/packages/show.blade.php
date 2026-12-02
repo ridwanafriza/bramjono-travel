@@ -84,7 +84,7 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($package->schedules as $schedule)
+                @forelse ($schedules as $schedule)
                     <tr>
                         <td>{{ $schedule->tanggal_berangkat?->format('d M Y') }}</td>
                         <td>{{ $schedule->tanggal_pulang?->format('d M Y') }}</td>
@@ -112,4 +112,7 @@
             </tbody>
         </table>
     </div>
+
+    {{-- navigasi halaman: maks 10 jadwal per halaman, tombol di bawah --}}
+    <x-pagination :paginator="$schedules" />
 @endsection

@@ -49,7 +49,7 @@ class ScheduleController extends Controller
                 $query->whereDate('tanggal_berangkat', '<=', $berangkatTo);
             })
             ->orderByDesc('tanggal_berangkat')
-            ->paginate(15);
+            ->paginate(self::PER_PAGE);
 
         // paket sudah terpilih dari link "Tambah Jadwal" di halaman detail paket
         $selectedPackageId = $request->query('package_id');
@@ -65,7 +65,7 @@ class ScheduleController extends Controller
         $customRequests = CustomRequest::query()
             ->with(['user', 'package', 'handler'])
             ->orderByDesc('created_at')
-            ->paginate(15, ['*'], 'custom_page');
+            ->paginate(self::PER_PAGE, ['*'], 'custom_page');
 
         // modal Ubah Status permintaan: ?modal=custom&custom={id}
         $editingCustom = null;
@@ -142,7 +142,11 @@ class ScheduleController extends Controller
             return $this->redirectModalBack($request, $e, 'admin.schedules.index');
         }
 
-        Schedule::create($data);
+        $schedule = Schedule::create($data);
+
+        // jadwal baru belum punya booking -> status disinkronkan ke kenyataan
+        // (kecuali admin sengaja memilih "Dibatalkan", lihat Schedule::syncStatus)
+        $schedule->syncStatus();
 
         return redirect()
             ->route('admin.schedules.index')
@@ -178,6 +182,10 @@ class ScheduleController extends Controller
         }
 
         $schedule->update($data);
+
+        // kuota / tanggal berubah -> status jadwal (tersedia/hampir_penuh/penuh)
+        // dihitung ulang dari booking yang menahan kursi
+        $schedule->syncStatus();
 
         return redirect()
             ->route('admin.schedules.index')

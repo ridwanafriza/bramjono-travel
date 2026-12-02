@@ -44,7 +44,7 @@
             </div>
             <div>
                 <strong>Jumlah Paket Pemakai</strong>
-                <div>{{ $packages->count() }} paket</div>
+                <div>{{ $packages->total() }} paket</div>
             </div>
         </div>
     </div>
@@ -92,6 +92,9 @@
             </tbody>
         </table>
     </div>
+
+    {{-- navigasi halaman: maks 10 paket per halaman, tombol di bawah --}}
+    <x-pagination :paginator="$packages" />
 
     <div style="display: flex; gap: 10px; margin-top: 18px">
         <form method="POST" action="{{ route('admin.vehicles.destroy', $vehicle) }}" style="display: inline">

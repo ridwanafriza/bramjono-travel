@@ -48,7 +48,7 @@ class BookingController extends Controller
                 $query->whereDate('created_at', '<=', $bookingTo);
             })
             ->latest('id')
-            ->paginate(15);
+            ->paginate(self::PER_PAGE);
 
         $statusOptions = [
             'menunggu_verifikasi' => 'Menunggu Verifikasi',
@@ -190,9 +190,44 @@ class BookingController extends Controller
         $booking->alasan_penolakan = $data['alasan'];
         $booking->save();
 
+        // penolakan melepas kursi yang ditahan -> status jadwal disinkronkan
+        $booking->schedule?->syncStatus();
+
         return redirect()
             ->route('admin.bookings.index')
             ->with('success', 'Pemesanan #'.$booking->id.' telah ditolak.');
+    }
+
+    /**
+     * Tandai pesanan sebagai Selesai oleh admin/supermanual.
+     *
+     * Hanya pesanan berstatus "disetujui" yang boleh diselesaikan —
+     * sama seperti auto-complete (booking:auto-complete), tapi admin
+     * bisa melakukannya lebih awal, mis. setelah trip benar-benar kembali.
+     */
+    public function markSelesai(Booking $booking): RedirectResponse
+    {
+        if ($booking->status_booking !== 'disetujui') {
+            return back()->with(
+                'error',
+                'Hanya pesanan berstatus Disetujui yang bisa ditandai selesai.'
+            );
+        }
+
+        $booking->status_booking = 'selesai';
+        $booking->save();
+
+        // kursi tetap ditahan (selesai masih ada di Schedule::STATUS_MENAHAN_KURSI),
+        // jadi status jadwal tidak berubah — tidak perlu syncStatus().
+
+        $booking->user?->notify(new DpReminderNotification(
+            $booking,
+            DpReminderNotification::KIND_SELESAI
+        ));
+
+        return redirect()
+            ->route('admin.bookings.index')
+            ->with('success', 'Pesanan #'.$booking->id.' ditandai selesai.');
     }
 
     /**

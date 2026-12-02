@@ -229,6 +229,7 @@ class AuthController extends Controller
                         'jumlah_peserta' => (int) $booking->jumlah_peserta,
                         'total_harga' => (float) $booking->total_harga,
                         'status_booking' => $booking->status_booking,
+                        'catatan_tambahan' => $booking->catatan_tambahan,
                         'alasan_penolakan' => $booking->alasan_penolakan,
                     ];
                 })

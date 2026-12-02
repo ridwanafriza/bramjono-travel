@@ -20,8 +20,12 @@ class NotificationController extends Controller
         $user = $request->user();
 
         return view('notifications.index', [
-        // 50 notif terakhir saja, tanpa pagination biar gayanya sama style.css
-        'notifications' => $user->notifications()->latest()->take(50)->get(),
+            // maks 10 per halaman + tombol halaman di bawah, sama seperti
+            // daftar data panel admin (lihat Controller::PER_PAGE)
+            'notifications' => $user->notifications()
+                ->latest()
+                ->paginate(self::PER_PAGE)
+                ->withQueryString(),
             'unreadCount' => $user->notifications()->whereNull('read_at')->count(),
         ]);
     }

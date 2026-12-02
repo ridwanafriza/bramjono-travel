@@ -83,6 +83,7 @@ class BookingController extends Controller
             'email_pemesan' => ['required', 'email', 'max:150'],
             'jumlah_peserta' => ['required', 'integer', 'min:1'],
             'catatan' => ['nullable', 'string', 'max:500'],
+            'catatan_tambahan' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['required', 'string', 'in:full,dp'],
             'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'nominal_bayar' => ['required', 'numeric', 'min:0'],
@@ -102,10 +103,23 @@ class BookingController extends Controller
             'jumlah_peserta.required' => 'Jumlah peserta wajib diisi.',
         ]);
 
+        // Validasi minimal peserta paket — dicek SEBELUM upload bukti transfer
+        // supaya file tidak tersimpan percuma saat pesanan ditolak.
+        // Paket tanpa minimal_peserta (null) bebas berapa pun jumlahnya.
+        $jumlahPeserta = (int) $data['jumlah_peserta'];
+        $minimalPeserta = $package->minimal_peserta ? (int) $package->minimal_peserta : null;
+
+        if ($minimalPeserta !== null && $jumlahPeserta < $minimalPeserta) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'jumlah_peserta' => 'Paket ini minimal '.$minimalPeserta.
+                        ' peserta per pemesanan. Silakan tambah jumlah peserta atau pilih paket lain.',
+                ]);
+        }
+
         // Upload bukti transfer ke storage/app/public/bookings/
         $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
-
-        $jumlahPeserta = (int) $data['jumlah_peserta'];
 
         // Satu transaksi: baris jadwal dikunci, kuota dicek, lalu booking dibuat.
         // Tanpa transaksi, lockForUpdate() tidak menahan apa pun.
@@ -138,7 +152,9 @@ class BookingController extends Controller
                 'nama_pemesan' => $data['nama_pemesan'],
                 'no_hp_pemesan' => $data['no_hp_pemesan'],
                 'email_pemesan' => $data['email_pemesan'],
-                'catatan' => $data['catatan'] ?? null,
+                // Isian textarea "Catatan Tambahan" pindah ke kolom sendiri.
+                // Kolom `catatan` lama dibiarkan berisi data historis (tidak diisi form baru).
+                'catatan_tambahan' => $data['catatan_tambahan'] ?? null,
                 'jumlah_peserta' => $jumlahPeserta,
                 'total_harga' => (float) $package->harga_per_orang * $jumlahPeserta,
                 'status_pembayaran' => $data['payment_method'] === 'full' ? 'lunas' : 'dp',
@@ -146,6 +162,9 @@ class BookingController extends Controller
                 'nominal_bayar' => $data['nominal_bayar'],
                 'status_booking' => 'menunggu_verifikasi',
             ]);
+
+            // kursi baru terisi -> status jadwal disinkronkan (tersedia/hampir_penuh/penuh)
+            $schedule->syncStatus();
 
             return null;
         });
@@ -241,6 +260,9 @@ class BookingController extends Controller
         }
 
         $booking->update(['status_booking' => 'dibatalkan']);
+
+        // kursi kembali ke kuota -> status jadwal disinkronkan ulang
+        $booking->schedule?->syncStatus();
 
         return back()->with(
             'success',

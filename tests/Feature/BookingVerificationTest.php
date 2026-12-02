@@ -55,6 +55,109 @@ class BookingVerificationTest extends TestCase
             ->assertSee($booking->created_at->format('d M Y H:i'));
     }
 
+    /**
+     * Fitur catatan tambahan: isian textarea "Catatan Tambahan" pada form
+     * pemesanan harus masuk ke kolom tr_bookings.catatan_tambahan (bukan
+     * kolom `catatan` lama), lalu tampil di riwayat customer & detail admin.
+     */
+    public function test_catatan_tambahan_is_saved_and_visible_to_customer_and_admin(): void
+    {
+        Storage::fake('public');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Catatan',
+            'kategori' => 'open_trip',
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+        $schedule = Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => now()->addMonth()->toDateString(),
+            'tanggal_pulang' => now()->addMonth()->addDay()->toDateString(),
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        $catatan = "Tolong kamar non-smoking.\nBawa kursi bayi.";
+
+        $this->actingAs($customer)->post(route('booking.store'), [
+            'package_id' => $package->id,
+            'schedule_id' => $schedule->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => '081234567890',
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 2,
+            'payment_method' => 'full',
+            'nominal_bayar' => 2000000,
+            'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
+            'catatan_tambahan' => $catatan,
+        ])->assertRedirect(route('booking.history'));
+
+        $booking = Booking::firstOrFail();
+        $this->assertSame($catatan, $booking->catatan_tambahan);
+        // kolom `catatan` lama tidak diisi form baru
+        $this->assertNull($booking->catatan);
+
+        $this->actingAs($customer)->get(route('booking.history'))
+            ->assertOk()
+            ->assertSee('Catatan:')
+            ->assertSee($catatan, false);
+
+        $this->actingAs(User::factory()->create(['role' => 'administrator']))
+            ->get(route('admin.bookings.detail', $booking))
+            ->assertOk()
+            ->assertSee('Catatan Tambahan')
+            ->assertSee($catatan, false);
+
+        $this->actingAs($customer)->getJson('/api/bookings')
+            ->assertJsonPath('bookings.0.catatan_tambahan', $catatan);
+    }
+
+    public function test_catatan_tambahan_is_optional_and_capped_at_500_chars(): void
+    {
+        Storage::fake('public');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Catatan Panjang',
+            'kategori' => 'open_trip',
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+        $schedule = Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => now()->addMonth()->toDateString(),
+            'tanggal_pulang' => now()->addMonth()->addDay()->toDateString(),
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        $payload = [
+            'package_id' => $package->id,
+            'schedule_id' => $schedule->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => '081234567890',
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 1,
+            'payment_method' => 'full',
+            'nominal_bayar' => 1000000,
+            'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
+        ];
+
+        // tanpa catatan tetap lolos (opsional)
+        $this->actingAs($customer)->post(route('booking.store'), $payload)
+            ->assertRedirect(route('booking.history'));
+        $this->assertNull(Booking::latest('id')->first()->catatan_tambahan);
+
+        // lebih dari 500 karakter ditolak
+        $this->actingAs($customer)->post(route('booking.store'), [
+            ...$payload,
+            'bukti_transfer' => UploadedFile::fake()->create('bukti2.jpg', 20, 'image/jpeg'),
+            'catatan_tambahan' => str_repeat('a', 501),
+        ])->assertSessionHasErrors('catatan_tambahan');
+
+        $this->assertSame(1, Booking::count());
+    }
+
     private function makeBooking(array $overrides = []): Booking
     {
         $customer = User::factory()->create();

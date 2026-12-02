@@ -100,6 +100,9 @@
                             </div>
                         @endforeach
                     </div>
+
+                    {{-- navigasi halaman: maks 10 notifikasi, tombol di bawah --}}
+                    <x-pagination :paginator="$notifications" />
                 @endif
             </div>
         </section>

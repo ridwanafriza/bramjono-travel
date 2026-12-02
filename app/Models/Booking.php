@@ -18,6 +18,7 @@ class Booking extends Model
         'no_hp_pemesan',
         'email_pemesan',
         'catatan',
+        'catatan_tambahan',
         'jumlah_peserta',
         'total_harga',
         'status_pembayaran',
