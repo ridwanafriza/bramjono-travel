@@ -4,7 +4,13 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
-use App\Http\Controllers\Admin\ReportController as AdminReportController;
+// ===== FITUR LAPORAN NONAKTIF (permintaan client, Des 2026) — JANGAN DIHAPUS =====
+// Kode laporan dimatikan dengan mengomentari baris ini + 3 route di bawah,
+// link "Laporan" di partials/admin-sidebar.blade.php, serta test terkait.
+// Controller (Admin\ReportController) dan view resources/views/admin/reports/*
+// dibiarkan UTUH — tanpa route mereka tidak akan pernah dieksekusi.
+// Cara mengaktifkan lagi: hapus tanda "// " pada baris-baris yang dikomentari.
+// use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\AuthController;
@@ -181,7 +187,8 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
         ->name('pelunasan.reject');
 
     // Laporan pemesanan + ekspor PDF (dompdf) / CSV-Excel (poin #6)
-    Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
-    Route::get('reports/pdf', [AdminReportController::class, 'pdf'])->name('reports.pdf');
-    Route::get('reports/csv', [AdminReportController::class, 'csv'])->name('reports.csv');
+    // NONAKTIF — fitur laporan belum dipakai client (kode disimpan, jangan dihapus):
+    // Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
+    // Route::get('reports/pdf', [AdminReportController::class, 'pdf'])->name('reports.pdf');
+    // Route::get('reports/csv', [AdminReportController::class, 'csv'])->name('reports.csv');
 });

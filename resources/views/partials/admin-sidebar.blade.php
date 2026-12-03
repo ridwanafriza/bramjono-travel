@@ -52,11 +52,14 @@
         <i data-lucide="clipboard-list"></i><span>Pemesanan</span>
     </a>
 
-    {{-- laporan pemesanan + ekspor PDF/CSV (poin #6) --}}
+    {{-- Laporan NONAKTIF (client belum pakai) — buka komentar ini + 3 route
+         admin.reports.* di routes/web.php untuk mengaktifkan kembali --}}
+    {{--
     <a class="side-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}"
         href="{{ route('admin.reports.index') }}">
         <i data-lucide="file-text"></i><span>Laporan</span>
     </a>
+    --}}
 
     {{-- kelola pengguna: khusus superadmin (route baru muncul di fase 4) --}}
     @if ($me->isSuperadmin() && Route::has('superadmin.users.index'))
