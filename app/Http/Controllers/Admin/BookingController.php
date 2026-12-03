@@ -108,7 +108,7 @@ class BookingController extends Controller
      */
     public function detail(Booking $booking): View
     {
-        $booking->load('user', 'schedule.package');
+        $booking->load('user', 'schedule.package', 'peserta');
 
         return view('admin.bookings.detail', [
             'booking' => $booking,

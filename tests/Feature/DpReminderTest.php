@@ -102,8 +102,7 @@ class DpReminderTest extends TestCase
         Notification::assertSentTo(
             $booking->user,
             DpReminderNotification::class,
-            fn(DpReminderNotification $notification, array $channels): bool =>
-                in_array('mail', $channels, true) && in_array('database', $channels, true)
+            fn (DpReminderNotification $notification, array $channels): bool => in_array('mail', $channels, true) && in_array('database', $channels, true)
         );
     }
 

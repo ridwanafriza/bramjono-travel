@@ -73,7 +73,7 @@
                 @else
                   <a class="btn btn-primary" href="{{ route('login') }}">Login untuk Pemesanan</a>
                 @endauth
-                <a class="btn btn-outline" href="https://wa.me/6282112345678" target="_blank">Konsultasi via WhatsApp</a>
+                <a class="btn btn-outline" href="https://wa.me/{{ config('transwisata.whatsapp_admin') }}" target="_blank" rel="noopener">Konsultasi via WhatsApp</a>
                 <a class="btn btn-outline" href="{{ route('packages.index') }}">Kembali ke Katalog</a>
               </div>
             </div>

@@ -58,6 +58,12 @@ class Booking extends Model
         return $this->hasMany(Pelunasan::class, 'booking_id')->latest('id');
     }
 
+    /** Daftar peserta (nama + nomor kursi) yang diisi saat pemesanan. */
+    public function peserta(): HasMany
+    {
+        return $this->hasMany(BookingPeserta::class, 'booking_id')->orderBy('id');
+    }
+
     /** Kode pesanan tampilan: BRM-00001. */
     public function kode(): string
     {

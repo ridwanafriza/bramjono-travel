@@ -36,6 +36,7 @@
               <p class="muted">Belum ada Paket Travel tersedia.</p>
             @endforelse
           </div>
+          <x-pagination :paginator="$packages" />
         </div>
       </section>
     </main>

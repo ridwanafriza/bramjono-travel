@@ -47,6 +47,9 @@ function filterCards() {
   });
 }
 function updateTotal() {
+  // Ringkasan versi markup lama (butuh #unitPrice + #participant).
+  // Halaman booking Blade punya ringkasan sendiri, jadi jangan ditimpa.
+  if (!document.getElementById("unitPrice")) return;
   const price = Number(document.getElementById("unitPrice")?.value || 0);
   const qty = Math.max(
     1,

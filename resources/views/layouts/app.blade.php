@@ -12,8 +12,7 @@
 <body>
 
     {{--
-        Navbar — markup & class SAMA PERSIS dengan halaman beranda
-        (public/index.html + public/css/style.css). Bedanya cuma:
+        Navbar — markup & class mengikuti public/css/style.css. Bedanya cuma:
         data dari user login asli, dan logout pakai form POST.
     --}}
     <header class="navbar">
@@ -33,7 +32,7 @@
                         <a href="{{ route('packages.custom-travel') }}">Custom Travel</a>
                     </div>
                 </div>
-                <a class="" href="/about.html">About</a><a class="" href="/gallery.html">Galeri</a><a class=""
+                <a class="" href="{{ route('about') }}">About</a><a class="" href="{{ route('gallery') }}">Galeri</a><a class=""
                     href="{{ route('home') }}#kontak">Kontak</a>
                 <div class="nav-actions" data-auth="out" @auth hidden @endauth>
                     <a class="btn btn-outline" href="{{ route('login') }}">Masuk</a>
@@ -113,8 +112,8 @@
         </div>
         <div>
           <h4>Informasi</h4>
-          <a href="/about.html">Tentang Kami</a>
-          <a href="/gallery.html">Galeri & Dokumentasi</a>
+          <a href="{{ route('about') }}">Tentang Kami</a>
+          <a href="{{ route('gallery') }}">Galeri & Dokumentasi</a>
           <a href="{{ route('booking.history') }}">Pesanan Saya</a>
         </div>
         <div id="kontak">

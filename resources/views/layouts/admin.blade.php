@@ -1,6 +1,6 @@
 {{--
-    Kerangka halaman panel admin (superadmin & admin) — pengganti kerangka
-    statis di public/superadmin.html & public/admin.html.
+    Kerangka halaman panel admin (superadmin & admin) — pengganti kerangka halaman statis.
+    Dipakai bersama oleh semua view panel (resources/views/admin & superadmin).
 
     Tampilan pakai public/css/style.css (class .admin-shell, .sidebar, dll)
     supaya identik dengan halaman statis — tidak perlu npm run build.

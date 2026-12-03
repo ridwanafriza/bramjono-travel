@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TravelPackage;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -38,7 +39,7 @@ class PackageController extends Controller
             });
         }
 
-        $packages = $query->latest()->get();
+        $packages = $query->latest()->paginate(6);
 
         return view('packages.index', [
             'packages' => $packages,
@@ -53,7 +54,7 @@ class PackageController extends Controller
             ->where('kategori', 'open_trip')
             ->with('schedules')
             ->latest()
-            ->get();
+            ->paginate(6);
 
         return view('packages.open-trip', compact('packages'));
     }
@@ -65,7 +66,7 @@ class PackageController extends Controller
             ->where('kategori', 'paket_travel')
             ->with('schedules')
             ->latest()
-            ->get();
+            ->paginate(6);
 
         return view('packages.paket-travel', compact('packages'));
     }
@@ -91,7 +92,7 @@ class PackageController extends Controller
         ]);
     }
 
-    public function customTrip(): \Illuminate\Http\RedirectResponse
+    public function customTrip(): RedirectResponse
     {
         return redirect()->route('packages.custom-travel');
     }

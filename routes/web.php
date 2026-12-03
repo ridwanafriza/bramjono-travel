@@ -22,6 +22,18 @@ use Illuminate\Support\Facades\Route;
 // halaman depan - katalog paket travel
 Route::get('/', [PackageController::class, 'home'])->name('home');
 Route::get('/paket', [PackageController::class, 'index'])->name('packages.index');
+
+// halaman statis — dulu public/about.html & public/gallery.html (sekarang Blade)
+Route::view('tentang', 'pages.about')->name('about');
+Route::view('galeri', 'pages.gallery')->name('gallery');
+
+// URL lama *.html diarahkan permanen supaya bookmark/link lama tidak 404
+Route::permanentRedirect('about.html', '/tentang');
+Route::permanentRedirect('gallery.html', '/galeri');
+Route::permanentRedirect('booking.html', '/paket');
+Route::permanentRedirect('history.html', '/pesanan');
+Route::permanentRedirect('rental.html', '/carter');
+Route::permanentRedirect('admin-bookings.html', '/admin/bookings');
 Route::get('/paket/{travelPackage}', [PackageController::class, 'show'])->name('packages.show');
 Route::get('/open-trip', [PackageController::class, 'openTrip'])->name('packages.open-trip');
 Route::get('/paket-travel', [PackageController::class, 'paketTravel'])->name('packages.paket-travel');
@@ -82,6 +94,12 @@ Route::middleware('auth')->group(function () {
     Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
 
+    // customer membatalkan pesanan miliknya sendiri
+    Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
+
+    // tombol "Konfirmasi via WhatsApp" — catat whatsapp_sent_at lalu buka wa.me
+    Route::get('pesanan/{booking}/whatsapp', [BookingController::class, 'whatsapp'])
+        ->name('booking.whatsapp');
     // pelunasan sisa DP (fitur DP) — tampilkan form + simpan bukti transfer
     Route::get('pesanan/{booking}/pelunasan', [BookingController::class, 'payRemaining'])
         ->name('booking.payRemaining');

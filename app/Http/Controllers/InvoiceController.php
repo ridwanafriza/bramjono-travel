@@ -26,7 +26,7 @@ class InvoiceController extends Controller
             403
         );
 
-        $booking->load(['schedule.package', 'user']);
+        $booking->load(['schedule.package', 'user', 'peserta']);
 
         $pdf = Pdf::loadView('booking.invoice', [
             'booking' => $booking,

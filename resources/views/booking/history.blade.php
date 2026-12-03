@@ -101,6 +101,8 @@
                                                 && $row->status_booking === 'disetujui'
                                                 && $row->schedule?->tanggal_berangkat
                                                 && $row->hariKeberangkatan() > 1;
+                                            // customer boleh batalkan kalau masih menunggu verifikasi
+                                            $bisaDibatalkan = $row->status_booking === 'menunggu_verifikasi';
                                             // cetak Invoice/E-Ticket PDF (poin #6) — yang ditolak /
                                             // dibatalkan tidak berlaku sebagai tiket
                                             $bisaCetakInvoice = ! in_array($row->status_booking, ['ditolak', 'dibatalkan'], true);
@@ -123,7 +125,17 @@
                                                 @endif
                                             </td>
                                             <td>{{ $tanggal }}</td>
-                                            <td>{{ $row->jumlah_peserta }} orang</td>
+                                            <td>
+                                                {{ $row->jumlah_peserta }} orang
+                                                @if ($row->peserta->isNotEmpty())
+                                                    <br><small class="muted">
+                                                        @foreach ($row->peserta as $peserta)
+                                                            {{ $peserta->nama }}@if ($peserta->nomor_kursi) · kursi {{ $peserta->nomor_kursi }}@endif
+                                                            @if (! $loop->last)<br>@endif
+                                                        @endforeach
+                                                    </small>
+                                                @endif
+                                            </td>
                                             <td>Rp {{ number_format($row->total_harga, 0, ',', '.') }}</td>
                                             <td>
                                                 <span class="badge
@@ -159,10 +171,27 @@
                                                     </a>
                                                     <br>
                                                 @endif
-                                                {{-- Revisi: pembatalan hanya admin/superadmin —
-                                                     tombol Batalkan customer dihapus; yang ditolak /
-                                                     dibatalkan tidak punya aksi apa-apa --}}
-                                                @if (! $bisaCetakInvoice)
+                                                @unless (in_array($row->status_booking, ['ditolak', 'dibatalkan'], true))
+                                                    <a class="btn btn-outline" style="font-size: 13px; padding: 7px 12px; margin-bottom: 6px"
+                                                        href="{{ route('booking.whatsapp', $row) }}" target="_blank" rel="noopener">
+                                                        💬 WhatsApp Admin
+                                                    </a>
+                                                    <br>
+                                                @endunless
+                                                @if ($bisaDibatalkan)
+                                                    <form method="POST"
+                                                        action="{{ route('booking.cancel', $row) }}"
+                                                        style="display: inline">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <button type="submit" class="btn btn-danger"
+                                                            data-modal-open="modal-confirm"
+                                                            data-confirm="Yakin batalkan pesanan {{ $kode }}? Kursi yang ditahan akan dikembalikan ke kuota."
+                                                            data-confirm-label="Ya, Batalkan">
+                                                            Batalkan
+                                                        </button>
+                                                    </form>
+                                                @elseif (! $bisaCetakInvoice)
                                                     <span class="muted">—</span>
                                                 @endif
                                             </td>

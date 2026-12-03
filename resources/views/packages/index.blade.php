@@ -61,6 +61,7 @@
               <p class="muted">Belum ada paket tersedia.</p>
             @endforelse
           </div>
+          <x-pagination :paginator="$packages" />
         </div>
       </section>
     </main>

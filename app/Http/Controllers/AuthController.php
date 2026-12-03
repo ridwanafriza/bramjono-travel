@@ -200,7 +200,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Riwayat pemesanan user login untuk halaman history.html.
+     * Riwayat pemesanan user login (dipakai halaman /pesanan versi Blade).
      */
     public function bookings(): JsonResponse
     {

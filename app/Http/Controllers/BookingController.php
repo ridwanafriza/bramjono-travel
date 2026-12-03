@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\BookingPeserta;
 use App\Models\CustomRequest;
 use App\Models\Pelunasan;
 use App\Models\Schedule;
@@ -84,6 +85,9 @@ class BookingController extends Controller
             'jumlah_peserta' => ['required', 'integer', 'min:1'],
             'catatan' => ['nullable', 'string', 'max:500'],
             'catatan_tambahan' => ['nullable', 'string', 'max:500'],
+            'peserta' => ['nullable', 'array'],
+            'peserta.*.nama' => ['nullable', 'string', 'max:150'],
+            'peserta.*.nomor_kursi' => ['nullable', 'string', 'max:10'],
             'payment_method' => ['required', 'string', 'in:full,dp'],
             'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'nominal_bayar' => ['required', 'numeric', 'min:0'],
@@ -118,12 +122,36 @@ class BookingController extends Controller
                 ]);
         }
 
+        // Rapikan data peserta (nama + nomor kursi). Baris kosong dibuang;
+        // baris yang hanya berisi nomor kursi dianggap tidak lengkap.
+        $pesertaRows = [];
+        foreach ((array) ($data['peserta'] ?? []) as $index => $row) {
+            $nama = trim((string) ($row['nama'] ?? ''));
+            $nomorKursi = trim((string) ($row['nomor_kursi'] ?? ''));
+
+            if ($nama === '' && $nomorKursi === '') {
+                continue;
+            }
+
+            if ($nama === '') {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'peserta.'.$index.'.nama' => 'Nama peserta wajib diisi jika nomor kursi diisi.',
+                    ]);
+            }
+
+            $pesertaRows[] = [
+                'nama' => $nama,
+                'nomor_kursi' => $nomorKursi !== '' ? $nomorKursi : null,
+            ];
+        }
+
         // Upload bukti transfer ke storage/app/public/bookings/
         $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
-
         // Satu transaksi: baris jadwal dikunci, kuota dicek, lalu booking dibuat.
         // Tanpa transaksi, lockForUpdate() tidak menahan apa pun.
-        $error = DB::transaction(function () use ($data, $package, $jumlahPeserta, $buktiPath) {
+        $error = DB::transaction(function () use ($data, $package, $jumlahPeserta, $buktiPath, $pesertaRows) {
             // Jadwal harus milik paket ini — dijaga juga oleh FK gabungan.
             $schedule = Schedule::where('id', $data['schedule_id'])
                 ->where('package_id', $package->id)
@@ -145,7 +173,7 @@ class BookingController extends Controller
                     ' orang. Silakan kurangi jumlah peserta atau pilih jadwal lain.'];
             }
 
-            Booking::create([
+            $booking = Booking::create([
                 'user_id' => Auth::id(),
                 'package_id' => $package->id,
                 'schedule_id' => $schedule->id,
@@ -162,6 +190,13 @@ class BookingController extends Controller
                 'nominal_bayar' => $data['nominal_bayar'],
                 'status_booking' => 'menunggu_verifikasi',
             ]);
+
+            // Simpan nama & nomor kursi peserta kalau diisi.
+            // Tabel tr_booking_peserta dibuat lewat
+            // database/sql/2026-12-02_add_booking_peserta.sql.
+            if ($pesertaRows !== []) {
+                $booking->peserta()->createMany($pesertaRows);
+            }
 
             // kursi baru terisi -> status jadwal disinkronkan (tersedia/hampir_penuh/penuh)
             $schedule->syncStatus();
@@ -203,7 +238,7 @@ class BookingController extends Controller
         }
 
         $bookings = Booking::where('user_id', Auth::id())
-            ->with(['schedule.package', 'package'])
+            ->with(['schedule.package', 'package', 'peserta'])
             ->latest()
             ->get();
 
@@ -236,6 +271,92 @@ class BookingController extends Controller
             'tipeOptions' => $tipeOptions,
             'totalAll' => $totalAll,
         ]);
+    }
+
+    /**
+     * Customer membatalkan pesanan miliknya sendiri.
+     *
+     * Hanya pesanan berstatus "menunggu verifikasi" atau "disetujui" yang
+     * masih boleh dibatalkan (yang sudah selesai / ditolak tidak bisa).
+     *
+     * Kursi yang ditahan otomatis kembali ke kuota, karena kolom
+     * "Terisi" pada jadwal dihitung ulang dari booking berstatus aktif
+     * (lihat Schedule::getKursiTerisiAttribute).
+     */
+    public function cancel(Booking $booking): RedirectResponse
+    {
+        // keamanan: pesanan harus milik user yang sedang login
+        if ((int) $booking->user_id !== (int) Auth::id()) {
+            abort(403, 'Ini bukan pesanan kamu.');
+        }
+
+        if (! in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true)) {
+            return back()->with('error', 'Pesanan ini sudah tidak bisa dibatalkan.');
+        }
+
+        $booking->update(['status_booking' => 'dibatalkan']);
+
+        // kursi kembali ke kuota -> status jadwal disinkronkan ulang
+        $booking->schedule?->syncStatus();
+
+        return back()->with(
+            'success',
+            'Pesanan berhasil dibatalkan. Kursi yang ditahan sudah dikembalikan ke kuota.'
+        );
+    }
+
+    /**
+     * Tombol "Konfirmasi via WhatsApp": catat waktu pengiriman
+     * (whatsapp_sent_at) lalu arahkan customer ke WhatsApp admin dengan
+     * pesan yang sudah terisi detail pesanan + daftar peserta.
+     */
+    public function whatsapp(Booking $booking): RedirectResponse
+    {
+        // keamanan: pesanan harus milik user yang sedang login
+        if ((int) $booking->user_id !== (int) Auth::id()) {
+            abort(403, 'Ini bukan pesanan kamu.');
+        }
+
+        $booking->forceFill(['whatsapp_sent_at' => now()])->save();
+
+        $booking->loadMissing(['schedule.package', 'package', 'peserta']);
+
+        $paket = $booking->schedule?->package->nama_paket
+            ?? $booking->package?->nama_paket
+            ?? '-';
+
+        $baris = [
+            'Halo Admin Bramjono Transwisata,',
+            'Saya ingin konfirmasi pesanan berikut:',
+            '',
+            'Kode: '.$booking->kode(),
+            'Paket: '.$paket,
+        ];
+
+        if ($booking->schedule?->tanggal_berangkat) {
+            $baris[] = 'Jadwal: '.$booking->schedule->tanggal_berangkat->format('d M Y')
+                .' - '.($booking->schedule->tanggal_pulang?->format('d M Y') ?? '-');
+        }
+
+        $baris[] = 'Pemesan: '.$booking->nama_pemesan
+            .' ('.$booking->no_hp_pemesan.')';
+        $baris[] = 'Jumlah peserta: '.$booking->jumlah_peserta.' orang';
+
+        if ($booking->peserta->isNotEmpty()) {
+            $baris[] = 'Peserta: '.$booking->peserta
+                ->map(fn (BookingPeserta $peserta) => $peserta->nama
+                    .($peserta->nomor_kursi ? ' (kursi '.$peserta->nomor_kursi.')' : ''))
+                ->implode(', ');
+        }
+
+        $baris[] = 'Total: Rp '.number_format((float) $booking->total_harga, 0, ',', '.');
+        $baris[] = 'Status: '.$booking->status_booking;
+
+        $nomor = preg_replace('/\D+/', '', (string) config('transwisata.whatsapp_admin'));
+
+        return redirect()->away(
+            'https://wa.me/'.$nomor.'?text='.rawurlencode(implode("\n", $baris))
+        );
     }
 
     /**
