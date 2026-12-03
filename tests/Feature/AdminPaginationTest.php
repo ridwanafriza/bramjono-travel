@@ -83,41 +83,44 @@ class AdminPaginationTest extends TestCase
             ->assertDontSee('BRM-00011');
     }
 
-    public function test_report_list_is_paginated_at_ten_rows(): void
-    {
-        $this->makeBookings(11);
-        $admin = User::factory()->create(['role' => 'administrator']);
-
-        $this->actingAs($admin)
-            ->get(route('admin.reports.index'))
-            ->assertOk()
-            ->assertSee('Menampilkan 1–10 dari 11 data')
-            ->assertSee('page=2', false);
-    }
-
-    public function test_report_summary_counts_all_rows_not_just_the_page(): void
-    {
-        $this->makeBookings(11);
-        $admin = User::factory()->create(['role' => 'administrator']);
-
-        // ringkasan tetap menghitung 11 data, walau tabel hanya menampilkan 10
-        $this->actingAs($admin)
-            ->get(route('admin.reports.index'))
-            ->assertOk()
-            ->assertSee('Jumlah Pesanan')
-            ->assertSee('>11<', false);
-    }
-
-    public function test_page_link_keeps_active_filter(): void
-    {
-        $this->makeBookings(11);
-        $admin = User::factory()->create(['role' => 'administrator']);
-
-        $this->actingAs($admin)
-            ->get(route('admin.reports.index', ['status' => 'disetujui']))
-            ->assertOk()
-            ->assertSee('status=disetujui&amp;page=2', false);
-    }
+    // ===== 3 test laporan NONAKTIF (fitur laporan dimatikan sementara, Des 2026) =====
+    // Jangan dihapus — aktifkan kembali bersama route admin.reports.* di routes/web.php.
+    //
+    // public function test_report_list_is_paginated_at_ten_rows(): void
+    // {
+    //     $this->makeBookings(11);
+    //     $admin = User::factory()->create(['role' => 'administrator']);
+    //
+    //     $this->actingAs($admin)
+    //         ->get(route('admin.reports.index'))
+    //         ->assertOk()
+    //         ->assertSee('Menampilkan 1–10 dari 11 data')
+    //         ->assertSee('page=2', false);
+    // }
+    //
+    // public function test_report_summary_counts_all_rows_not_just_the_page(): void
+    // {
+    //     $this->makeBookings(11);
+    //     $admin = User::factory()->create(['role' => 'administrator']);
+    //
+    //     // ringkasan tetap menghitung 11 data, walau tabel hanya menampilkan 10
+    //     $this->actingAs($admin)
+    //         ->get(route('admin.reports.index'))
+    //         ->assertOk()
+    //         ->assertSee('Jumlah Pesanan')
+    //         ->assertSee('>11<', false);
+    // }
+    //
+    // public function test_page_link_keeps_active_filter(): void
+    // {
+    //     $this->makeBookings(11);
+    //     $admin = User::factory()->create(['role' => 'administrator']);
+    //
+    //     $this->actingAs($admin)
+    //         ->get(route('admin.reports.index', ['status' => 'disetujui']))
+    //         ->assertOk()
+    //         ->assertSee('status=disetujui&amp;page=2', false);
+    // }
 
     public function test_package_list_shows_max_ten_rows(): void
     {
