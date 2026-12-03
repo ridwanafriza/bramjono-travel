@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Kolom foto destinasi wisata (WebP) untuk paket travel.
- * Menyimpan path relatif di disk "public", contoh: packages/abc123.webp.
+ * Kolom foto destinasi wisata (JPG/PNG/WebP) untuk paket travel.
+ * Menyimpan path relatif di disk "public", contoh: packages/abc123.jpg.
  */
 return new class extends Migration
 {

@@ -112,13 +112,13 @@
 </label>
 
 <label class="full">
-    Foto Destinasi Wisata (WebP)
-    <input type="file" name="foto_destinasi" accept="image/webp,.webp" data-foto-input>
+    Foto Destinasi Wisata (JPG, PNG, WebP)
+    <input type="file" name="foto_destinasi" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-foto-input>
     <small class="muted">
         @if ($editing)
-            Hanya file WebP, maksimal 4 MB. Unggah file baru untuk mengganti foto lama.
+            Format JPG, JPEG, PNG, atau WebP, maksimal 4 MB. Unggah file baru untuk mengganti foto lama.
         @else
-            Hanya file WebP, ukuran maksimal 4 MB. Foto ini tampil di katalog customer.
+            Format JPG, JPEG, PNG, atau WebP, maksimal 4 MB. Foto ini tampil di katalog customer.
         @endif
     </small>
     @if ($useOld)

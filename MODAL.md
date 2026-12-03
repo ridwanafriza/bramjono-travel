@@ -256,7 +256,7 @@ Begitu juga buat logout (sudah dipakai di `layouts/admin` & `layouts/app`).
 Di layout admin `foto-preview.js` sudah terpasang. Tinggal tambah 2 atribut:
 
 ```blade
-<input type="file" name="foto" accept="image/webp,.webp" data-foto-input>
+<input type="file" name="foto" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-foto-input>
 <div class="foto-preview" data-foto-preview hidden>
     <img alt="Pratinjau foto">
 </div>

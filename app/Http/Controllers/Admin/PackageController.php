@@ -184,7 +184,13 @@ class PackageController extends Controller
             'nama_paket' => ['required', 'string', 'max:150'],
             'kategori' => ['required', Rule::in(array_keys(TravelPackage::KATEGORI_LABELS))],
             'deskripsi' => ['nullable', 'string'],
-            'foto_destinasi' => ['nullable', 'image', 'mimes:webp', 'mimetypes:image/webp', 'max:4096'],
+            'foto_destinasi' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'mimetypes:image/jpeg,image/png,image/webp',
+                'max:4096',
+            ],
             'tingkat_budget' => ['nullable', 'integer', 'min:1'],
             'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
             'minimal_peserta' => ['nullable', 'integer', 'min:1'],
@@ -201,8 +207,8 @@ class PackageController extends Controller
             'harga_per_orang.required' => 'Harga per orang wajib diisi.',
             'harga_per_orang.numeric' => 'Harga per orang harus berupa angka.',
             'foto_destinasi.image' => 'Foto destinasi harus berupa gambar.',
-            'foto_destinasi.mimes' => 'Foto destinasi harus berformat WebP.',
-            'foto_destinasi.mimetypes' => 'Foto destinasi harus berformat WebP.',
+            'foto_destinasi.mimes' => 'Foto destinasi harus berformat JPG, JPEG, PNG, atau WebP.',
+            'foto_destinasi.mimetypes' => 'Foto destinasi harus berformat JPG, JPEG, PNG, atau WebP.',
             'foto_destinasi.max' => 'Ukuran foto destinasi maksimal 4 MB.',
         ]);
     }

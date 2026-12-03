@@ -2844,7 +2844,7 @@ input.input-error {
   pointer-events: none;
 }
 
-/* Pratinjau foto destinasi paket (upload WebP) */
+/* Pratinjau foto destinasi paket (upload JPG/PNG/WebP) */
 .foto-preview {
   margin-top: 10px;
   max-width: 360px;
