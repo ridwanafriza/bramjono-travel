@@ -239,38 +239,6 @@ class BookingController extends Controller
     }
 
     /**
-     * Customer membatalkan pesanan miliknya sendiri.
-     *
-     * Hanya pesanan berstatus "menunggu verifikasi" atau "disetujui" yang
-     * masih boleh dibatalkan (yang sudah selesai / ditolak tidak bisa).
-     *
-     * Kursi yang ditahan otomatis kembali ke kuota, karena kolom
-     * "Terisi" pada jadwal dihitung ulang dari booking berstatus aktif
-     * (lihat Schedule::getKursiTerisiAttribute).
-     */
-    public function cancel(Booking $booking): RedirectResponse
-    {
-        // keamanan: pesanan harus milik user yang sedang login
-        if ((int) $booking->user_id !== (int) Auth::id()) {
-            abort(403, 'Ini bukan pesanan kamu.');
-        }
-
-        if (! in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true)) {
-            return back()->with('error', 'Pesanan ini sudah tidak bisa dibatalkan.');
-        }
-
-        $booking->update(['status_booking' => 'dibatalkan']);
-
-        // kursi kembali ke kuota -> status jadwal disinkronkan ulang
-        $booking->schedule?->syncStatus();
-
-        return back()->with(
-            'success',
-            'Pesanan berhasil dibatalkan. Kursi yang ditahan sudah dikembalikan ke kuota.'
-        );
-    }
-
-    /**
      * Halaman pelunasan sisa DP: rincian tagihan, QRIS, dan form unggah bukti.
      * Kalau bukti sebelumnya masih menunggu, tampilkan kartu status saja.
      */

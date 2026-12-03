@@ -231,6 +231,46 @@ class BookingController extends Controller
     }
 
     /**
+     * Batalkan pesanan oleh admin/superadmin (revisi: customer tidak
+     * lagi bisa membatalkan sendiri — tombol & route-nya dihapus).
+     *
+     * Alasan wajib diisi dan disimpan di alasan_penolakan supaya tampil
+     * ke customer sebagai "Alasan pembatalan" (lihat booking/history).
+     * Kursi yang ditahan kembali ke kuota lewat Schedule::syncStatus().
+     */
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        if (! in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true)) {
+            return back()->with(
+                'error',
+                'Hanya pesanan berstatus Menunggu Verifikasi atau Disetujui yang bisa dibatalkan.'
+            );
+        }
+
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'max:500'],
+        ]);
+
+        $booking->status_booking = 'dibatalkan';
+        $booking->alasan_penolakan = $data['alasan'];
+        $booking->save();
+
+        // kursi kembali ke kuota -> status jadwal disinkronkan ulang
+        $booking->schedule?->syncStatus();
+
+        // kabari customer lewat bell + email (sekali per booking —
+        // percobaan kedua sudah ditolak guard status di atas)
+        $booking->user?->notify(new DpReminderNotification(
+            $booking,
+            DpReminderNotification::KIND_BATAL
+        ));
+
+        return redirect()
+            ->route('admin.bookings.index')
+            ->with('success', 'Pemesanan #'.$booking->id.' dibatalkan. Kursi sudah dikembalikan ke kuota.');
+    }
+
+    /**
      * Verifikasi bukti pelunasan: baris jadi 'disetujui', booking naik
      * jadi 'lunas', customer dikabari.
      */

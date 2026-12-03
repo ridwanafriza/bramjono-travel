@@ -16,7 +16,7 @@ use Tests\TestCase;
  *
  * Yang diuji:
  * - Schedule::syncStatus() sendiri (termasuk ambang 20% & status manual admin)
- * - pemanggilan otomatis: booking masuk, customer batalkan, admin tolak
+ * - pemanggilan otomatis: booking masuk, admin batalkan, admin tolak
  * - command harian schedule:sync-status sebagai jaring pengaman
  */
 class ScheduleStatusSyncTest extends TestCase
@@ -134,15 +134,17 @@ class ScheduleStatusSyncTest extends TestCase
         $this->assertSame('hampir_penuh', $schedule->fresh()->status);
     }
 
-    public function test_customer_cancellation_frees_seat_and_reopens_schedule(): void
+    public function test_admin_cancellation_frees_seat_and_reopens_schedule(): void
     {
         $schedule = $this->makeSchedule($this->makePackage(), 10);
         $booking = $this->makeBooking($schedule, 10); // 10/10 -> penuh
         $schedule->syncStatus();
         $this->assertSame('penuh', $schedule->fresh()->status);
 
-        $this->actingAs($booking->user)
-            ->put(route('booking.cancel', $booking))
+        // revisi: pembatalan hanya oleh admin (route customer dihapus)
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)
+            ->put(route('admin.bookings.batal', $booking), ['alasan' => 'Customer minta batal.'])
             ->assertSessionHas('success');
 
         $this->assertSame('dibatalkan', $booking->fresh()->status_booking);

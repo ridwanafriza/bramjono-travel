@@ -45,6 +45,13 @@
                 <p style="white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</p>
             @endif
         </div>
+    @elseif ($booking->status_booking === 'dibatalkan')
+        <div style="margin-bottom: 18px; padding: 12px 16px; background: #fee2e2; border-radius: 8px; border-left: 4px solid #ef4444">
+            <strong>Status:</strong> Dibatalkan
+            @if ($booking->alasan_penolakan)
+                <p style="white-space: pre-wrap"><strong>Alasan pembatalan:</strong> {{ $booking->alasan_penolakan }}</p>
+            @endif
+        </div>
     @endif
 
     <div class="form-card" style="max-width: 900px">
@@ -273,6 +280,34 @@
                         Tolak
                     </button>
                 </form>
+            </div>
+        @endif
+
+        {{-- Aksi Batalkan: hanya admin/superadmin (revisi — customer tidak
+             lagi bisa membatalkan sendiri). Alasan wajib, tampil ke
+             customer sebagai "Alasan pembatalan". --}}
+        @if (in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true))
+            <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">
+                <form method="POST" action="{{ route('admin.bookings.batal', $booking) }}"
+                    style="display: inline">
+                    @csrf
+                    @method('PUT')
+
+                    <label style="margin-right: 8px; display: block; margin-bottom: 6px">
+                        Alasan Pembatalan
+                        <textarea name="alasan" rows="2" maxlength="500" placeholder="Tulis alasan pembatalan" required></textarea>
+                    </label>
+
+                    <button class="btn btn-danger" type="submit"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin membatalkan pesanan {{ $booking->kode() }}? Kursi yang ditahan akan dikembalikan ke kuota."
+                        data-confirm-label="Ya, Batalkan">
+                        Batalkan Pesanan
+                    </button>
+                </form>
+                <span class="muted" style="font-size: 13px; align-self: center">
+                    Hanya admin/superadmin yang bisa membatalkan; customer diarahkan menghubungi admin.
+                </span>
             </div>
         @endif
     </div>

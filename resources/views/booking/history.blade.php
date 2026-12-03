@@ -96,8 +96,6 @@
                                                 'ditolak', 'dibatalkan' => 'danger',
                                                 default => 'pending',
                                             };
-                                            // batalkan: hanya yang masih menunggu verifikasi atau disetujui
-                                            $bisaDibatalkan = in_array($row->status_booking, ['menunggu_verifikasi', 'disetujui'], true);
                                             // booking DP yang belum lunas -> tombol pelunasan
                                             $bisaDilunasi = $row->status_pembayaran === 'dp'
                                                 && $row->status_booking === 'disetujui'
@@ -161,20 +159,10 @@
                                                     </a>
                                                     <br>
                                                 @endif
-                                                @if ($bisaDibatalkan)
-                                                    <form method="POST"
-                                                        action="{{ route('booking.cancel', $row) }}"
-                                                        style="display: inline">
-                                                        @csrf
-                                                        @method('PUT')
-                                                        <button type="submit" class="btn btn-danger"
-                                                            data-modal-open="modal-confirm"
-                                                            data-confirm="Yakin batalkan pesanan {{ $kode }}? Kursi yang ditahan akan dikembalikan ke kuota."
-                                                            data-confirm-label="Ya, Batalkan">
-                                                            Batalkan
-                                                        </button>
-                                                    </form>
-                                                @elseif (! $bisaCetakInvoice)
+                                                {{-- Revisi: pembatalan hanya admin/superadmin —
+                                                     tombol Batalkan customer dihapus; yang ditolak /
+                                                     dibatalkan tidak punya aksi apa-apa --}}
+                                                @if (! $bisaCetakInvoice)
                                                     <span class="muted">—</span>
                                                 @endif
                                             </td>

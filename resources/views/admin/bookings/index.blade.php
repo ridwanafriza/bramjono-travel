@@ -355,6 +355,8 @@
             {{-- Aksi verifikasi / tolak: hanya untuk yang masih menunggu verifikasi --}}
             @if ($booking->status_booking === 'ditolak' && $booking->alasan_penolakan)
                 <p style="white-space: pre-wrap"><strong>Alasan penolakan:</strong> {{ $booking->alasan_penolakan }}</p>
+            @elseif ($booking->status_booking === 'dibatalkan' && $booking->alasan_penolakan)
+                <p style="white-space: pre-wrap"><strong>Alasan pembatalan:</strong> {{ $booking->alasan_penolakan }}</p>
             @endif
 
             @if ($booking->status_booking === 'menunggu_verifikasi')
@@ -369,6 +371,21 @@
                             Alasan Penolakan
                             <textarea id="alasan-{{ $booking->id }}" name="alasan" rows="3" maxlength="500"
                                 placeholder="Tulis alasan penolakan..." required></textarea>
+                        </label>
+                    </div>
+                </form>
+
+                {{-- Form pembatalan (revisi: hanya admin yang bisa batal) --}}
+                <form id="cancel-form-{{ $booking->id }}" method="POST"
+                    action="{{ route('admin.bookings.batal', $booking) }}">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="form-grid" style="margin-top: 16px; margin-bottom: 0">
+                        <label class="full" for="alasan-batal-{{ $booking->id }}">
+                            Alasan Pembatalan
+                            <textarea id="alasan-batal-{{ $booking->id }}" name="alasan" rows="3" maxlength="500"
+                                placeholder="Tulis alasan pembatalan..." required></textarea>
                         </label>
                     </div>
                 </form>
@@ -406,6 +423,14 @@
                         data-confirm-label="Ya, Tolak">
                         Tolak
                     </button>
+
+                    {{-- tombol Batalkan men-submit form alasan pembatalan di atas --}}
+                    <button class="btn btn-danger" type="submit" form="cancel-form-{{ $booking->id }}"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin membatalkan pesanan {{ $kode }}? Kursi yang ditahan akan dikembalikan ke kuota."
+                        data-confirm-label="Ya, Batalkan">
+                        Batalkan
+                    </button>
                 </div>
             @elseif ($booking->status_booking === 'disetujui')
                 {{-- Tandai Selesai manual oleh admin --}}
@@ -420,6 +445,33 @@
                     </form>
                     <span class="muted" style="font-size: 13px">
                         Otomatis selesai setelah tanggal pulang.
+                    </span>
+                </div>
+
+                {{-- Batalkan oleh admin (revisi: customer tidak bisa batal sendiri) --}}
+                <form id="cancel-form-{{ $booking->id }}" method="POST"
+                    action="{{ route('admin.bookings.batal', $booking) }}">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="form-grid" style="margin-top: 16px; margin-bottom: 0">
+                        <label class="full" for="alasan-batal-{{ $booking->id }}">
+                            Alasan Pembatalan
+                            <textarea id="alasan-batal-{{ $booking->id }}" name="alasan" rows="3" maxlength="500"
+                                placeholder="Tulis alasan pembatalan..." required></textarea>
+                        </label>
+                    </div>
+                </form>
+
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px">
+                    <button class="btn btn-danger" type="submit" form="cancel-form-{{ $booking->id }}"
+                        data-modal-open="modal-confirm"
+                        data-confirm="Yakin membatalkan pesanan {{ $kode }}? Kursi yang ditahan akan dikembalikan ke kuota."
+                        data-confirm-label="Ya, Batalkan">
+                        Batalkan
+                    </button>
+                    <span class="muted" style="font-size: 13px">
+                        Kursi akan kembali ke kuota jadwal; customer dapat notifikasi.
                     </span>
                 </div>
             @else

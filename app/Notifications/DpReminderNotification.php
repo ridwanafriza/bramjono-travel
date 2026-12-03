@@ -30,6 +30,8 @@ class DpReminderNotification extends Notification
 
     public const KIND_SELESAI = 'selesai';
 
+    public const KIND_BATAL = 'batal';
+
     public Booking $booking;
 
     public string $kind;
@@ -53,6 +55,7 @@ class DpReminderNotification extends Notification
         $tanggal = $berangkat?->format('d M Y');
         $sisa = number_format($booking->sisaPelunasan(), 0, ',', '.');
         $deadline = $berangkat?->copy()->subDays(2)->format('d M Y');
+        $alasan = $booking->alasan_penolakan ?: '-';
 
         [$this->title, $this->message, $this->subject, $this->url] = match ($kind) {
             self::KIND_H3 => [
@@ -100,6 +103,14 @@ class DpReminderNotification extends Notification
                 "Trip pesanan {$kode} ({$paket}) dengan jadwal {$tanggal} sudah selesai. ".
                 'Terima kasih sudah berpergian bersama Bramjono Transwisata!',
                 "Pesanan Selesai — {$kode}",
+                route('booking.history'),
+            ],
+            self::KIND_BATAL => [
+                'Pesanan Dibatalkan ❌',
+                "Pesanan {$kode} ({$paket}) dengan jadwal {$tanggal} dibatalkan oleh admin. ".
+                "Alasan: {$alasan}. Kursi yang ditahan sudah dikembalikan ke kuota. ".
+                'Hubungi admin bila ada pertanyaan.',
+                "Pesanan {$kode} Dibatalkan",
                 route('booking.history'),
             ],
             default => [

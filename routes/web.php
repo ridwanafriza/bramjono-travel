@@ -82,9 +82,6 @@ Route::middleware('auth')->group(function () {
     Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
 
-    // customer membatalkan pesanan miliknya sendiri
-    Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
-
     // pelunasan sisa DP (fitur DP) — tampilkan form + simpan bukti transfer
     Route::get('pesanan/{booking}/pelunasan', [BookingController::class, 'payRemaining'])
         ->name('booking.payRemaining');
@@ -153,6 +150,8 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     Route::get('bookings/{booking}/detail', [AdminBookingController::class, 'detail'])->name('bookings.detail');
     Route::put('bookings/{booking}/verify', [AdminBookingController::class, 'verify'])->name('bookings.verify');
     Route::put('bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
+    // pembatalan hanya admin/superadmin (revisi: route booking.cancel customer dihapus)
+    Route::put('bookings/{booking}/batal', [AdminBookingController::class, 'cancel'])->name('bookings.batal');
 
     // Tandai selesai manual (di samping auto-complete harian setelah tanggal pulang)
     Route::put('bookings/{booking}/selesai', [AdminBookingController::class, 'markSelesai'])->name('bookings.selesai');
