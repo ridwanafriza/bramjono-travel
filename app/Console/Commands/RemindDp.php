@@ -52,6 +52,16 @@ class RemindDp extends Command
                 continue;
             }
 
+            // Data lama: DP yang nominalnya sudah menutup total berarti lunas.
+            // Jangan sampai dibatalkan otomatis hanya karena statusnya masih 'dp'.
+            if ($booking->sisaPelunasan() <= 0) {
+                $booking->status_pembayaran = 'lunas';
+                $booking->save();
+                $skipped++;
+
+                continue;
+            }
+
             // lewat batas (H-1 atau lebih dekat) = hangus
             if ($hari <= 1) {
                 $this->hangus($booking);

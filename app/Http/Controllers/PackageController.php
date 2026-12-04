@@ -104,7 +104,12 @@ class PackageController extends Controller
 
     public function show(TravelPackage $travelPackage): View
     {
-        $travelPackage->load('schedules');
+        // Hanya jadwal yang masih bisa dipesan: belum berangkat & tidak dibatalkan.
+        $travelPackage->load(['schedules' => function ($query) {
+            $query->where('status', '!=', 'dibatalkan')
+                ->whereDate('tanggal_berangkat', '>=', today())
+                ->orderBy('tanggal_berangkat');
+        }]);
 
         return view('packages.show', [
             'package' => $travelPackage,

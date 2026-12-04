@@ -170,6 +170,18 @@ class DpReminderTest extends TestCase
         $this->assertSame('lunas', $booking->fresh()->status_pembayaran);
     }
 
+    public function test_dp_paid_in_full_is_marked_lunas_not_hangus(): void
+    {
+        // Data lama: metode DP tapi nominalnya sudah menutup total.
+        $booking = $this->makeDpBooking(1, ['nominal_bayar' => 1000000]);
+
+        $this->runCommand();
+
+        $this->assertSame('disetujui', $booking->fresh()->status_booking);
+        $this->assertSame('lunas', $booking->fresh()->status_pembayaran);
+        $this->assertCount(0, $booking->user->notifications()->get());
+    }
+
     public function test_unverified_booking_is_not_hangus(): void
     {
         $booking = $this->makeDpBooking(1, ['status_booking' => 'menunggu_verifikasi']);

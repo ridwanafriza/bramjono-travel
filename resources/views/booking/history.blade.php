@@ -128,12 +128,25 @@
                                             </td>
                                             <td>Rp {{ number_format($row->total_harga, 0, ',', '.') }}</td>
                                             <td>
-                                                <span class="badge
-                                                    @if($row->status_pembayaran === 'lunas') green
-                                                    @elseif($row->status_pembayaran === 'dp') orange
-                                                    @else muted-badge @endif">
-                                                    {{ $row->status_pembayaran === 'lunas' ? 'Lunas' : ($row->status_pembayaran === 'dp' ? 'DP 50%' : 'Belum Bayar') }}
-                                                </span>
+                                                @php
+                                                    // Sebelum admin memeriksa, "Lunas" belum boleh tampil.
+                                                    $bayarMenunggu = $row->status_booking === 'menunggu_verifikasi';
+                                                    $bayarLabel = $bayarMenunggu
+                                                        ? 'Menunggu Verifikasi'
+                                                        : match ($row->status_pembayaran) {
+                                                            'lunas' => 'Lunas',
+                                                            'dp' => 'DP 50%',
+                                                            default => 'Belum Bayar',
+                                                        };
+                                                    $bayarClass = $bayarMenunggu
+                                                        ? 'pending'
+                                                        : match ($row->status_pembayaran) {
+                                                            'lunas' => 'green',
+                                                            'dp' => 'orange',
+                                                            default => 'muted-badge',
+                                                        };
+                                                @endphp
+                                                <span class="badge {{ $bayarClass }}">{{ $bayarLabel }}</span>
                                                 @if ($row->status_pembayaran === 'dp' && $row->sisaPelunasan() > 0)
                                                     <br><small class="muted">
                                                         Sisa Rp {{ number_format($row->sisaPelunasan(), 0, ',', '.') }}

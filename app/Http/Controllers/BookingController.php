@@ -37,12 +37,20 @@ class BookingController extends Controller
                 ->with('info', 'Paket custom dipesan lewat form permintaan di bawah ini.');
         }
 
+        if (! $travelPackage->is_active) {
+            return redirect()
+                ->route('packages.index')
+                ->with('error', 'Paket ini sedang tidak tersedia.');
+        }
+
         $scheduleId = $request->query('schedule_id');
         $schedule = null;
 
         if ($scheduleId) {
             $schedule = Schedule::where('id', $scheduleId)
                 ->where('package_id', $travelPackage->id)
+                ->where('status', '!=', 'dibatalkan')
+                ->whereDate('tanggal_berangkat', '>=', today())
                 ->first();
         }
 
@@ -50,6 +58,7 @@ class BookingController extends Controller
         if (in_array($travelPackage->kategori, Schedule::KATEGORI_JADWAL, true)) {
             $schedules = $travelPackage->schedules()
                 ->where('status', '!=', 'dibatalkan')
+                ->whereDate('tanggal_berangkat', '>=', today())
                 ->orderBy('tanggal_berangkat')
                 ->get();
         }
@@ -74,6 +83,12 @@ class BookingController extends Controller
             return redirect()
                 ->route('packages.custom-travel', ['package_id' => $package->id])
                 ->with('info', 'Paket custom dipesan lewat form permintaan di halaman ini.');
+        }
+
+        if (! $package->is_active) {
+            return redirect()
+                ->route('packages.index')
+                ->with('error', 'Paket ini sedang tidak tersedia.');
         }
 
         $data = $request->validate([
@@ -121,12 +136,28 @@ class BookingController extends Controller
                 ]);
         }
 
+        // Nominal harus menutup metode yang dipilih: Full = total, DP = 50%.
+        // Dicek sebelum upload supaya file tidak tersimpan percuma.
+        $totalHarga = (float) $package->harga_per_orang * $jumlahPeserta;
+        $nominal = (float) $data['nominal_bayar'];
+        $minimalBayar = $data['payment_method'] === 'full' ? $totalHarga : $totalHarga * 0.5;
+
+        if ($nominal < $minimalBayar) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'nominal_bayar' => $data['payment_method'] === 'full'
+                        ? 'Nominal pembayaran Full minimal Rp '.number_format($totalHarga, 0, ',', '.').'.'
+                        : 'Nominal DP minimal 50% dari total (Rp '.number_format($minimalBayar, 0, ',', '.').').',
+                ]);
+        }
+
         // Bukti transfer disimpan privat (storage/app/private/bookings/).
         // Dibuka lewat route ber-otorisasi, bukan URL publik.
         $buktiPath = $request->file('bukti_transfer')->store('bookings', 'local');
         // Satu transaksi: baris jadwal dikunci, kuota dicek, lalu booking dibuat.
         // Tanpa transaksi, lockForUpdate() tidak menahan apa pun.
-        $error = DB::transaction(function () use ($data, $package, $jumlahPeserta, $buktiPath) {
+        $error = DB::transaction(function () use ($data, $package, $jumlahPeserta, $totalHarga, $buktiPath) {
             // Jadwal harus milik paket ini — dijaga juga oleh FK gabungan.
             $schedule = Schedule::where('id', $data['schedule_id'])
                 ->where('package_id', $package->id)
@@ -139,6 +170,11 @@ class BookingController extends Controller
 
             if ($schedule->status === 'dibatalkan') {
                 return ['schedule_id' => 'Jadwal ini sudah dibatalkan. Silakan pilih jadwal lain.'];
+            }
+
+            // Jadwal yang sudah berangkat tidak boleh dipesan lagi.
+            if ($schedule->tanggal_berangkat->lt(today())) {
+                return ['schedule_id' => 'Jadwal ini sudah lewat. Silakan pilih jadwal lain.'];
             }
 
             // Cek sisa kursi terhadap JUMLAH peserta, bukan hanya "habis atau tidak".
@@ -159,7 +195,7 @@ class BookingController extends Controller
                 // Kolom `catatan` lama dibiarkan berisi data historis (tidak diisi form baru).
                 'catatan_tambahan' => $data['catatan_tambahan'] ?? null,
                 'jumlah_peserta' => $jumlahPeserta,
-                'total_harga' => (float) $package->harga_per_orang * $jumlahPeserta,
+                'total_harga' => $totalHarga,
                 'status_pembayaran' => $data['payment_method'] === 'full' ? 'lunas' : 'dp',
                 'bukti_transfer' => $buktiPath,
                 'nominal_bayar' => $data['nominal_bayar'],
@@ -432,6 +468,11 @@ class BookingController extends Controller
 
         if ($booking->status_pembayaran !== 'dp') {
             return 'Pelunasan hanya tersedia untuk pesanan dengan metode DP.';
+        }
+
+        // DP yang nominalnya sudah menutup total tidak punya sisa tagihan.
+        if ($booking->sisaPelunasan() <= 0) {
+            return 'Pesanan ini sudah lunas.';
         }
 
         if ($booking->status_booking !== 'disetujui') {

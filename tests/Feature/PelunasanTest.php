@@ -222,6 +222,24 @@ class PelunasanTest extends TestCase
         $this->assertContains('lunas', $kinds->all());
     }
 
+    public function test_admin_can_verify_pelunasan_after_trip_is_selesai(): void
+    {
+        // Bukti masuk sebelum/sesudah tanggal pulang: trip sudah "selesai"
+        // tetapi pembayaran tetap harus bisa dicatat admin.
+        $booking = $this->makeDpBooking(7, ['status_booking' => 'selesai']);
+        $pelunasan = $this->makePelunasan($booking);
+        $admin = User::factory()->create(['role' => 'administrator']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.pelunasan.verify', $pelunasan))
+            ->assertRedirect(route('admin.bookings.detail', $booking))
+            ->assertSessionHas('success');
+
+        $this->assertSame('disetujui', $pelunasan->fresh()->status);
+        $this->assertSame('lunas', $booking->fresh()->status_pembayaran);
+        $this->assertSame('selesai', $booking->fresh()->status_booking);
+    }
+
     public function test_admin_cannot_verify_insufficient_pelunasan(): void
     {
         $booking = $this->makeDpBooking(7);

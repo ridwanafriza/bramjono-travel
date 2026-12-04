@@ -8,6 +8,7 @@ use App\Models\Pelunasan;
 use App\Notifications\DpReminderNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -166,6 +167,9 @@ class BookingController extends Controller
         }
 
         $booking->status_booking = 'disetujui';
+        // DP yang ternyata menutup total langsung lunas — jangan sampai
+        // pengingat H-1 membatalkan pesanan yang sudah dibayar penuh.
+        $booking->status_pembayaran = $nominal >= $totalHarga ? 'lunas' : 'dp';
         $booking->save();
 
         return redirect()
@@ -276,31 +280,46 @@ class BookingController extends Controller
      */
     public function verifyPelunasan(Pelunasan $pelunasan): RedirectResponse
     {
-        if ($pelunasan->status !== 'menunggu_verifikasi') {
-            return back()->with('error', 'Bukti pelunasan ini sudah diproses.');
+        $error = DB::transaction(function () use ($pelunasan) {
+            // Kunci baris supaya dua admin tidak memproses bukti yang sama.
+            $pelunasan = Pelunasan::whereKey($pelunasan->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($pelunasan->status !== 'menunggu_verifikasi') {
+                return 'Bukti pelunasan ini sudah diproses.';
+            }
+
+            $booking = Booking::whereKey($pelunasan->booking_id)->lockForUpdate()->first();
+
+            // Trip boleh sudah "selesai" — bukti yang masuk sebelum/sesudah
+            // tanggal pulang tetap harus bisa dicatat admin.
+            if (! $booking || $booking->status_pembayaran !== 'dp'
+                || ! in_array($booking->status_booking, ['disetujui', 'selesai'], true)) {
+                return 'Pesanan ini sudah tidak dalam status pelunasan DP.';
+            }
+
+            $sisa = $booking->sisaPelunasan();
+            $nominal = (float) $pelunasan->nominal_bayar;
+
+            if ($nominal < $sisa) {
+                return 'Nominal pelunasan (Rp '.number_format($nominal, 0, ',', '.').
+                    ') kurang dari sisa pelunasan (Rp '.number_format($sisa, 0, ',', '.').').';
+            }
+
+            $pelunasan->status = 'disetujui';
+            $pelunasan->save();
+
+            $booking->status_pembayaran = 'lunas';
+            $booking->nominal_bayar = (float) ($booking->nominal_bayar ?? 0) + $nominal;
+            $booking->save();
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return back()->with('error', $error);
         }
 
-        $booking = $pelunasan->booking;
-
-        if ($booking->status_pembayaran !== 'dp' || $booking->status_booking !== 'disetujui') {
-            return back()->with('error', 'Pesanan ini sudah tidak dalam status pelunasan DP.');
-        }
-
-        $sisa = $booking->sisaPelunasan();
-        $nominal = (float) $pelunasan->nominal_bayar;
-
-        if ($nominal < $sisa) {
-            return back()
-                ->with('error', 'Nominal pelunasan (Rp '.number_format($nominal, 0, ',', '.').
-                    ') kurang dari sisa pelunasan (Rp '.number_format($sisa, 0, ',', '.').').');
-        }
-
-        $pelunasan->status = 'disetujui';
-        $pelunasan->save();
-
-        $booking->status_pembayaran = 'lunas';
-        $booking->nominal_bayar = (float) ($booking->nominal_bayar ?? 0) + $nominal;
-        $booking->save();
+        $booking = $pelunasan->fresh()->booking;
 
         $booking->user?->notify(new DpReminderNotification(
             $booking,

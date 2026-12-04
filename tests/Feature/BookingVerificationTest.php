@@ -316,4 +316,63 @@ class BookingVerificationTest extends TestCase
         }
         $this->assertSame('menunggu_verifikasi', $booking->fresh()->status_booking);
     }
+
+    private function submitBooking(string $method, int $nominal)
+    {
+        Storage::fake('local');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $package = TravelPackage::create([
+            'nama_paket' => 'Paket Uji Nominal',
+            'kategori' => 'open_trip',
+            'harga_per_orang' => 1000000,
+            'is_active' => true,
+        ]);
+        $schedule = Schedule::create([
+            'package_id' => $package->id,
+            'tanggal_berangkat' => now()->addMonth()->toDateString(),
+            'tanggal_pulang' => now()->addMonth()->addDay()->toDateString(),
+            'kuota_kursi' => 10,
+            'status' => 'tersedia',
+        ]);
+
+        return $this->actingAs($customer)->post(route('booking.store'), [
+            'package_id' => $package->id,
+            'schedule_id' => $schedule->id,
+            'nama_pemesan' => $customer->name,
+            'no_hp_pemesan' => '081234567890',
+            'email_pemesan' => $customer->email,
+            'jumlah_peserta' => 1,
+            'payment_method' => $method,
+            'nominal_bayar' => $nominal,
+            'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
+        ]);
+    }
+
+    public function test_full_payment_below_total_is_rejected_at_submission(): void
+    {
+        $this->submitBooking('full', 999999)->assertSessionHasErrors('nominal_bayar');
+
+        $this->assertDatabaseCount('tr_bookings', 0);
+    }
+
+    public function test_dp_payment_below_half_is_rejected_at_submission(): void
+    {
+        $this->submitBooking('dp', 499999)->assertSessionHasErrors('nominal_bayar');
+
+        $this->assertDatabaseCount('tr_bookings', 0);
+    }
+
+    public function test_dp_payment_covering_total_becomes_lunas_after_verification(): void
+    {
+        // Kasus yang dulu lolos: metode DP tetapi nominal = total.
+        $booking = $this->makeBooking(['status_pembayaran' => 'dp', 'nominal_bayar' => 1000000]);
+        $admin = User::factory()->create(['role' => 'administrator']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.bookings.verify', $booking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('lunas', $booking->fresh()->status_pembayaran);
+    }
 }
