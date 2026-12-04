@@ -70,18 +70,6 @@
                             @enderror
                         </label>
 
-                        {{-- Data peserta: nama + nomor kursi (opsional) --}}
-                        <div class="full">
-                            <strong>Data Peserta <span class="muted" style="font-weight: 400">(opsional)</span></strong>
-                            <small class="muted" style="display: block; margin: 4px 0 10px">
-                                Isi nama dan nomor kursi tiap peserta. Kosongkan kalau belum ditentukan.
-                            </small>
-                            <div id="pesertaRows" data-old="{{ json_encode(old('peserta', [])) }}"></div>
-                            @error('peserta.*.nama')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
                         {{-- Jadwal keberangkatan (hanya Paket Travel & Open Trip) --}}
                         @if (in_array($package->kategori, \App\Models\Schedule::KATEGORI_JADWAL, true))
                             <label class="full">
@@ -298,72 +286,6 @@
                 if (qrisChevron) qrisChevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
             });
         }
-    </script>
-
-    <script>
-        // Baris nama + nomor kursi peserta mengikuti input "Jumlah Peserta".
-        (function () {
-            const jumlahInput = document.querySelector('input[name="jumlah_peserta"]');
-            const wrap = document.getElementById('pesertaRows');
-            if (!jumlahInput || !wrap) return;
-
-            let old = [];
-            try {
-                old = JSON.parse(wrap.dataset.old || '[]') || [];
-            } catch (e) {
-                old = [];
-            }
-
-            function buildRow(index, nama, kursi) {
-                const row = document.createElement('div');
-                row.className = 'peserta-row';
-                row.style.cssText = 'display:grid;grid-template-columns:1fr 130px;gap:8px;margin-bottom:8px';
-
-                const inputNama = document.createElement('input');
-                inputNama.type = 'text';
-                inputNama.name = 'peserta[' + index + '][nama]';
-                inputNama.maxLength = 150;
-                inputNama.placeholder = 'Nama peserta ' + (index + 1);
-                inputNama.setAttribute('aria-label', 'Nama peserta ' + (index + 1));
-                inputNama.value = nama || '';
-
-                const inputKursi = document.createElement('input');
-                inputKursi.type = 'text';
-                inputKursi.name = 'peserta[' + index + '][nomor_kursi]';
-                inputKursi.maxLength = 10;
-                inputKursi.placeholder = 'No. kursi';
-                inputKursi.setAttribute('aria-label', 'Nomor kursi peserta ' + (index + 1));
-                inputKursi.value = kursi || '';
-
-                row.append(inputNama, inputKursi);
-                return row;
-            }
-
-            function render() {
-                const qty = Math.max(0, parseInt(jumlahInput.value, 10) || 0);
-
-                // Simpan isian yang sudah diketik supaya tidak hilang saat
-                // jumlah peserta diubah.
-                const terisi = Array.from(wrap.querySelectorAll('.peserta-row')).map(function (row) {
-                    const inputs = row.querySelectorAll('input');
-                    return {
-                        nama: inputs[0] ? inputs[0].value : '',
-                        nomor_kursi: inputs[1] ? inputs[1].value : '',
-                    };
-                });
-
-                const data = terisi.length ? terisi : old;
-                wrap.innerHTML = '';
-
-                for (let i = 0; i < qty; i++) {
-                    const baris = data[i] || {};
-                    wrap.appendChild(buildRow(i, baris.nama, baris.nomor_kursi));
-                }
-            }
-
-            jumlahInput.addEventListener('input', render);
-            render();
-        })();
     </script>
 
     <script>

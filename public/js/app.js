@@ -121,19 +121,3 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
-document.addEventListener("click", function (e) {
-  const btn = e.target.closest("[data-gallery-filter]");
-  if (!btn) return;
-  document
-    .querySelectorAll("[data-gallery-filter]")
-    .forEach((b) => b.classList.remove("active"));
-  btn.classList.add("active");
-  const filter = btn.dataset.galleryFilter;
-  document
-    .querySelectorAll("[data-gallery]")
-    .forEach(
-      (card) =>
-        (card.style.display =
-          filter === "all" || card.dataset.gallery === filter ? "" : "none"),
-    );
-});

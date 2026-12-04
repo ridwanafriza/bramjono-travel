@@ -237,28 +237,6 @@
         </tr>
     </table>
 
-    @if ($booking->peserta->isNotEmpty())
-        <h3>Daftar Peserta</h3>
-        <table class="list">
-            <thead>
-                <tr>
-                    <th style="width: 10%">No</th>
-                    <th>Nama Peserta</th>
-                    <th style="width: 25%">Nomor Kursi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($booking->peserta as $peserta)
-                    <tr>
-                        <td>{{ $loop->iteration }}</td>
-                        <td>{{ $peserta->nama }}</td>
-                        <td>{{ $peserta->nomor_kursi ?: '-' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    @endif
-
     <h3>Rincian Perjalanan</h3>
     <table class="list">
         <thead>

@@ -130,18 +130,6 @@
                     {{ $booking->catatan_tambahan ?: '-' }}
                 </div>
             </div>
-            @if ($booking->peserta->isNotEmpty())
-                <div class="full">
-                    <strong>Daftar Peserta</strong>
-                    <ol style="margin: 6px 0 0; padding-left: 20px">
-                        @foreach ($booking->peserta as $peserta)
-                            <li>
-                                {{ $peserta->nama }}@if ($peserta->nomor_kursi) — kursi {{ $peserta->nomor_kursi }}@endif
-                            </li>
-                        @endforeach
-                    </ol>
-                </div>
-            @endif
             <div class="full">
                 <strong>Bukti Transfer</strong>
                 <div style="margin-top: 6px">

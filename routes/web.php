@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\AboutController as AdminAboutController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\GalleryController as AdminGalleryController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 // ===== FITUR LAPORAN NONAKTIF (permintaan client, Des 2026) — JANGAN DIHAPUS =====
@@ -19,6 +21,7 @@ use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\ProfileController as SuperadminProfileController;
@@ -29,9 +32,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PackageController::class, 'home'])->name('home');
 Route::get('/paket', [PackageController::class, 'index'])->name('packages.index');
 
-// halaman statis — dulu public/about.html & public/gallery.html (sekarang Blade)
-Route::view('tentang', 'pages.about')->name('about');
-Route::view('galeri', 'pages.gallery')->name('gallery');
+// halaman publik About & Galeri — konten diambil dari database
+Route::get('tentang', [PageController::class, 'about'])->name('about');
+Route::get('galeri', [PageController::class, 'gallery'])->name('gallery');
 
 // URL lama *.html diarahkan permanen supaya bookmark/link lama tidak 404
 Route::permanentRedirect('about.html', '/tentang');
@@ -100,8 +103,8 @@ Route::middleware('auth')->group(function () {
     Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
 
-    // customer membatalkan pesanan miliknya sendiri
-    Route::put('pesanan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
+    // pembatalan hanya admin/superadmin — route batal customer sudah dihapus
+    // (lihat admin.bookings.batal di group admin)
 
     // tombol "Konfirmasi via WhatsApp" — catat whatsapp_sent_at lalu buka wa.me
     Route::get('pesanan/{booking}/whatsapp', [BookingController::class, 'whatsapp'])
@@ -154,6 +157,10 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 
     // CRUD Katalog Paket Travel
     Route::resource('packages', AdminPackageController::class)->names('packages');
+
+    // CRUD konten halaman About & Galeri (admin & superadmin)
+    Route::resource('about', AdminAboutController::class)->names('about')->except(['show']);
+    Route::resource('gallery', AdminGalleryController::class)->names('gallery')->only(['index', 'store', 'update', 'destroy']);
 
     // CRUD Data Jadwal Trip (FR07)
     Route::resource('schedules', AdminScheduleController::class)->names('schedules');

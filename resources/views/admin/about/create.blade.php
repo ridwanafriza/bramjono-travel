@@ -1,0 +1,29 @@
+@extends('layouts.admin')
+
+@section('title', 'Tambah About - Panel Admin Bramjono')
+@section('heading', 'Tambah Konten About')
+
+@section('content')
+    <div class="section-head">
+        <div>
+            <h2 style="font-size: 26px">Tambah Profil About</h2>
+            <p>Isi konten halaman /tentang. Foto hanya menerima file WebP.</p>
+        </div>
+        <a class="btn btn-outline" href="{{ route('admin.about.index') }}">Kembali</a>
+    </div>
+
+    <div class="form-card" style="max-width: 900px">
+        <form method="POST" action="{{ route('admin.about.store') }}" enctype="multipart/form-data">
+            @csrf
+
+            <div class="form-grid">
+                @include('admin.about._fields', ['editing' => null])
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 18px">
+                <button class="btn btn-primary" type="submit">Simpan</button>
+                <a class="btn btn-outline" href="{{ route('admin.about.index') }}">Batal</a>
+            </div>
+        </form>
+    </div>
+@endsection

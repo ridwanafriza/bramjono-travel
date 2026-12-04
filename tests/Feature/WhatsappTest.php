@@ -12,16 +12,19 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Fitur opsional poin 3: nama & nomor kursi per peserta + tombol WhatsApp.
+ * Fitur tombol "Konfirmasi via WhatsApp": redirect ke wa.me dengan pesan
+ * detail pesanan, mencatat whatsapp_sent_at, dan menolak akses pesanan orang.
+ *
+ * Data peserta (nama + nomor kursi per orang) sudah dihapus dari aplikasi.
  */
-class PesertaWhatsappTest extends TestCase
+class WhatsappTest extends TestCase
 {
     use RefreshDatabase;
 
     private function makePackage(): TravelPackage
     {
         return TravelPackage::create([
-            'nama_paket' => 'Paket Uji Peserta',
+            'nama_paket' => 'Paket Uji WhatsApp',
             'kategori' => 'open_trip',
             'harga_per_orang' => 500000,
             'is_active' => true,
@@ -39,7 +42,7 @@ class PesertaWhatsappTest extends TestCase
         ]);
     }
 
-    private function payload(TravelPackage $package, Schedule $schedule, array $peserta = []): array
+    private function payload(TravelPackage $package, Schedule $schedule): array
     {
         return [
             'package_id' => $package->id,
@@ -47,11 +50,10 @@ class PesertaWhatsappTest extends TestCase
             'nama_pemesan' => 'Penulis Uji',
             'no_hp_pemesan' => '081234567890',
             'email_pemesan' => 'uji@example.com',
-            'jumlah_peserta' => max(1, count($peserta)),
+            'jumlah_peserta' => 1,
             'payment_method' => 'full',
             'nominal_bayar' => 500000,
             'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
-            'peserta' => $peserta,
         ];
     }
 
@@ -71,27 +73,7 @@ class PesertaWhatsappTest extends TestCase
         ]);
     }
 
-    public function test_booking_stores_participant_names_and_seats(): void
-    {
-        Storage::fake('public');
-        $customer = User::factory()->create(['role' => 'customer']);
-        $package = $this->makePackage();
-        $schedule = $this->makeSchedule($package);
-
-        $this->actingAs($customer)
-            ->post(route('booking.store'), $this->payload($package, $schedule, [
-                ['nama' => 'Budi', 'nomor_kursi' => '1A'],
-                ['nama' => 'Siti', 'nomor_kursi' => '1B'],
-            ]))
-            ->assertRedirect(route('booking.history'))
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseCount('tr_booking_peserta', 2);
-        $this->assertDatabaseHas('tr_booking_peserta', ['nama' => 'Budi', 'nomor_kursi' => '1A']);
-        $this->assertDatabaseHas('tr_booking_peserta', ['nama' => 'Siti', 'nomor_kursi' => '1B']);
-    }
-
-    public function test_booking_without_participants_still_works(): void
+    public function test_booking_without_participant_details_still_works(): void
     {
         Storage::fake('public');
         $customer = User::factory()->create(['role' => 'customer']);
@@ -104,38 +86,6 @@ class PesertaWhatsappTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('tr_bookings', 1);
-        $this->assertDatabaseCount('tr_booking_peserta', 0);
-    }
-
-    public function test_seat_without_name_is_rejected(): void
-    {
-        Storage::fake('public');
-        $customer = User::factory()->create(['role' => 'customer']);
-        $package = $this->makePackage();
-        $schedule = $this->makeSchedule($package);
-
-        $this->actingAs($customer)
-            ->post(route('booking.store'), $this->payload($package, $schedule, [
-                ['nama' => '', 'nomor_kursi' => '2A'],
-            ]))
-            ->assertSessionHasErrors('peserta.0.nama');
-
-        $this->assertDatabaseCount('tr_bookings', 0);
-    }
-
-    public function test_history_shows_participant_rows(): void
-    {
-        $customer = User::factory()->create(['role' => 'customer']);
-        $package = $this->makePackage();
-        $schedule = $this->makeSchedule($package);
-        $booking = $this->makeBooking($customer, $package, $schedule);
-        $booking->peserta()->create(['nama' => 'Budi Santoso', 'nomor_kursi' => '7A']);
-
-        $this->actingAs($customer)
-            ->get(route('booking.history'))
-            ->assertOk()
-            ->assertSee('Budi Santoso')
-            ->assertSee('7A');
     }
 
     public function test_whatsapp_redirect_marks_sent_at(): void
@@ -144,14 +94,12 @@ class PesertaWhatsappTest extends TestCase
         $package = $this->makePackage();
         $schedule = $this->makeSchedule($package);
         $booking = $this->makeBooking($customer, $package, $schedule);
-        $booking->peserta()->create(['nama' => 'Budi Santoso', 'nomor_kursi' => '7A']);
 
         $response = $this->actingAs($customer)->get(route('booking.whatsapp', $booking));
 
         $response->assertRedirect();
         $this->assertStringStartsWith('https://wa.me/', $response->headers->get('Location'));
         $this->assertStringContainsString('BRM-', urldecode($response->headers->get('Location')));
-        $this->assertStringContainsString('Budi', urldecode($response->headers->get('Location')));
         $this->assertNotNull($booking->fresh()->whatsapp_sent_at);
     }
 
