@@ -43,10 +43,20 @@
 </label>
 
 <label>
-    Harga per Orang (Rp) <span style="color: #dc2626">*</span>
+    Harga per Orang / Harga Mulai Dari (Rp) <span style="color: #dc2626">*</span>
     <input type="number" name="harga_per_orang" value="{{ $val('harga_per_orang', $editing?->harga_per_orang) }}" min="0" step="1000" required>
+    <small class="muted">Untuk Custom Travel, isi dengan harga mulai dari.</small>
     @if ($useOld)
         @error('harga_per_orang')<div class="form-error">{{ $message }}</div>@enderror
+    @endif
+</label>
+
+<label>
+    Estimasi Harga Maksimum (Rp)
+    <input type="number" name="harga_estimasi_max" value="{{ $val('harga_estimasi_max', $editing?->harga_estimasi_max) }}" min="0" step="1000">
+    <small class="muted">Khusus Custom Travel. Kosongkan jika hanya ada satu estimasi harga.</small>
+    @if ($useOld)
+        @error('harga_estimasi_max')<div class="form-error">{{ $message }}</div>@enderror
     @endif
 </label>
 

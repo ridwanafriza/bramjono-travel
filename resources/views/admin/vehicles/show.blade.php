@@ -76,7 +76,7 @@
                             </a>
                         </td>
                         <td>{{ $package->kategori_label }}</td>
-                        <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
+                        <td>{{ $package->harga_label }}</td>
                         <td>{{ $package->schedules_count }} jadwal</td>
                         <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                     </tr>

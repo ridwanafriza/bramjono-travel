@@ -51,7 +51,7 @@
                     @if($package->minimal_peserta) · Min. {{ $package->minimal_peserta }} peserta @endif
                     @if($package->opsi_makan) · {{ $package->opsi_makan_label }} @endif
                   </p>
-                  <strong>Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }} <small>/orang</small></strong>
+                  <strong>{{ $package->harga_label }} @if ($package->kategori !== 'custom')<small>/orang</small>@endif</strong>
                   <span class="btn btn-outline full-btn">
                     Lihat Detail <i data-lucide="arrow-right"></i>
                   </span>

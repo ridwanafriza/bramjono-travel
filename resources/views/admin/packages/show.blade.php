@@ -30,7 +30,7 @@
             </div>
             <div>
                 <strong>Harga per Orang</strong>
-                <div>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</div>
+                <div>{{ $package->harga_label }}</div>
             </div>
             <div>
                 <strong>Opsi Makan</strong>

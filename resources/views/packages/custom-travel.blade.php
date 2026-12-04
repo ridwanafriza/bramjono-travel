@@ -55,7 +55,7 @@
                   <span class="badge orange">Custom Travel</span>
                   <h3>{{ $package->nama_paket }}</h3>
                   <p>Custom Travel (Custom Trip & Carter) · Dapat disesuaikan dengan kebutuhan • {{ $package->opsi_makan_label }}</p>
-                  <strong>Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }} <small>/orang (estimasi)</small></strong>
+                  <strong>{{ $package->harga_label }}</strong>
                   <span class="btn btn-outline full-btn">Lihat Detail <i data-lucide="arrow-right"></i></span>
                 </div>
               </a>

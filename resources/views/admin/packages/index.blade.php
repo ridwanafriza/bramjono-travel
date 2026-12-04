@@ -66,6 +66,7 @@
                             'nama_paket' => $package->nama_paket,
                             'kategori' => $package->kategori,
                             'harga_per_orang' => $package->harga_per_orang,
+                            'harga_estimasi_max' => $package->harga_estimasi_max,
                             'opsi_makan' => $package->opsi_makan,
                             'minimal_peserta' => $package->minimal_peserta,
                             'tingkat_budget' => $package->tingkat_budget,
@@ -92,7 +93,7 @@
                         </td>
                         <td>{{ $package->kategori_label }}</td>
                         <td>{{ $package->opsi_makan_label }}</td>
-                        <td>Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</td>
+                        <td>{{ $package->harga_label }}</td>
                         <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
                         <td>
                             {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
@@ -154,7 +155,7 @@
             <div class="form-grid">
                 <div>
                     <strong>Harga / Orang</strong>
-                    <div style="margin-top: 6px">Rp{{ number_format($package->harga_per_orang, 0, ',', '.') }}</div>
+                    <div style="margin-top: 6px">{{ $package->harga_label }}</div>
                 </div>
                 <div>
                     <strong>Opsi Makan</strong>

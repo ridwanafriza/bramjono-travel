@@ -180,7 +180,7 @@ class PackageController extends Controller
      */
     private function validatedData(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'nama_paket' => ['required', 'string', 'max:150'],
             'kategori' => ['required', Rule::in(array_keys(TravelPackage::KATEGORI_LABELS))],
             'deskripsi' => ['nullable', 'string'],
@@ -195,6 +195,13 @@ class PackageController extends Controller
             'opsi_makan' => ['nullable', Rule::in(array_keys(TravelPackage::OPSI_MAKAN_LABELS))],
             'minimal_peserta' => ['nullable', 'integer', 'min:1'],
             'harga_per_orang' => ['required', 'numeric', 'min:0'],
+            // Batas atas estimasi hanya untuk custom; paket lain diisi NULL.
+            'harga_estimasi_max' => array_filter([
+                'nullable',
+                'numeric',
+                'min:0',
+                $request->input('kategori') === 'custom' ? 'gte:harga_per_orang' : null,
+            ]),
             'vehicle_id' => ['nullable', 'integer', Rule::exists('ms_vehicles', 'id')],
             'nama_hotel' => ['nullable', 'string', 'max:150'],
             'kategori_hotel' => ['nullable', 'integer', 'min:1'],
@@ -206,10 +213,18 @@ class PackageController extends Controller
             'kategori.in' => 'Kategori paket tidak valid.',
             'harga_per_orang.required' => 'Harga per orang wajib diisi.',
             'harga_per_orang.numeric' => 'Harga per orang harus berupa angka.',
+            'harga_estimasi_max.numeric' => 'Estimasi harga maksimum harus berupa angka.',
+            'harga_estimasi_max.gte' => 'Estimasi harga maksimum tidak boleh lebih kecil dari harga mulai.',
             'foto_destinasi.image' => 'Foto destinasi harus berupa gambar.',
             'foto_destinasi.mimes' => 'Foto destinasi harus berformat JPG, JPEG, PNG, atau WebP.',
             'foto_destinasi.mimetypes' => 'Foto destinasi harus berformat JPG, JPEG, PNG, atau WebP.',
             'foto_destinasi.max' => 'Ukuran foto destinasi maksimal 4 MB.',
         ]);
+
+        if (($data['kategori'] ?? null) !== 'custom') {
+            $data['harga_estimasi_max'] = null;
+        }
+
+        return $data;
     }
 }

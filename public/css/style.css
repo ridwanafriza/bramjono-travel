@@ -3141,6 +3141,47 @@ input.input-error {
   }
 }
 
+/* =====================================================================
+   TOMBOL KONSULTASI WHATSAPP (halaman publik)
+   ===================================================================== */
+.wa-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.wa-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+.wa-fab svg {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+}
+@media (max-width: 560px) {
+  .wa-fab {
+    right: 14px;
+    bottom: 14px;
+    width: 52px;
+    height: 52px;
+  }
+  .wa-fab svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
 @media (max-width: 460px) {
   /* modal: padding dirapatkan supaya isi form lebih lega,
      tombol aksi boleh turun baris kalau labelnya panjang */

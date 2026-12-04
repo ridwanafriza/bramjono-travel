@@ -101,7 +101,7 @@
                   <span class="badge orange">{{ $package->kategori_label }}</span>
                   <h3>{{ $package->nama_paket }}</h3>
                   <p>{{ $package->opsi_makan_label }} @if($package->minimal_peserta) · Min. {{ $package->minimal_peserta }} peserta @endif</p>
-                  <strong>Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }} <small>/orang</small></strong>
+                  <strong>{{ $package->harga_label }} @if ($package->kategori !== 'custom')<small>/orang</small>@endif</strong>
                   <span class="btn btn-outline full-btn">Lihat Detail <i data-lucide="arrow-right"></i></span>
                 </div>
               </a>

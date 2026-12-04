@@ -28,7 +28,7 @@
                 <h2 style="margin-top: 24px">Fasilitas & Informasi</h2>
                 <ul>
                   <li>Kategori: {{ $package->kategori_label }} @if($package->kategori === 'paket_travel' || $package->kategori === 'open_trip') (Jadwal Fix & Harga Tetap) @elseif($package->kategori === 'custom') (Mencakup Custom Trip & Carter - Dapat disesuaikan) @endif</li>
-                  <li>Harga per Orang: Rp {{ number_format($package->harga_per_orang, 0, ',', '.') }} @if($package->kategori === 'custom')<small>(estimasi)</small>@endif</li>
+                  <li>{{ $package->kategori === 'custom' ? 'Harga' : 'Harga per Orang' }}: {{ $package->harga_label }}</li>
                   <li>Opsi Makan: {{ $package->opsi_makan_label }} (bisa menambahkan opsi Include/Exclude Makan)</li>
                   @if($package->minimal_peserta)<li>Minimal Peserta: {{ $package->minimal_peserta }} orang</li>@endif
                   @if($package->vehicle)<li>Kendaraan: {{ $package->vehicle->nama }} ({{ $package->vehicle->tipe }}){{ $package->vehicle->kapasitas ? ' - Kapasitas ' . $package->vehicle->kapasitas : '' }}</li>@endif
