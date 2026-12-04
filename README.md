@@ -45,6 +45,17 @@ Boost provides your agent 15+ tools and skills that help agents build Laravel ap
 
 Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
 
+## Deploy (produksi)
+
+Bukti transfer disimpan privat di `storage/app/private/bookings/` dan dibuka lewat route ber-otorisasi. Saat deploy pertama setelah perubahan ini, pindahkan bukti lama:
+
+```bash
+mkdir -p storage/app/private/bookings
+mv storage/app/public/bookings/* storage/app/private/bookings/
+```
+
+Folder `storage/app/public/bookings` harus kosong — file di sana bisa diakses tanpa login lewat `/storage/bookings/...`.
+
 ## Code of Conduct
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).

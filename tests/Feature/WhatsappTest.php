@@ -42,9 +42,9 @@ class WhatsappTest extends TestCase
         ]);
     }
 
-    private function payload(TravelPackage $package, Schedule $schedule): array
+    private function payload(TravelPackage $package, Schedule $schedule, array $overrides = []): array
     {
-        return [
+        return array_merge([
             'package_id' => $package->id,
             'schedule_id' => $schedule->id,
             'nama_pemesan' => 'Penulis Uji',
@@ -54,7 +54,7 @@ class WhatsappTest extends TestCase
             'payment_method' => 'full',
             'nominal_bayar' => 500000,
             'bukti_transfer' => UploadedFile::fake()->create('bukti.jpg', 20, 'image/jpeg'),
-        ];
+        ], $overrides);
     }
 
     private function makeBooking(User $customer, TravelPackage $package, Schedule $schedule): Booking
@@ -86,6 +86,20 @@ class WhatsappTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('tr_bookings', 1);
+    }
+
+    public function test_booking_rejects_zero_nominal(): void
+    {
+        Storage::fake('local');
+        $customer = User::factory()->create(['role' => 'customer']);
+        $package = $this->makePackage();
+        $schedule = $this->makeSchedule($package);
+
+        $this->actingAs($customer)
+            ->post(route('booking.store'), $this->payload($package, $schedule, ['nominal_bayar' => 0]))
+            ->assertSessionHasErrors('nominal_bayar');
+
+        $this->assertDatabaseCount('tr_bookings', 0);
     }
 
     public function test_whatsapp_redirect_marks_sent_at(): void

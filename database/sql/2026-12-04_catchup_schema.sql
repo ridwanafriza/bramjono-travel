@@ -237,6 +237,16 @@ SET @sql = IF(@tipe IS NOT NULL AND @tipe NOT LIKE '%paket_travel%',
   'SELECT ''ms_travel_packages.kategori sudah memuat paket_travel'' AS info');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+-- 2.11 ms_travel_packages.harga_estimasi_max — batas atas estimasi Custom Travel
+SET @ada = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ms_travel_packages' AND COLUMN_NAME = 'harga_estimasi_max'
+);
+SET @sql = IF(@ada = 0,
+  'ALTER TABLE `ms_travel_packages` ADD COLUMN `harga_estimasi_max` DECIMAL(12,2) NULL AFTER `harga_per_orang`',
+  'SELECT ''ms_travel_packages.harga_estimasi_max sudah ada'' AS info');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
 
 -- =============================================================================
 -- BAGIAN 3 — DATA AWAL (OPSIONAL)

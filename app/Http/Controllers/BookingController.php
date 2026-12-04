@@ -87,7 +87,9 @@ class BookingController extends Controller
             'catatan_tambahan' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['required', 'string', 'in:full,dp'],
             'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'nominal_bayar' => ['required', 'numeric', 'min:0'],
+            // min:1 — Rp0 tidak masuk akal dan bikin status "lunas" palsu.
+            // max mengikuti batas kolom DECIMAL(12,2).
+            'nominal_bayar' => ['required', 'numeric', 'min:1', 'max:9999999999'],
         ], [
             'package_id.required' => 'Paket wajib dipilih.',
             'schedule_id.required' => 'Jadwal keberangkatan wajib dipilih.',
@@ -390,7 +392,10 @@ class BookingController extends Controller
             404
         );
 
-        return Storage::disk('local')->response($booking->bukti_transfer);
+        $response = Storage::disk('local')->response($booking->bukti_transfer);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**
@@ -409,7 +414,10 @@ class BookingController extends Controller
             404
         );
 
-        return Storage::disk('local')->response($pelunasan->bukti_transfer);
+        $response = Storage::disk('local')->response($pelunasan->bukti_transfer);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**

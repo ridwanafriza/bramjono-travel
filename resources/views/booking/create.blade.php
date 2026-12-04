@@ -138,7 +138,7 @@
                             <label>
                                 Nominal yang Dibayar (Rp) <span style="color: #dc2626">*</span>
                                 <input name="nominal_bayar" type="number" value="{{ old('nominal_bayar') }}"
-                                    min="0" step="1" required>
+                                    min="1" max="9999999999" step="1" required>
                                 <small class="muted">Harga total paket: Rp {{ number_format($package->harga_per_orang * old('jumlah_peserta', 1), 0, ',', '.') }}</small>
                                 @error('nominal_bayar')
                                     <div class="form-error">{{ $message }}</div>

@@ -354,4 +354,32 @@ class PelunasanTest extends TestCase
         auth()->logout();
         $this->get(route('booking.proof', $booking))->assertRedirect(route('login'));
     }
+
+    public function test_pelunasan_proof_is_private_and_owner_or_admin_only(): void
+    {
+        $booking = $this->makeDpBooking(7);
+        $pelunasan = $this->makePelunasan($booking);
+        Storage::disk('local')->put($pelunasan->bukti_transfer, 'isi-bukti');
+
+        $this->actingAs($booking->user)
+            ->get(route('booking.pelunasan.proof', [$booking, $pelunasan]))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $other = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($other)
+            ->get(route('booking.pelunasan.proof', [$booking, $pelunasan]))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)
+            ->get(route('booking.pelunasan.proof', [$booking, $pelunasan]))
+            ->assertOk();
+
+        // pelunasan milik booking lain tidak boleh dibuka lewat booking ini
+        $lain = $this->makeDpBooking(9);
+        $this->actingAs($booking->user)
+            ->get(route('booking.pelunasan.proof', [$lain, $pelunasan]))
+            ->assertNotFound();
+    }
 }
