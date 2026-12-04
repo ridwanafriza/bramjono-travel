@@ -18,7 +18,7 @@ class BookingVerificationTest extends TestCase
 
     public function test_customer_booking_saves_order_date_visible_to_admin(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = TravelPackage::create([
             'nama_paket' => 'Paket Uji Tanggal',
@@ -62,7 +62,7 @@ class BookingVerificationTest extends TestCase
      */
     public function test_catatan_tambahan_is_saved_and_visible_to_customer_and_admin(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = TravelPackage::create([
             'nama_paket' => 'Paket Uji Catatan',
@@ -115,7 +115,7 @@ class BookingVerificationTest extends TestCase
 
     public function test_catatan_tambahan_is_optional_and_capped_at_500_chars(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = TravelPackage::create([
             'nama_paket' => 'Paket Uji Catatan Panjang',

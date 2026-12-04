@@ -51,7 +51,7 @@
                                     &nbsp;·&nbsp; Dikirim {{ $pelunasan->created_at?->format('d M Y H:i') }}
                                 </div>
                                 @if ($pelunasan->bukti_transfer)
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pelunasan->bukti_transfer) }}"
+                                    <img src="{{ route('booking.pelunasan.proof', [$booking, $pelunasan]) }}"
                                         alt="Bukti pelunasan"
                                         style="max-width: 260px; max-height: 260px; border-radius: 8px;
                                             border: 1px solid var(--line); margin-top: 10px; display: block">
@@ -93,7 +93,7 @@
                                     Nominal Pelunasan (Rp) <span style="color: #dc2626">*</span>
                                     <input name="nominal_bayar" type="number"
                                         value="{{ old('nominal_bayar', (int) $sisa) }}"
-                                        min="1" step="1000" required>
+                                        min="1" step="1" required>
                                     <small class="muted">Sisa pelunasan: Rp {{ number_format($sisa, 0, ',', '.') }}</small>
                                     @error('nominal_bayar')
                                         <div class="form-error">{{ $message }}</div>

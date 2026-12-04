@@ -60,7 +60,7 @@ class MinimalPesertaTest extends TestCase
 
     public function test_booking_below_minimal_peserta_is_rejected(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage(5);
         $schedule = $this->makeSchedule($package);
@@ -72,12 +72,12 @@ class MinimalPesertaTest extends TestCase
 
         $this->assertDatabaseCount('tr_bookings', 0);
         // bukti transfer tidak boleh tersimpan karena pesanan ditolak
-        Storage::disk('public')->assertDirectoryEmpty('bookings');
+        Storage::disk('local')->assertDirectoryEmpty('bookings');
     }
 
     public function test_booking_at_minimal_peserta_is_accepted(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage(5);
         $schedule = $this->makeSchedule($package);
@@ -93,7 +93,7 @@ class MinimalPesertaTest extends TestCase
 
     public function test_package_without_minimal_peserta_accepts_single_participant(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage(null);
         $schedule = $this->makeSchedule($package);
@@ -108,7 +108,7 @@ class MinimalPesertaTest extends TestCase
 
     public function test_minimal_peserta_does_not_override_sisa_kursi_check(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage(2);
         // kuota kecil: sisa kursi lebih rendah daripada yang diminta

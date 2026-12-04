@@ -114,7 +114,7 @@ class ScheduleStatusSyncTest extends TestCase
 
     public function test_booking_store_updates_schedule_status(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage();
         $schedule = $this->makeSchedule($package, 10);

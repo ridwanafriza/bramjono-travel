@@ -75,7 +75,7 @@ class WhatsappTest extends TestCase
 
     public function test_booking_without_participant_details_still_works(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create(['role' => 'customer']);
         $package = $this->makePackage();
         $schedule = $this->makeSchedule($package);

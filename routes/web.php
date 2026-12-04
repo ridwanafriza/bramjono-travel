@@ -106,6 +106,10 @@ Route::middleware('auth')->group(function () {
     // pembatalan hanya admin/superadmin — route batal customer sudah dihapus
     // (lihat admin.bookings.batal di group admin)
 
+    // bukti transfer DP — file privat, dibuka lewat route ber-otorisasi
+    Route::get('pesanan/{booking}/bukti', [BookingController::class, 'proof'])
+        ->name('booking.proof');
+
     // tombol "Konfirmasi via WhatsApp" — catat whatsapp_sent_at lalu buka wa.me
     Route::get('pesanan/{booking}/whatsapp', [BookingController::class, 'whatsapp'])
         ->name('booking.whatsapp');
@@ -114,6 +118,9 @@ Route::middleware('auth')->group(function () {
         ->name('booking.payRemaining');
     Route::post('pesanan/{booking}/pelunasan', [BookingController::class, 'storePaymentRemaining'])
         ->name('booking.payRemaining.store');
+    // bukti pelunasan — file privat, dibuka lewat route ber-otorisasi
+    Route::get('pesanan/{booking}/pelunasan/{pelunasan}/bukti', [BookingController::class, 'proofPelunasan'])
+        ->name('booking.pelunasan.proof');
 
     // cetak Invoice / E-Ticket PDF (poin #6) — milik sendiri atau admin
     Route::get('pesanan/{booking}/invoice', [InvoiceController::class, 'show'])

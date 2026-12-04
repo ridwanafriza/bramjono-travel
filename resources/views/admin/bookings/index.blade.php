@@ -335,13 +335,13 @@
                     <strong>Bukti Transfer</strong>
                     <div style="margin-top: 6px">
                         @if ($booking->bukti_transfer)
-                            <a href="{{ asset('storage/' . $booking->bukti_transfer) }}" target="_blank"
+                            <a href="{{ route('booking.proof', $booking) }}" target="_blank"
                                 rel="noopener">
-                                <img src="{{ asset('storage/' . $booking->bukti_transfer) }}" alt="Bukti transfer"
+                                <img src="{{ route('booking.proof', $booking) }}" alt="Bukti transfer"
                                     style="max-width: 320px; max-height: 320px; border-radius: 8px; border: 1px solid var(--line)">
                             </a>
                             <br>
-                            <a href="{{ asset('storage/' . $booking->bukti_transfer) }}" target="_blank"
+                            <a href="{{ route('booking.proof', $booking) }}" target="_blank"
                                 rel="noopener" class="btn btn-soft" style="font-size: 13px; margin-top: 6px">
                                 Buka bukti asli
                             </a>

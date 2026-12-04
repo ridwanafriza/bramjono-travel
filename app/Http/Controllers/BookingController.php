@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
 {
@@ -118,8 +119,9 @@ class BookingController extends Controller
                 ]);
         }
 
-        // Upload bukti transfer ke storage/app/public/bookings/
-        $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
+        // Bukti transfer disimpan privat (storage/app/private/bookings/).
+        // Dibuka lewat route ber-otorisasi, bukan URL publik.
+        $buktiPath = $request->file('bukti_transfer')->store('bookings', 'local');
         // Satu transaksi: baris jadwal dikunci, kuota dicek, lalu booking dibuat.
         // Tanpa transaksi, lockForUpdate() tidak menahan apa pun.
         $error = DB::transaction(function () use ($data, $package, $jumlahPeserta, $buktiPath) {
@@ -359,7 +361,7 @@ class BookingController extends Controller
                     number_format($sisa, 0, ',', '.').').']);
         }
 
-        $buktiPath = $request->file('bukti_transfer')->store('bookings', 'public');
+        $buktiPath = $request->file('bukti_transfer')->store('bookings', 'local');
 
         Pelunasan::create([
             'booking_id' => $booking->id,
@@ -371,6 +373,43 @@ class BookingController extends Controller
         return redirect()
             ->route('booking.history')
             ->with('success', 'Bukti pelunasan berhasil dikirim dan menunggu verifikasi admin.');
+    }
+
+    /**
+     * Tampilkan bukti transfer DP dari disk privat.
+     * Hanya pemilik pesanan atau admin/superadmin.
+     */
+    public function proof(Booking $booking): StreamedResponse
+    {
+        $user = Auth::user();
+        $isOwner = (int) $booking->user_id === (int) $user->id;
+
+        abort_unless($isOwner || $user->isAdmin() || $user->isSuperadmin(), 403);
+        abort_unless(
+            $booking->bukti_transfer && Storage::disk('local')->exists($booking->bukti_transfer),
+            404
+        );
+
+        return Storage::disk('local')->response($booking->bukti_transfer);
+    }
+
+    /**
+     * Tampilkan bukti pelunasan dari disk privat.
+     * Pelunasan harus milik booking di URL; hanya pemilik atau admin/superadmin.
+     */
+    public function proofPelunasan(Booking $booking, Pelunasan $pelunasan): StreamedResponse
+    {
+        $user = Auth::user();
+        $isOwner = (int) $booking->user_id === (int) $user->id;
+
+        abort_unless((int) $pelunasan->booking_id === (int) $booking->id, 404);
+        abort_unless($isOwner || $user->isAdmin() || $user->isSuperadmin(), 403);
+        abort_unless(
+            $pelunasan->bukti_transfer && Storage::disk('local')->exists($pelunasan->bukti_transfer),
+            404
+        );
+
+        return Storage::disk('local')->response($pelunasan->bukti_transfer);
     }
 
     /**

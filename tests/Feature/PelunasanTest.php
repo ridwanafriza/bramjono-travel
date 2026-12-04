@@ -22,7 +22,7 @@ class PelunasanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
+        Storage::fake('local');
     }
 
     private function makeDpBooking(int $daysFromNow = 7, array $overrides = []): Booking
@@ -101,7 +101,7 @@ class PelunasanTest extends TestCase
         $this->assertNotNull($pelunasan);
         $this->assertSame('menunggu_verifikasi', $pelunasan->status);
         $this->assertSame(500000.0, (float) $pelunasan->nominal_bayar);
-        Storage::disk('public')->assertExists($pelunasan->bukti_transfer);
+        Storage::disk('local')->assertExists($pelunasan->bukti_transfer);
 
         // status booking tetap 'dp' sampai admin verifikasi
         $this->assertSame('dp', $booking->fresh()->status_pembayaran);
@@ -319,5 +319,39 @@ class PelunasanTest extends TestCase
 
         $this->artisan('booking:remind-dp')->assertSuccessful();
         $this->assertCount(0, $booking->user->notifications()->get());
+    }
+
+    public function test_pelunasan_form_accepts_exact_remaining_amount(): void
+    {
+        $booking = $this->makeDpBooking(7);
+
+        $this->actingAs($booking->user)
+            ->get(route('booking.payRemaining', $booking))
+            ->assertOk()
+            ->assertSee('step="1"', false)
+            ->assertDontSee('step="1000"', false);
+    }
+
+    public function test_booking_proof_is_private_and_owner_or_admin_only(): void
+    {
+        $booking = $this->makeDpBooking(7);
+        Storage::disk('local')->put($booking->bukti_transfer, 'isi-bukti');
+
+        $this->actingAs($booking->user)
+            ->get(route('booking.proof', $booking))
+            ->assertOk();
+
+        $other = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($other)
+            ->get(route('booking.proof', $booking))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $this->actingAs($admin)
+            ->get(route('booking.proof', $booking))
+            ->assertOk();
+
+        auth()->logout();
+        $this->get(route('booking.proof', $booking))->assertRedirect(route('login'));
     }
 }

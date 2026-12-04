@@ -3,10 +3,6 @@
 @section('title', 'Detail Pesanan #{{ $booking->id }} - Panel Admin Bramjono')
 @section('heading', 'Detail Pesanan')
 
-@php
-    use Illuminate\Support\Facades\Storage;
-@endphp
-
 @section('content')
     <div class="section-head">
         <div>
@@ -134,9 +130,9 @@
                 <strong>Bukti Transfer</strong>
                 <div style="margin-top: 6px">
                     @if ($booking->bukti_transfer)
-                        <img src="{{ Storage::disk('public')->url($booking->bukti_transfer) }}"
+                        <img src="{{ route('booking.proof', $booking) }}"
                             alt="Bukti transfer" style="max-width: 300px; max-height: 300px; border-radius: 8px; border: 1px solid var(--line)">
-                        <br><a href="{{ Storage::disk('public')->url($booking->bukti_transfer) }}" target="_blank"
+                        <br><a href="{{ route('booking.proof', $booking) }}" target="_blank"
                             class="btn btn-soft" style="font-size: 13px; margin-top: 6px">
                             Buka bukti asli
                         </a>
@@ -184,10 +180,10 @@
 
                 @if ($pelunasan->bukti_transfer)
                     <div style="margin-top: 10px">
-                        <img src="{{ Storage::disk('public')->url($pelunasan->bukti_transfer) }}"
+                        <img src="{{ route('booking.pelunasan.proof', [$booking, $pelunasan]) }}"
                             alt="Bukti pelunasan" style="max-width: 300px; max-height: 300px;
                             border-radius: 8px; border: 1px solid var(--line)">
-                        <br><a href="{{ Storage::disk('public')->url($pelunasan->bukti_transfer) }}"
+                        <br><a href="{{ route('booking.pelunasan.proof', [$booking, $pelunasan]) }}"
                             target="_blank" class="btn btn-soft" style="font-size: 13px; margin-top: 6px">
                             Buka bukti asli
                         </a>
