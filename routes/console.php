@@ -25,3 +25,11 @@ Schedule::command('booking:auto-complete')
 Schedule::command('schedule:sync-status')
     ->dailyAt('00:15')
     ->withoutOverlapping();
+
+// KEAMANAN — backup database harian (audit Des 2026): file .sql.gz disimpan di
+// storage/app/backups, backup lebih dari7 hari otomatis dihapus.
+// Cron yang sama (schedule:run) sudah dipakai command lain di atas.
+// Manual: php artisan db:backup  —  detail: app/Console/Commands/BackupDatabase.php
+Schedule::command('db:backup')
+    ->dailyAt('01:30')
+    ->withoutOverlapping();

@@ -3,6 +3,7 @@
 namespace App\Http\Concerns;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -74,6 +75,12 @@ trait UpdatesProfile
 
         // cast `password => hashed` di model User otomatis hash ulang
         $user->update(['password' => $data['password']]);
+
+        // KEAMANAN: setelah ganti password, paksa hash baru + perbarui cookie
+        // "ingat saya" perangkat INI. Sesi/cookie di perangkat lain mati pada
+        // request berikutnya berkat middleware AuthenticateSession (bootstrap/app.php).
+        // Tanpa baris ini, sesi curian tetap hidup sampai sesi kedaluwarsa (120 menit).
+        Auth::logoutOtherDevices($data['password']);
 
         return redirect()
             ->route($this->profileRouteName())

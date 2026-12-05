@@ -71,15 +71,20 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1')
         ->name('register.store');
 
-    // lupa / reset password
-    Route::get('forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('forgot-password', [AuthController::class, 'sendResetLink'])
-        ->middleware('throttle:3,1')
-        ->name('password.email');
-    Route::get('reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('reset-password', [AuthController::class, 'resetPassword'])
-        ->middleware('throttle:3,1')
-        ->name('password.update');
+    // ===== LUPA/RESET PASSWORD NONAKTIF (audit keamanan, Des 2026) — JANGAN DIHAPUS =====
+    // Alasan: konfigurasi email masih MAIL_MAILER=log, jadi tautan reset
+    // (token pengambilalihan akun) justru tertulis di storage/logs/laravel.log.
+    // Reset password sekarang dilakukan superadmin lewat menu Pengguna.
+    // Cara mengaktifkan lagi: pasang SMTP nyata di .env, lalu hapus "// " di
+    // 4 baris route di bawah + link "Lupa password?" di auth/login.blade.php.
+    // Route::get('forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    // Route::post('forgot-password', [AuthController::class, 'sendResetLink'])
+    //     ->middleware('throttle:3,1')
+    //     ->name('password.email');
+    // Route::get('reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    // Route::post('reset-password', [AuthController::class, 'resetPassword'])
+    //     ->middleware('throttle:3,1')
+    //     ->name('password.update');
 });
 
 // dashboard customer — sengaja TANPA middleware auth: setelah registrasi user
@@ -100,7 +105,10 @@ Route::middleware('auth')->group(function () {
 
     // booking pemesanan (customer)
     Route::get('booking/{travelPackage}', [BookingController::class, 'create'])->name('booking.create');
-    Route::post('booking', [BookingController::class, 'store'])->name('booking.store');
+    // throttle: batasi unggah bukti transfer per menit (anti spam penuhi disk)
+    Route::post('booking', [BookingController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('booking.store');
     Route::get('pesanan', [BookingController::class, 'history'])->name('booking.history');
 
     // pembatalan hanya admin/superadmin — route batal customer sudah dihapus
@@ -117,6 +125,7 @@ Route::middleware('auth')->group(function () {
     Route::get('pesanan/{booking}/pelunasan', [BookingController::class, 'payRemaining'])
         ->name('booking.payRemaining');
     Route::post('pesanan/{booking}/pelunasan', [BookingController::class, 'storePaymentRemaining'])
+        ->middleware('throttle:10,1')
         ->name('booking.payRemaining.store');
     // bukti pelunasan — file privat, dibuka lewat route ber-otorisasi
     Route::get('pesanan/{booking}/pelunasan/{pelunasan}/bukti', [BookingController::class, 'proofPelunasan'])
@@ -132,7 +141,9 @@ Route::middleware('auth')->group(function () {
     Route::put('notifikasi/{notification}', [NotificationController::class, 'markRead'])->name('notifications.read');
 
     // permintaan Custom Trip / Carter (halaman /custom-travel) — wajib login
-    Route::post('custom-travel', [CustomRequestController::class, 'store'])->name('custom.store');
+    Route::post('custom-travel', [CustomRequestController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('custom.store');
 });
 
 // panel superadmin — role:superadmin = hanya role superadmin yang boleh masuk

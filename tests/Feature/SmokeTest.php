@@ -33,9 +33,12 @@ class SmokeTest extends TestCase
     {
         $package = $this->makePackage();
 
-        foreach (['/', '/paket', '/open-trip', '/paket-travel', '/custom-travel', '/carter', '/login', '/register', '/forgot-password'] as $uri) {
+        foreach (['/', '/paket', '/open-trip', '/paket-travel', '/custom-travel', '/carter', '/login', '/register'] as $uri) {
             $this->get($uri)->assertStatus(200);
         }
+
+        // lupa-password NONAKTIF (audit keamanan Des 2026) — lihat routes/web.php
+        $this->get('/forgot-password')->assertNotFound();
 
         // /custom-trip sengaja redirect 302 ke /custom-travel
         $this->get('/custom-trip')->assertRedirect('/custom-travel');

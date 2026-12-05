@@ -140,8 +140,10 @@ class UserManagementController extends Controller
             return $this->redirectModalBack($request, $e, 'superadmin.users.index');
         }
 
-        // cast hashed di model User otomatis hash password
-        User::create($data);
+        // cast hashed di model User otomatis hash password.
+        // forceCreate: 'role' bukan fillable (anti mass-assignment privilege
+        // escalation) — role di sini sudah divalidasi Rule::in(roleValues()).
+        User::forceCreate($data);
 
         return redirect()
             ->route('superadmin.users.index')

@@ -61,7 +61,12 @@
                     <label class="check">
                         <input type="checkbox" name="remember" value="1"> Ingat saya
                     </label>
+                    {{-- LUPA PASSWORD NONAKTIF (audit keamanan Des 2026) — tautan reset
+                         masih masuk log karena MAIL_MAILER=log; reset lewat superadmin.
+                         Aktifkan lagi bersama 4 route password.* di routes/web.php. --}}
+                    {{--
                     <a href="{{ route('password.request') }}">Lupa password?</a>
+                    --}}
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%" data-loading-label="Masuk...">Masuk</button>

@@ -32,7 +32,10 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
-        'role',
+        // 'role' TIDAK boleh di sini: role = hak istimewa. Kalau ada, satu
+        // `User::create($request->all())` di kode masa depan = eskalasi
+        // superadmin dadakan. Penentuan role hanya lewat forceCreate di
+        // seeder dan UserManagementController (superadmin).
     ];
 
     protected $hidden = [

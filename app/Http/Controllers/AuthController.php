@@ -8,7 +8,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -25,6 +27,25 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // ===== Throttle PER-AKUN (audit keamanan Des 2026) =====
+        // Route throttle:10,1 di routes/web.php hanya membatasi per IP —
+        // penyerang dengan banyak IP/VPN tetap bisa menebak satu akun tanpa
+        // batas. Ini lapis kedua:5 kegagalan per akun -> kena jeda10 menit.
+        $loginKey = 'login:'.Str::lower($credentials['login']);
+
+        if (RateLimiter::tooManyAttempts($loginKey, 5)) {
+            $seconds = RateLimiter::availableIn($loginKey);
+            $message = 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$seconds.' detik.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 429);
+            }
+
+            return back()
+                ->withErrors(['login' => $message])
+                ->onlyInput('login');
+        }
+
         // cari user by email atau no HP
         $user = User::where('email', $credentials['login'])
             ->orWhere('phone', $credentials['login'])
@@ -35,6 +56,10 @@ class AuthController extends Controller
         $remember = $request->boolean('remember') && $this->hasRememberTokenColumn();
 
         if (! $user || ! $this->attemptLogin($user->email, $credentials['password'], $remember)) {
+            // catat kegagalan (kedaluwarsa600 detik) — hit juga saat akun tidak
+            // ada supaya penyerang tidak bisa membedakan "akun ada/tidak ada"
+            RateLimiter::hit($loginKey, 600);
+
             $message = 'Email / No. WhatsApp atau password salah.';
 
             // dipanggil dari halaman statis (public/login.html) lewat fetch
@@ -46,6 +71,9 @@ class AuthController extends Controller
                 ->withErrors(['login' => $message])
                 ->onlyInput('login');
         }
+
+        // login sukses -> hapus catatan gagal untuk akun ini
+        RateLimiter::clear($loginKey);
 
         $request->session()->regenerate();
 
@@ -82,7 +110,8 @@ class AuthController extends Controller
             'email' => $data['email'],
             'phone' => $data['phone'],
             'password' => $data['password'], // otomatis hash
-            'role' => 'customer',
+            // 'role' tidak diisi: sengaja di luar $fillable, kolom ms_users.role
+            // punya DEFAULT 'customer' di database (lihat migration & SQL manual)
         ]);
 
         // Registrasi TIDAK langsung login: user diarahkan ke dashboard dalam

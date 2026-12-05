@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +18,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // alias middleware role -> dipakai: Route::middleware('role:superadmin')
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+        ]);
+
+        // ===== KEAMANAN (audit Des 2026) =====
+        // AuthenticateSession: bandingkan hash password di sesi dengan hash
+        // terbaru di database pada TIAP request. Kalau password diganti
+        // (oleh user sendiri, reset superadmin, atau admin), sesi lain di
+        // perangkat/laptop berikutnya otomatis logout pada request berikutnya.
+        // Sesi lama yang dibuat sebelum middleware ini aktif tidak langsung
+        // dibuang — hash sesinya diisi saat request pertama (migrasi mulus).
+        $middleware->web(append: [
+            AuthenticateSession::class,
+            SecurityHeaders::class,
         ]);
 
         // user sudah login tapi buka /login atau /register -> kembalikan ke halamannya
