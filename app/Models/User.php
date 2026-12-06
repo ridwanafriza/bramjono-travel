@@ -106,4 +106,13 @@ class User extends Authenticatable
     {
         return in_array($this->role, ['administrator', 'admin'], true);
     }
+
+    /**
+     * Akun yang boleh diubah lewat panel kelola pengguna: admin & superadmin.
+     * Superadmin ikut supaya akun superadmin bisa pulih kalau lupa password.
+     */
+    public function isManageable(): bool
+    {
+        return $this->isAdmin() || $this->isSuperadmin();
+    }
 }

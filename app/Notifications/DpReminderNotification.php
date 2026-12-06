@@ -32,6 +32,10 @@ class DpReminderNotification extends Notification
 
     public const KIND_BATAL = 'batal';
 
+    public const KIND_KEDALUWARSA = 'kedaluwarsa';
+
+    public const KIND_KEDALUWARSA_ADMIN = 'kedaluwarsa_admin';
+
     public Booking $booking;
 
     public string $kind;
@@ -112,6 +116,20 @@ class DpReminderNotification extends Notification
                 'Hubungi admin bila ada pertanyaan.',
                 "Pesanan {$kode} Dibatalkan",
                 route('booking.history'),
+            ],
+            self::KIND_KEDALUWARSA => [
+                'Pesanan Kedaluwarsa',
+                "Pesanan {$kode} ({$paket}) dengan jadwal {$tanggal} dibatalkan otomatis karena belum ".
+                'diverifikasi admin dalam 3 hari. Kursi sudah dilepas. Silakan pesan ulang atau hubungi admin.',
+                "Pesanan {$kode} Kedaluwarsa",
+                route('booking.history'),
+            ],
+            self::KIND_KEDALUWARSA_ADMIN => [
+                'Booking Kedaluwarsa Otomatis',
+                "Pesanan {$kode} ({$paket}) jadwal {$tanggal} dibatalkan otomatis karena tidak diverifikasi ".
+                'dalam 3 hari. Kursi sudah dilepas kembali ke kuota.',
+                "Booking Kedaluwarsa Otomatis — {$kode}",
+                route('admin.bookings.detail', $booking),
             ],
             default => [
                 'Notifikasi Bramjono',

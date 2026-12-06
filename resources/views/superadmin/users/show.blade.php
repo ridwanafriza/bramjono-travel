@@ -13,7 +13,7 @@
             </p>
         </div>
         <div style="display: flex; gap: 8px">
-            @if ($user->isAdmin())
+            @if ($user->isManageable())
                 <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Edit</a>
             @endif
             <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Kembali</a>
@@ -56,7 +56,7 @@
     </div>
 
     <div style="display: flex; gap: 10px; margin-top: 18px">
-        @if ($user->isAdmin())
+        @if ($user->isManageable())
             <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Ubah Data</a>
         @endif
         <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Daftar Pengguna</a>

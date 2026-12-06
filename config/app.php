@@ -63,9 +63,11 @@ return [
     | will be used by the PHP date and date-time functions. The timezone
     | is set to "UTC" by default as it is suitable for most use cases.
     |
+    | Bramjono beroperasi di WIB. Jadwal (today(), H-x pengingat DP, jam
+    | scheduler) harus dihitung dalam waktu lokal, bukan UTC.
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------

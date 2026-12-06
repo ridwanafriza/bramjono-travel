@@ -96,7 +96,7 @@
                             {{-- Lihat membuka modal detail milik baris ini (render server-side) --}}
                             <button type="button" class="btn btn-outline"
                                 data-modal-open="user-detail-{{ $item->id }}">Lihat</button>
-                            @if ($item->isAdmin())
+                            @if ($item->isManageable())
                                 @php
                                     // data baris untuk form modal Edit, diisi JS
                                     // dari atribut data-form

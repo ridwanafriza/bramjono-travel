@@ -209,6 +209,40 @@ class DpReminderTest extends TestCase
         $this->assertCount(0, $booking->user->notifications()->get());
     }
 
+    public function test_unverified_booking_older_than_three_days_is_cancelled(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $booking = $this->makeDpBooking(30, ['status_booking' => 'menunggu_verifikasi']);
+        $booking->forceFill(['created_at' => now()->subDays(4)])->save();
+
+        // kursi ditahan sebelum dibatalkan
+        $this->assertSame(2, $booking->schedule->hitungKursiTerisi());
+
+        $this->runCommand();
+
+        $fresh = $booking->fresh();
+        $this->assertSame('dibatalkan', $fresh->status_booking);
+        $this->assertStringContainsString('tidak diverifikasi', (string) $fresh->alasan_penolakan);
+
+        // kursi kembali ke kuota
+        $this->assertSame(0, $booking->schedule->fresh()->hitungKursiTerisi());
+
+        $customerKinds = $booking->user->notifications()->get()->pluck('data.kind');
+        $this->assertContains('kedaluwarsa', $customerKinds->all());
+
+        $this->assertSame('kedaluwarsa_admin', $admin->fresh()->notifications()->first()->data['kind']);
+    }
+
+    public function test_fresh_unverified_booking_is_not_cancelled(): void
+    {
+        $booking = $this->makeDpBooking(30, ['status_booking' => 'menunggu_verifikasi']);
+
+        $this->runCommand();
+
+        $this->assertSame('menunggu_verifikasi', $booking->fresh()->status_booking);
+        $this->assertCount(0, $booking->user->notifications()->get());
+    }
+
     public function test_rejected_pelunasan_gets_hangus_on_next_run(): void
     {
         $booking = $this->makeDpBooking(1);

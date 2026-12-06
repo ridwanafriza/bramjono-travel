@@ -11,9 +11,15 @@ use Illuminate\Console\Command;
  * Pengingat pelunasan DP, jalan tiap hari 09:00 (routes/console.php).
  * H-3 & H-2 kirim notif bell + email. H-1 yang belum lunas dibatalkan
  * otomatis — kursi lepas, customer + admin dikabari.
+ *
+ * Command yang sama juga membatalkan booking "menunggu_verifikasi" yang
+ * tak kunjung diverifikasi admin dalam 3 hari, supaya kursi tidak tertahan
+ * selamanya oleh pesanan yang tak pernah diproses.
  */
 class RemindDp extends Command
 {
+    private const BATAS_VERIFIKASI_HARI = 3;
+
     protected $signature = 'booking:remind-dp';
 
     protected $description = 'Kirim pengingat pelunasan DP (H-3 & H-2) dan hanguskan booking telat (H-1)';
@@ -86,7 +92,45 @@ class RemindDp extends Command
 
         $this->info("Reminder DP: {$reminded} terkirim, {$hangus} hangus, {$skipped} ditahan (menunggu verifikasi).");
 
+        $kedaluwarsa = $this->batalkanKedaluwarsa();
+        $this->info("Booking kedaluwarsa: {$kedaluwarsa} dibatalkan (menunggu verifikasi > ".self::BATAS_VERIFIKASI_HARI.' hari).');
+
         return self::SUCCESS;
+    }
+
+    /**
+     * Booking "menunggu_verifikasi" yang lebih tua dari batas diverifikasi
+     * dibatalkan otomatis supaya kursi kembali ke kuota.
+     */
+    private function batalkanKedaluwarsa(): int
+    {
+        $bookings = Booking::query()
+            ->with(['user', 'schedule.package'])
+            ->where('status_booking', 'menunggu_verifikasi')
+            ->where('created_at', '<=', now()->subDays(self::BATAS_VERIFIKASI_HARI))
+            ->get();
+
+        foreach ($bookings as $booking) {
+            $booking->status_booking = 'dibatalkan';
+            $booking->alasan_penolakan = 'Pesanan tidak diverifikasi admin dalam '.self::BATAS_VERIFIKASI_HARI.' hari — dibatalkan otomatis oleh sistem.';
+            $booking->save();
+
+            $booking->schedule?->syncStatus();
+
+            $booking->user?->notify(new DpReminderNotification(
+                $booking,
+                DpReminderNotification::KIND_KEDALUWARSA
+            ));
+
+            User::whereIn('role', ['administrator', 'admin', 'superadmin'])
+                ->get()
+                ->each(fn (User $admin) => $admin->notify(new DpReminderNotification(
+                    $booking,
+                    DpReminderNotification::KIND_KEDALUWARSA_ADMIN
+                )));
+        }
+
+        return $bookings->count();
     }
 
     /** Cek penanda anti-dobel di tabel notifications. */

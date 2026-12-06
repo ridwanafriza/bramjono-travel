@@ -15,7 +15,8 @@ use Illuminate\View\View;
  * khusus superadmin, dijaga middleware role:superadmin di routes/web.php.
  *
  * Aturan keamanan:
- * - hanya Administrator yang bisa diubah, tanpa mengubah role
+ * - hanya Administrator & Superadmin yang bisa diubah, tanpa mengubah role
+ *   (superadmin ikut supaya akunnya bisa pulih kalau lupa password)
  * - saat membuat akun, role harus lolos validasi in:...
  * - superadmin tidak boleh hapus akun sendiri
  * - superadmin terakhir tidak boleh dihapus (biar tidak ada yang terkunci)
@@ -63,7 +64,7 @@ class UserManagementController extends Controller
         $editId = $request->query('user');
         if ($request->query('modal') === 'edit' && is_string($editId) && ctype_digit($editId)) {
             $user = User::find($editId);
-            $editing = $user?->isAdmin() ? $user : null;
+            $editing = $user?->isManageable() ? $user : null;
         }
 
         $users = User::query()
@@ -155,7 +156,7 @@ class UserManagementController extends Controller
      */
     public function edit(User $user): View
     {
-        abort_unless($user->isAdmin(), 403);
+        abort_unless($user->isManageable(), 403);
 
         return view('superadmin.users.edit', [
             'user' => $user,
@@ -167,7 +168,7 @@ class UserManagementController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        abort_unless($user->isAdmin(), 403);
+        abort_unless($user->isManageable(), 403);
 
         try {
             $data = $request->validate([

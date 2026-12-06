@@ -11,7 +11,7 @@ class SuperadminUserManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_only_administrators_have_an_edit_action(): void
+    public function test_superadmins_can_be_edited_but_customers_cannot(): void
     {
         $superadmin = User::factory()->create(['role' => 'superadmin']);
         $otherSuperadmin = User::factory()->create(['role' => 'superadmin']);
@@ -21,28 +21,42 @@ class SuperadminUserManagementTest extends TestCase
         $this->actingAs($superadmin);
 
         $list = $this->get(route('superadmin.users.index'))->assertOk();
-        $list->assertSee('data-action="'.route('superadmin.users.update', $admin).'"', false);
 
-        foreach ([$customer, $otherSuperadmin, $superadmin] as $target) {
+        // admin & superadmin (termasuk diri sendiri) punya tombol Ubah + bisa buka form
+        foreach ([$admin, $otherSuperadmin, $superadmin] as $target) {
             $editUrl = route('superadmin.users.edit', $target);
             $updateUrl = route('superadmin.users.update', $target);
 
-            $this->get($editUrl)->assertForbidden();
-            $this->put($updateUrl, [
-                'name' => 'Data berubah',
-                'email' => $target->email,
-                'phone' => $target->phone,
-                'role' => 'administrator',
-            ])->assertForbidden();
-            $this->assertDatabaseHas('ms_users', $target->getAttributes());
-
-            $list->assertSee('user-detail-'.$target->id);
-            $list->assertDontSee('data-action="'.$updateUrl.'"', false);
-            $this->get(route('superadmin.users.show', $target))->assertOk()->assertDontSee($editUrl);
+            $list->assertSee('data-action="'.$updateUrl.'"', false);
+            $this->get($editUrl)->assertOk();
+            $this->get(route('superadmin.users.show', $target))->assertOk()->assertSee($editUrl);
             $this->get(route('superadmin.users.index', ['modal' => 'edit', 'user' => $target->id]))
                 ->assertOk()
-                ->assertViewHas('editing', fn ($editing) => $editing === null);
+                ->assertViewHas('editing', fn ($editing) => $editing?->id === $target->id);
         }
+
+        // customer tidak boleh diubah
+        $customerUpdateUrl = route('superadmin.users.update', $customer);
+        $this->get(route('superadmin.users.edit', $customer))->assertForbidden();
+        $this->put($customerUpdateUrl, [
+            'name' => 'Data berubah',
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+        ])->assertForbidden();
+        $list->assertDontSee('data-action="'.$customerUpdateUrl.'"', false);
+
+        // mengubah superadmin lain tidak mengubah role-nya
+        $this->put(route('superadmin.users.update', $otherSuperadmin), [
+            'name' => 'Superadmin Baru',
+            'email' => $otherSuperadmin->email,
+            'phone' => $otherSuperadmin->phone,
+            'role' => 'customer',
+        ])->assertRedirect(route('superadmin.users.index'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('ms_users', [
+            'id' => $otherSuperadmin->id,
+            'name' => 'Superadmin Baru',
+            'role' => 'superadmin',
+        ]);
 
         foreach ([$customer, $otherSuperadmin] as $target) {
             $deleteUrl = route('superadmin.users.destroy', $target);
