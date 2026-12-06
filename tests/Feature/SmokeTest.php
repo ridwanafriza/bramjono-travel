@@ -71,6 +71,9 @@ class SmokeTest extends TestCase
         // registrasi tidak boleh auto-login
         $this->assertGuest();
 
+        // role hasil registrasi harus 'customer' (tidak bisa lewat input/role mass-assignment)
+        $this->assertSame('customer', User::where('email', 'uji.register@example.com')->first()->role);
+
         // setelah isi kredensial di halaman login, customer langsung ke beranda
         $this->post('/login', [
             'login' => 'uji.register@example.com',

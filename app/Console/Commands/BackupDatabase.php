@@ -52,7 +52,8 @@ class BackupDatabase extends Command
         }
 
         $target = $directory.'/backup-'.date('Y-m-d_H-i-s').'.sql.gz';
-        $binary = env('MYSQL_DUMP_PATH', 'mysqldump');
+        // lewat config, bukan env(): saat `config:cache` aktif env() kosong di produksi
+        $binary = $config['dump_path'] ?? 'mysqldump';
 
         // MYSQL_PWD lewat env supaya password tidak muncul di daftar proses.
         $command = [
@@ -101,20 +102,32 @@ class BackupDatabase extends Command
             return self::FAILURE;
         }
 
+        // Disk penuh membuat gzwrite gagal tapi mysqldump tetap exit 0; tanpa cek
+        // ini backup rusak dilaporkan "berhasil". Pipe tetap dibaca sampai habis
+        // supaya mysqldump tidak menggantung di proc_close.
+        $writeFailed = false;
+
         while (! feof($pipes[1])) {
             $chunk = fread($pipes[1], 1024 * 512);
 
-            if ($chunk !== false && $chunk !== '') {
-                gzwrite($gzip, $chunk);
+            if ($chunk !== false && $chunk !== '' && ! $writeFailed) {
+                $writeFailed = gzwrite($gzip, $chunk) === false;
             }
         }
 
-        gzclose($gzip);
+        $closed = gzclose($gzip);
         fclose($pipes[1]);
 
         $stderr = trim((string) stream_get_contents($pipes[2]));
         fclose($pipes[2]);
         $exitCode = proc_close($process);
+
+        if ($writeFailed || ! $closed) {
+            @unlink($target);
+            $this->error("Gagal menulis file backup (disk penuh?): {$target}");
+
+            return self::FAILURE;
+        }
 
         if ($exitCode !== 0) {
             @unlink($target);

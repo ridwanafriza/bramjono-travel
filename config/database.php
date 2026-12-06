@@ -59,6 +59,9 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // lokasi mysqldump untuk `php artisan db:backup`; dibaca lewat config
+            // supaya tetap ada saat `config:cache` (env() jadi null di produksi)
+            'dump_path' => env('MYSQL_DUMP_PATH', 'mysqldump'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -79,6 +82,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // lihat catatan dump_path di blok mysql
+            'dump_path' => env('MYSQL_DUMP_PATH', 'mysqldump'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
