@@ -36,3 +36,7 @@ audit-db.md
 db_transwisata_live.sql
 db_transwisata_test.sql
 masukan.md
+# skill agent yang diinstal (impeccable dkk) — jangan masuk git
+/.opencode/
+/.impeccable/
+/PRODUCT.md
