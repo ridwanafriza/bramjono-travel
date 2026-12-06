@@ -14,7 +14,7 @@
 
     <div class="form-card" style="max-width: 900px">
         {{-- field sama dengan modal Edit di halaman index --}}
-        <form method="POST" action="{{ route('admin.packages.update', $package) }}" enctype="multipart/form-data">
+        <form method="POST" data-loading-form action="{{ route('admin.packages.update', $package) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 

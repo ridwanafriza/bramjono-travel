@@ -21,6 +21,7 @@
                 <img
                   src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1800&q=80"
                   alt="Hiace"
+                  loading="lazy" decoding="async" data-shimmer
                 />
               </div>
               <div class="card-body">
@@ -35,6 +36,7 @@
                 <img
                   src="https://images.unsplash.com/photo-1616789916106-d5d90c134a6b?auto=format&fit=crop&w=1800&q=80"
                   alt="Elf"
+                  loading="lazy" decoding="async" data-shimmer
                 />
               </div>
               <div class="card-body">
@@ -49,6 +51,7 @@
                 <img
                   src="https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1800&q=80"
                   alt="Bus/Minibus"
+                  loading="lazy" decoding="async" data-shimmer
                 />
               </div>
               <div class="card-body">

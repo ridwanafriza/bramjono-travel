@@ -19,7 +19,8 @@
     <div class="form-card" style="max-width: 900px">
         @if ($package->foto_destinasi_url)
             <div class="foto-preview" style="max-width: 100%; margin-bottom: 18px">
-                <img src="{{ $package->foto_destinasi_url }}" alt="Foto destinasi {{ $package->nama_paket }}" style="height: 280px">
+                <img src="{{ $package->foto_destinasi_url }}" alt="Foto destinasi {{ $package->nama_paket }}"
+                    loading="lazy" decoding="async" data-shimmer style="height: 280px">
             </div>
         @endif
 

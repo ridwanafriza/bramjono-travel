@@ -3216,3 +3216,38 @@ input.input-error {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* =========================================================
+   Skeleton ringan untuk gambar (shimmer placeholder)
+   ---------------------------------------------------------
+   Aktif selama <img data-shimmer> belum selesai dimuat;
+   JS menambahkan class .is-loaded setelah load/error sehingga
+   animasi hilang dan gambar tampil normal. Dipakai di halaman
+   galeri & katalog paket — kartunya berukuran tetap via CSS
+   (card-img 210px, gallery-wall 220px), jadi tidak ada
+   layout shift saat gambar menyusul dimuat.
+   ========================================================= */
+img[data-shimmer] {
+  background-color: #e9ecef;
+  background-image: linear-gradient(100deg, #e9ecef 40%, #f4f5f6 50%, #e9ecef 60%);
+  background-size: 200% 100%;
+  animation: img-shimmer 1.4s linear infinite;
+}
+img[data-shimmer].is-loaded {
+  background-color: transparent;
+  background-image: none;
+  animation: none;
+}
+@keyframes img-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-shimmer] {
+    animation: none;
+  }
+}

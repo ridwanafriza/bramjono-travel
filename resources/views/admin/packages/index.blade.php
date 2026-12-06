@@ -86,6 +86,7 @@
                             <div style="display: flex; align-items: center; gap: 10px">
                                 @if ($package->foto_destinasi_url)
                                     <img src="{{ $package->foto_destinasi_url }}" alt="Foto {{ $package->nama_paket }}"
+                                        loading="lazy" decoding="async"
                                         style="width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex-shrink: 0">
                                 @endif
                                 <strong>{{ $package->nama_paket }}</strong>
@@ -141,6 +142,7 @@
             <div style="display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px">
                 @if ($package->foto_destinasi_url)
                     <img src="{{ $package->foto_destinasi_url }}" alt="Foto {{ $package->nama_paket }}"
+                        loading="lazy" decoding="async"
                         style="width: 92px; height: 92px; object-fit: cover; border-radius: 8px; flex-shrink: 0">
                 @endif
                 <div>
@@ -236,7 +238,7 @@
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Paket" :wide="true"
         :auto-open="request('modal') === 'create'">
-        <form method="POST" action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
+        <form method="POST" data-loading-form action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
             @csrf
             {{-- penanda asal submit: kalau gagal validasi, redirect balik ke
                  ?modal=create supaya modal ini tampil lagi --}}
@@ -263,7 +265,7 @@
         :auto-open="request('modal') === 'edit' && $editing !== null">
         {{-- action diisi JS saat tombol Edit diklik; setelah gagal validasi
              action diisi server dari $editing --}}
-        <form method="POST" action="{{ $editing ? route('admin.packages.update', $editing) : '' }}"
+        <form method="POST" data-loading-form action="{{ $editing ? route('admin.packages.update', $editing) : '' }}"
             enctype="multipart/form-data">
             @csrf
             @method('PUT')

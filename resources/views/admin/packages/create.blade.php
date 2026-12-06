@@ -14,7 +14,7 @@
 
     <div class="form-card" style="max-width: 900px">
         {{-- field sama dengan modal Tambah di halaman index --}}
-        <form method="POST" action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
+        <form method="POST" data-loading-form action="{{ route('admin.packages.store') }}" enctype="multipart/form-data">
             @csrf
 
             <div class="form-grid">

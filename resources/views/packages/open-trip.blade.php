@@ -22,6 +22,7 @@
                   <img
                     src="{{ $package->foto_destinasi_url ?: 'https://images.unsplash.com/photo-1788877667927-671cc0d34091?auto=format&fit=crop&w=1800&q=80' }}"
                     alt="{{ $package->nama_paket }}"
+                    loading="lazy" decoding="async" data-shimmer
                   />
                 </div>
                 <div class="card-body">

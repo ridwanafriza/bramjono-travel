@@ -49,6 +49,7 @@
                   <img
                     src="{{ $package->foto_destinasi_url ?: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=1800&q=80' }}"
                     alt="{{ $package->nama_paket }}"
+                    loading="lazy" decoding="async" data-shimmer
                   />
                 </div>
                 <div class="card-body">
@@ -213,6 +214,7 @@
             <img
               src="https://images.unsplash.com/photo-1522199873717-bc67b1a5e32b?auto=format&fit=crop&w=1600&q=80"
               alt="Custom Travel"
+              loading="lazy" decoding="async" data-shimmer
             />
           </div>
         </div>

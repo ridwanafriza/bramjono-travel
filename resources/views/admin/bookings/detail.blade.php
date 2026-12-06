@@ -192,7 +192,7 @@
 
                 @if ($pelunasan->status === 'menunggu_verifikasi')
                     <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start">
-                        <form method="POST" action="{{ route('admin.pelunasan.verify', $pelunasan) }}">
+                        <form method="POST" data-loading-form action="{{ route('admin.pelunasan.verify', $pelunasan) }}">
                             @csrf
                             @method('PUT')
                             <button class="btn btn-primary" type="submit"
@@ -201,7 +201,7 @@
                                 data-confirm-label="Ya, Verifikasi Pelunasan">Verifikasi Pelunasan</button>
                         </form>
 
-                        <form method="POST" action="{{ route('admin.pelunasan.reject', $pelunasan) }}"
+                        <form method="POST" data-loading-form action="{{ route('admin.pelunasan.reject', $pelunasan) }}"
                             style="display: inline">
                             @csrf
                             @method('PUT')
@@ -222,7 +222,7 @@
         {{-- Aksi Tandai Selesai: hanya untuk pesanan yang sudah disetujui --}}
         @if ($booking->status_booking === 'disetujui')
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start">
-                <form method="POST" action="{{ route('admin.bookings.selesai', $booking) }}">
+                <form method="POST" data-loading-form action="{{ route('admin.bookings.selesai', $booking) }}">
                     @csrf
                     @method('PUT')
                     <button class="btn btn-primary" type="submit"
@@ -243,7 +243,7 @@
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">
                 {{-- Verifikasi --}}
                 @if ($booking->status_pembayaran !== 'belum_dp' && $booking->bukti_transfer)
-                    <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}">
+                    <form method="POST" data-loading-form action="{{ route('admin.bookings.verify', $booking) }}">
                         @csrf
                         @method('PUT')
 
@@ -265,7 +265,7 @@
                 @endif
 
                 {{-- Tolak --}}
-                <form method="POST" action="{{ route('admin.bookings.reject', $booking) }}"
+                <form method="POST" data-loading-form action="{{ route('admin.bookings.reject', $booking) }}"
                     style="display: inline">
                     @csrf
                     @method('PUT')
@@ -290,7 +290,7 @@
              customer sebagai "Alasan pembatalan". --}}
         @if (in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true))
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">
-                <form method="POST" action="{{ route('admin.bookings.batal', $booking) }}"
+                <form method="POST" data-loading-form action="{{ route('admin.bookings.batal', $booking) }}"
                     style="display: inline">
                     @csrf
                     @method('PUT')

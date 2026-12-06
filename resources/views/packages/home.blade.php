@@ -40,7 +40,8 @@
             <a class="service-card" href="{{ route('packages.paket-travel') }}">
               <img
                 src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&fm=jpg&q=82&w=1800"
-                alt="Paket Travel" />
+                alt="Paket Travel"
+                loading="lazy" decoding="async" data-shimmer />
               <div>
                 <span class="service-number">01</span>
                 <h3>Paket Travel</h3>
@@ -53,7 +54,8 @@
             <a class="service-card" href="{{ route('packages.open-trip') }}">
               <img
                 src="https://images.unsplash.com/photo-1788877667927-671cc0d34091?auto=format&fit=crop&fm=jpg&q=82&w=1800"
-                alt="Open Trip" />
+                alt="Open Trip"
+                loading="lazy" decoding="async" data-shimmer />
               <div>
                 <span class="service-number">02</span>
                 <h3>Open Trip</h3>
@@ -66,7 +68,8 @@
             <a class="service-card" href="{{ route('packages.custom-travel') }}">
               <img
                 src="https://images.unsplash.com/photo-1691549426935-1fa2699f9575?auto=format&fit=crop&fm=jpg&q=82&w=1600"
-                alt="Custom Travel" />
+                alt="Custom Travel"
+                loading="lazy" decoding="async" data-shimmer />
               <div>
                 <span class="service-number">03</span>
                 <h3>Custom Travel</h3>
@@ -95,6 +98,7 @@
                   <img
                     src="{{ $package->foto_destinasi_url ?: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1800&q=80' }}"
                     alt="{{ $package->nama_paket }}"
+                    loading="lazy" decoding="async" data-shimmer
                   />
                 </div>
                 <div class="card-body">

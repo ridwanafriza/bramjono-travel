@@ -35,7 +35,8 @@
             <div class="gallery-wall">
                 @forelse ($items as $item)
                     <article>
-                        <img src="{{ $item->foto_url }}" alt="{{ $item->judul }}">
+                        <img src="{{ $item->foto_url }}" alt="{{ $item->judul }}"
+                            loading="lazy" decoding="async" data-shimmer>
                         <div>
                             <span>{{ $item->kategori_label }}</span>
                             <h3>{{ $item->judul }}</h3>

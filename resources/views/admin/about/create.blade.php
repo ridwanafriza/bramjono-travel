@@ -13,7 +13,7 @@
     </div>
 
     <div class="form-card" style="max-width: 900px">
-        <form method="POST" action="{{ route('admin.about.store') }}" enctype="multipart/form-data">
+        <form method="POST" data-loading-form action="{{ route('admin.about.store') }}" enctype="multipart/form-data">
             @csrf
 
             <div class="form-grid">

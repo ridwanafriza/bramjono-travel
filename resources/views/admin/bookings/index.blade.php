@@ -361,7 +361,7 @@
 
             @if ($booking->status_booking === 'menunggu_verifikasi')
                 {{-- Alasan penolakan dibuat lebar penuh di atas tombol agar rapi --}}
-                <form id="reject-form-{{ $booking->id }}" method="POST"
+                <form id="reject-form-{{ $booking->id }}" data-loading-form method="POST"
                     action="{{ route('admin.bookings.reject', $booking) }}">
                     @csrf
                     @method('PUT')
@@ -376,7 +376,7 @@
                 </form>
 
                 {{-- Form pembatalan (revisi: hanya admin yang bisa batal) --}}
-                <form id="cancel-form-{{ $booking->id }}" method="POST"
+                <form id="cancel-form-{{ $booking->id }}" data-loading-form method="POST"
                     action="{{ route('admin.bookings.batal', $booking) }}">
                     @csrf
                     @method('PUT')
@@ -406,7 +406,7 @@
                 {{-- Tombol Verifikasi & Tolak sejajar dalam satu baris --}}
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px">
                     @if ($booking->status_pembayaran !== 'belum_dp' && $booking->bukti_transfer)
-                        <form method="POST" action="{{ route('admin.bookings.verify', $booking) }}">
+                        <form method="POST" data-loading-form action="{{ route('admin.bookings.verify', $booking) }}">
                             @csrf
                             @method('PUT')
                             <button class="btn btn-primary" type="submit"
@@ -435,7 +435,7 @@
             @elseif ($booking->status_booking === 'disetujui')
                 {{-- Tandai Selesai manual oleh admin --}}
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px">
-                    <form method="POST" action="{{ route('admin.bookings.selesai', $booking) }}">
+                    <form method="POST" data-loading-form action="{{ route('admin.bookings.selesai', $booking) }}">
                         @csrf
                         @method('PUT')
                         <button class="btn btn-primary" type="submit"
@@ -449,7 +449,7 @@
                 </div>
 
                 {{-- Batalkan oleh admin (revisi: customer tidak bisa batal sendiri) --}}
-                <form id="cancel-form-{{ $booking->id }}" method="POST"
+                <form id="cancel-form-{{ $booking->id }}" data-loading-form method="POST"
                     action="{{ route('admin.bookings.batal', $booking) }}">
                     @csrf
                     @method('PUT')

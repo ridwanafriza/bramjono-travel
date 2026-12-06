@@ -71,6 +71,7 @@
                         <td>
                             @if ($item->foto_url)
                                 <img src="{{ $item->foto_url }}" alt="{{ $item->judul }}"
+                                    loading="lazy" decoding="async"
                                     style="width: 84px; height: 56px; object-fit: cover; border-radius: 8px">
                             @else
                                 <span class="muted">-</span>
@@ -126,7 +127,7 @@
     {{-- ===== Modal Tambah ===== --}}
     <x-modal id="modal-create" title="Tambah Foto Galeri" :wide="true"
         :auto-open="request('modal') === 'create'">
-        <form method="POST" action="{{ route('admin.gallery.store') }}" enctype="multipart/form-data">
+        <form method="POST" data-loading-form action="{{ route('admin.gallery.store') }}" enctype="multipart/form-data">
             @csrf
             {{-- penanda asal submit: kalau gagal validasi, redirect balik ke
                  ?modal=create supaya modal ini tampil lagi --}}
@@ -156,7 +157,7 @@
         :auto-open="request('modal') === 'edit' && $editing !== null">
         {{-- action diisi JS saat tombol Edit diklik; setelah gagal validasi
              action diisi server dari $editing --}}
-        <form method="POST" action="{{ $editing ? route('admin.gallery.update', $editing) : '' }}"
+        <form method="POST" data-loading-form action="{{ $editing ? route('admin.gallery.update', $editing) : '' }}"
             enctype="multipart/form-data">
             @csrf
             @method('PUT')

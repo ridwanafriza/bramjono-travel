@@ -111,13 +111,33 @@ document.addEventListener("DOMContentLoaded", () => {
   setupHomeChoices();
   refreshIcons();
 
-  // loading state form auth: tombol disabled + teks berubah saat dikirim
+  // loading state form: tombol disabled + teks berubah saat dikirim
+  // (mencegah submit dobel — khususnya form booking & unggah bukti transfer)
   document.querySelectorAll("form[data-loading-form]").forEach((form) => {
     form.addEventListener("submit", () => {
-      const btn = form.querySelector('button[type="submit"]');
+      // tombol bisa berada di LUAR form (atribut form="..."), mis. tombol
+      // Tolak/Batalkan pada tabel pemesanan admin
+      const btn =
+        form.querySelector('button[type="submit"]') ||
+        (form.id &&
+          document.querySelector(
+            `button[type="submit"][form="${form.id}"]`
+          ));
       if (!btn || btn.disabled) return;
       btn.disabled = true;
       btn.textContent = btn.dataset.loadingLabel || "Memproses...";
     });
+  });
+
+  // skeleton ringan untuk gambar: sembunyikan efek shimmer setelah
+  // gambar selesai dimuat (atau gagal), lewat atribut data-shimmer
+  document.querySelectorAll("img[data-shimmer]").forEach((img) => {
+    const markLoaded = () => img.classList.add("is-loaded");
+    if (img.complete) {
+      markLoaded();
+    } else {
+      img.addEventListener("load", markLoaded, { once: true });
+      img.addEventListener("error", markLoaded, { once: true });
+    }
   });
 });

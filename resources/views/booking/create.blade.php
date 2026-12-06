@@ -18,7 +18,7 @@
         <section class="section">
             <div class="container booking-layout">
                 {{-- Kolom kiri: Form pemesanan --}}
-                <form method="POST" action="{{ route('booking.store') }}" enctype="multipart/form-data" class="form-card">
+                <form method="POST" data-loading-form action="{{ route('booking.store') }}" enctype="multipart/form-data" class="form-card">
                     @csrf
 
                     <input type="hidden" name="package_id" value="{{ $package->id }}">
@@ -158,7 +158,7 @@
                     </div>
 
                     <div style="display: flex; gap: 10px; margin-top: 18px">
-                        <button class="btn btn-primary" type="submit">
+                        <button class="btn btn-primary" type="submit" data-loading-label="Memesan...">
                             Kirim Pemesanan <i data-lucide="arrow-right"></i>
                         </button>
                         <a class="btn btn-outline" href="{{ route('packages.show', $package) }}">

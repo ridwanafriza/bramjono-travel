@@ -74,7 +74,7 @@
 
                     {{-- Form pelunasan (hanya bila belum ada yang menunggu verifikasi) --}}
                     @if (! $adaMenunggu && $sisa > 0 && $hari !== null && $hari > 1)
-                        <form method="POST" action="{{ route('booking.payRemaining.store', $booking) }}"
+                        <form method="POST" data-loading-form action="{{ route('booking.payRemaining.store', $booking) }}"
                             enctype="multipart/form-data">
                             @csrf
 
@@ -102,7 +102,7 @@
                             </div>
 
                             <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap">
-                                <button class="btn btn-primary" type="submit">
+                                <button class="btn btn-primary" type="submit" data-loading-label="Mengirim Bukti...">
                                     Kirim Bukti Pelunasan <i data-lucide="arrow-right"></i>
                                 </button>
                                 <a class="btn btn-outline" href="{{ route('booking.history') }}">Kembali ke Pesanan</a>
