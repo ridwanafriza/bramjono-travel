@@ -8,7 +8,8 @@
                       gagal validasi)
       $requirePhoto = foto wajib diisi (true untuk modal Tambah)
 
-    Foto wajib WebP; saat edit, file baru opsional (foto lama dipertahankan).
+    Foto wajib gambar (JPG/JPEG/PNG/WebP); saat edit, file baru opsional
+    (foto lama dipertahankan).
 --}}
 @php
     $editing = $editing ?? null;
@@ -58,10 +59,12 @@
 </label>
 
 <label class="full">
-    Foto (WebP) @if ($requirePhoto)<span style="color: #dc2626">*</span>@endif
-    <input type="file" name="foto" accept="image/webp,.webp" data-foto-input @if ($requirePhoto) required @endif>
+    Foto (JPG/JPEG/PNG/WebP) @if ($requirePhoto)<span style="color: #dc2626">*</span>@endif
+    <input type="file" name="foto"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        data-foto-input @if ($requirePhoto) required @endif>
     <small class="muted">
-        Hanya file WebP, maksimal 4 MB.
+        Format JPG, JPEG, PNG, atau WebP, maksimal 4 MB.
         @if (! $requirePhoto) Unggah file baru untuk mengganti foto lama. @endif
     </small>
     @if ($useOld)

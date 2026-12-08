@@ -7,6 +7,7 @@ use App\Models\GalleryItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -33,6 +34,26 @@ class AdminAboutGalleryTest extends TestCase
         return UploadedFile::fake()->createWithContent($name, $content);
     }
 
+    /**
+     * JPEG minimal 1x1.
+     */
+    private function fakeJpg(string $name = 'foto.jpg'): UploadedFile
+    {
+        $content = base64_decode(
+            '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=='
+        );
+
+        return UploadedFile::fake()->createWithContent($name, $content);
+    }
+
+    /**
+     * Bukan gambar: ekstensi .txt membuat rule `image` gagal.
+     */
+    private function fakeNonImage(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('dokumen.txt', 'ini bukan gambar');
+    }
+
     private function admin(): User
     {
         return User::factory()->create(['role' => 'administrator']);
@@ -43,65 +64,33 @@ class AdminAboutGalleryTest extends TestCase
         return User::factory()->create(['role' => 'superadmin']);
     }
 
-    public function test_admin_can_create_about_profile_with_webp(): void
+    /** @param  array<string, mixed>  $overrides */
+    private function galleryPayload(array $overrides = []): array
     {
-        $this->actingAs($this->admin())
-            ->post(route('admin.about.store'), [
-                'hero_judul' => 'Judul Hero',
-                'hero_deskripsi' => 'Deskripsi hero.',
-                'tentang_judul' => 'Tentang Kami',
-                'tentang_deskripsi' => 'Isi tentang.',
-                'foto_hero' => $this->fakeWebp('hero.webp'),
-                'foto_story' => $this->fakeWebp('story.webp'),
-            ])
-            ->assertRedirect(route('admin.about.index'));
-
-        $about = AboutProfile::firstOrFail();
-
-        $this->assertSame('Judul Hero', $about->hero_judul);
-        Storage::disk('public')->assertExists($about->foto_hero);
-        Storage::disk('public')->assertExists($about->foto_story);
+        return array_merge([
+            'judul' => 'Foto Bromo',
+            'deskripsi' => 'Sunrise.',
+            'kategori' => 'trip',
+            'urutan' => 1,
+            'is_active' => '1',
+            'foto' => $this->fakeJpg('bromo.jpg'),
+        ], $overrides);
     }
 
-    public function test_non_webp_about_photo_is_rejected(): void
+    /** @param  array<string, mixed>  $attributes */
+    private function makeGalleryItem(array $attributes = []): GalleryItem
     {
-        $this->actingAs($this->admin())
-            ->from(route('admin.about.create'))
-            ->post(route('admin.about.store'), [
-                'hero_judul' => 'Judul',
-                'foto_hero' => UploadedFile::fake()->createWithContent('hero.png', 'bukan gambar'),
-            ])
-            ->assertRedirect(route('admin.about.create'))
-            ->assertSessionHasErrors('foto_hero');
-
-        $this->assertDatabaseCount('ms_about_profiles', 0);
+        return GalleryItem::create(array_merge([
+            'judul' => 'Lama',
+            'kategori' => 'trip',
+            'foto' => 'gallery/lama.webp',
+            'is_active' => true,
+        ], $attributes));
     }
 
-    public function test_superadmin_can_update_and_delete_about(): void
-    {
-        $about = AboutProfile::create(['hero_judul' => 'Lama']);
-        Storage::disk('public')->put('about/lama.webp', 'lama');
-        $about->update(['foto_hero' => 'about/lama.webp']);
-
-        $this->actingAs($this->superadmin())
-            ->put(route('admin.about.update', $about), [
-                'hero_judul' => 'Baru',
-                'foto_hero' => $this->fakeWebp('baru.webp'),
-            ])
-            ->assertRedirect(route('admin.about.index'));
-
-        $about->refresh();
-
-        $this->assertSame('Baru', $about->hero_judul);
-        Storage::disk('public')->assertMissing('about/lama.webp');
-        Storage::disk('public')->assertExists($about->foto_hero);
-
-        $this->actingAs($this->superadmin())
-            ->delete(route('admin.about.destroy', $about))
-            ->assertRedirect(route('admin.about.index'));
-
-        $this->assertDatabaseCount('ms_about_profiles', 0);
-    }
+    // =====================================================================
+    // Halaman publik — tetap dibaca dari database
+    // =====================================================================
 
     public function test_public_about_page_reads_from_database(): void
     {
@@ -116,121 +105,6 @@ class AdminAboutGalleryTest extends TestCase
             ->assertSee('Hero dari DB')
             ->assertSee('Tentang dari DB')
             ->assertSee('2021');
-    }
-
-    public function test_admin_can_create_gallery_item_with_webp(): void
-    {
-        $this->actingAs($this->admin())
-            ->post(route('admin.gallery.store'), [
-                'judul' => 'Foto Bromo',
-                'deskripsi' => 'Sunrise.',
-                'kategori' => 'trip',
-                'urutan' => 1,
-                'is_active' => '1',
-                'foto' => $this->fakeWebp('bromo.webp'),
-            ])
-            ->assertRedirect(route('admin.gallery.index'));
-
-        $item = GalleryItem::firstOrFail();
-
-        $this->assertSame('Foto Bromo', $item->judul);
-        $this->assertSame('trip', $item->kategori);
-        Storage::disk('public')->assertExists($item->foto);
-    }
-
-    public function test_gallery_requires_webp_on_create(): void
-    {
-        $this->actingAs($this->admin())
-            ->post(route('admin.gallery.store'), [
-                'judul' => 'Foto',
-                'kategori' => 'trip',
-                'modal' => 'create',
-                'foto' => UploadedFile::fake()->createWithContent('foto.png', 'bukan gambar'),
-            ])
-            ->assertRedirect(route('admin.gallery.index', ['modal' => 'create']))
-            ->assertSessionHasErrors('foto');
-
-        $this->assertDatabaseCount('ms_gallery_items', 0);
-    }
-
-    public function test_invalid_gallery_photo_on_edit_reopens_modal(): void
-    {
-        $item = GalleryItem::create([
-            'judul' => 'Lama',
-            'kategori' => 'trip',
-            'foto' => 'gallery/lama.webp',
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($this->admin())
-            ->put(route('admin.gallery.update', $item), [
-                'judul' => 'Baru',
-                'kategori' => 'trip',
-                'modal' => 'edit',
-                'foto' => UploadedFile::fake()->createWithContent('foto.png', 'bukan gambar'),
-            ])
-            ->assertRedirect(route('admin.gallery.index', [
-                'modal' => 'edit',
-                'gallery' => $item->id,
-            ]))
-            ->assertSessionHasErrors('foto');
-    }
-
-    public function test_admin_can_update_and_delete_gallery_item(): void
-    {
-        $item = GalleryItem::create([
-            'judul' => 'Lama',
-            'kategori' => 'trip',
-            'foto' => 'gallery/lama.webp',
-            'is_active' => true,
-        ]);
-        Storage::disk('public')->put('gallery/lama.webp', 'lama');
-
-        $this->actingAs($this->admin())
-            ->put(route('admin.gallery.update', $item), [
-                'judul' => 'Baru',
-                'kategori' => 'custom',
-                'foto' => $this->fakeWebp('baru.webp'),
-                'is_active' => '1',
-            ])
-            ->assertRedirect(route('admin.gallery.index'));
-
-        $item->refresh();
-
-        $this->assertSame('Baru', $item->judul);
-        $this->assertSame('custom', $item->kategori);
-        Storage::disk('public')->assertMissing('gallery/lama.webp');
-        Storage::disk('public')->assertExists($item->foto);
-
-        $this->actingAs($this->admin())
-            ->delete(route('admin.gallery.destroy', $item))
-            ->assertRedirect(route('admin.gallery.index'));
-
-        $this->assertDatabaseCount('ms_gallery_items', 0);
-    }
-
-    public function test_admin_content_pages_render(): void
-    {
-        $admin = $this->admin();
-
-        $this->actingAs($admin)->get(route('admin.about.index'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.about.create'))->assertOk();
-
-        $this->actingAs($admin)->get(route('admin.gallery.index'))
-            ->assertOk()
-            ->assertSee('modal-create', false)
-            ->assertSee('modal-edit', false);
-
-        $about = AboutProfile::create(['hero_judul' => 'Judul']);
-        $this->actingAs($admin)->get(route('admin.about.edit', $about))->assertOk();
-
-        GalleryItem::create([
-            'judul' => 'Foto',
-            'kategori' => 'trip',
-            'foto' => 'gallery/foto.webp',
-            'is_active' => true,
-        ]);
-        $this->actingAs($admin)->get(route('admin.gallery.index'))->assertOk();
     }
 
     public function test_public_gallery_only_shows_active_items(): void
@@ -294,5 +168,163 @@ class AdminAboutGalleryTest extends TestCase
             ->assertOk()
             ->assertSee('Foto Rental')
             ->assertDontSee('Foto Trip 1');
+    }
+
+    // =====================================================================
+    // Format foto Galeri: JPG / JPEG / PNG / WebP
+    // =====================================================================
+
+    public function test_superadmin_can_create_gallery_item_with_jpg(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.gallery.store'), $this->galleryPayload())
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $item = GalleryItem::firstOrFail();
+
+        $this->assertSame('Foto Bromo', $item->judul);
+        $this->assertSame('trip', $item->kategori);
+        $this->assertTrue(str_ends_with($item->foto, '.jpg'));
+        Storage::disk('public')->assertExists($item->foto);
+    }
+
+    public function test_gallery_accepts_webp_photo(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.gallery.store'), $this->galleryPayload([
+                'judul' => 'Foto WebP',
+                'foto' => $this->fakeWebp('bromo.webp'),
+            ]))
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $item = GalleryItem::firstOrFail();
+
+        $this->assertSame('Foto WebP', $item->judul);
+        $this->assertTrue(str_ends_with($item->foto, '.webp'));
+        Storage::disk('public')->assertExists($item->foto);
+    }
+
+    public function test_gallery_rejects_non_image_on_create(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.gallery.store'), $this->galleryPayload([
+                'modal' => 'create',
+                'foto' => $this->fakeNonImage(),
+            ]))
+            ->assertRedirect(route('admin.gallery.index', ['modal' => 'create']))
+            ->assertSessionHasErrors('foto');
+
+        $this->assertDatabaseCount('ms_gallery_items', 0);
+    }
+
+    public function test_invalid_gallery_photo_on_edit_reopens_modal(): void
+    {
+        $item = $this->makeGalleryItem();
+
+        $this->actingAs($this->superadmin())
+            ->put(route('admin.gallery.update', $item), $this->galleryPayload([
+                'judul' => 'Baru',
+                'modal' => 'edit',
+                'foto' => $this->fakeNonImage(),
+            ]))
+            ->assertRedirect(route('admin.gallery.index', [
+                'modal' => 'edit',
+                'gallery' => $item->id,
+            ]))
+            ->assertSessionHasErrors('foto');
+
+        $this->assertSame('Lama', $item->fresh()->judul);
+    }
+
+    public function test_superadmin_can_update_and_delete_gallery_item(): void
+    {
+        $item = $this->makeGalleryItem();
+        Storage::disk('public')->put('gallery/lama.webp', 'lama');
+
+        $this->actingAs($this->superadmin())
+            ->put(route('admin.gallery.update', $item), $this->galleryPayload([
+                'judul' => 'Baru',
+                'kategori' => 'custom',
+                'is_active' => '1',
+            ]))
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $item->refresh();
+
+        $this->assertSame('Baru', $item->judul);
+        $this->assertSame('custom', $item->kategori);
+        Storage::disk('public')->assertMissing('gallery/lama.webp');
+        Storage::disk('public')->assertExists($item->foto);
+
+        $this->actingAs($this->superadmin())
+            ->delete(route('admin.gallery.destroy', $item))
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $this->assertDatabaseCount('ms_gallery_items', 0);
+    }
+
+    // =====================================================================
+    // Hak akses: Galeri HANYA superadmin
+    // =====================================================================
+
+    public function test_administrator_gets_403_on_gallery_routes(): void
+    {
+        $item = $this->makeGalleryItem();
+        Storage::disk('public')->put('gallery/lama.webp', 'lama');
+
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.gallery.index'))->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.gallery.store'), $this->galleryPayload())->assertForbidden();
+        $this->actingAs($admin)
+            ->put(route('admin.gallery.update', $item), $this->galleryPayload(['judul' => 'Baru']))
+            ->assertForbidden();
+        $this->actingAs($admin)->delete(route('admin.gallery.destroy', $item))->assertForbidden();
+
+        // tidak ada satu pun yang tersimpan / terhapus
+        $this->assertSame('Lama', $item->fresh()->judul);
+        $this->assertDatabaseCount('ms_gallery_items', 1);
+        Storage::disk('public')->assertExists('gallery/lama.webp');
+    }
+
+    public function test_administrator_does_not_see_gallery_menu(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Konten Website');
+    }
+
+    public function test_superadmin_sees_gallery_menu_and_page(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Konten Website');
+
+        $this->makeGalleryItem();
+
+        $this->actingAs($this->superadmin())
+            ->get(route('admin.gallery.index'))
+            ->assertOk()
+            ->assertSee('modal-create', false)
+            ->assertSee('modal-edit', false);
+    }
+
+    // =====================================================================
+    // Panel admin About sudah dihapus (kontennya dianggap final)
+    // =====================================================================
+
+    public function test_admin_about_routes_are_removed(): void
+    {
+        foreach (['admin.about.index', 'admin.about.create', 'admin.about.store'] as $routeName) {
+            $this->assertFalse(Route::has($routeName), "Route {$routeName} seharusnya sudah dihapus.");
+        }
+    }
+
+    public function test_public_about_route_still_exists(): void
+    {
+        $this->assertTrue(Route::has('about'));
+        $this->assertTrue(Route::has('gallery'));
     }
 }

@@ -7,7 +7,7 @@
     <div class="section-head">
         <div>
             <h2 style="font-size: 26px">Galeri Website</h2>
-            <p>Kelola foto dokumentasi yang tampil di halaman /galeri. Hanya file WebP.</p>
+            <p>Kelola foto dokumentasi yang tampil di halaman /galeri. Menerima JPG, JPEG, PNG, dan WebP.</p>
         </div>
         {{-- input lewat modal, tanpa pindah halaman --}}
         <button type="button" class="btn btn-primary" data-modal-open="modal-create">+ Tambah Foto</button>
@@ -134,7 +134,7 @@
             <input type="hidden" name="modal" value="create">
 
             <p class="muted" style="margin-top: 0">
-                Unggah dokumentasi perjalanan. Foto hanya menerima file WebP.
+                Unggah dokumentasi perjalanan. Foto menerima JPG, JPEG, PNG, atau WebP.
             </p>
 
             <div class="form-grid">

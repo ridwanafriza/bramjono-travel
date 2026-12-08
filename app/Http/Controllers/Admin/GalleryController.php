@@ -125,9 +125,10 @@ class GalleryController extends Controller
             'judul' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string'],
             'kategori' => ['required', Rule::in(array_keys(GalleryItem::KATEGORI_LABELS))],
+            // Format yang diizinkan: JPG / JPEG / PNG / WebP.
             'foto' => $requirePhoto
-                ? ['required', 'image', 'mimes:webp', 'mimetypes:image/webp', 'max:4096']
-                : ['nullable', 'image', 'mimes:webp', 'mimetypes:image/webp', 'max:4096'],
+                ? ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']
+                : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'urutan' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ], [
@@ -137,8 +138,7 @@ class GalleryController extends Controller
             'kategori.in' => 'Kategori tidak valid.',
             'foto.required' => 'Foto wajib diunggah.',
             'foto.image' => 'Foto harus berupa gambar.',
-            'foto.mimes' => 'Foto harus berformat WebP.',
-            'foto.mimetypes' => 'Foto harus berformat WebP.',
+            'foto.mimes' => 'Foto harus berformat JPG, JPEG, PNG, atau WebP.',
             'foto.max' => 'Ukuran foto maksimal 4 MB.',
         ]);
     }

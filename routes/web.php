@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AboutController as AdminAboutController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GalleryController as AdminGalleryController;
@@ -176,9 +175,11 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     // CRUD Katalog Paket Travel
     Route::resource('packages', AdminPackageController::class)->names('packages');
 
-    // CRUD konten halaman About & Galeri (admin & superadmin)
-    Route::resource('about', AdminAboutController::class)->names('about')->except(['show']);
-    Route::resource('gallery', AdminGalleryController::class)->names('gallery')->only(['index', 'store', 'update', 'destroy']);
+    // CRUD konten halaman About & Galeri sudah dipindah:
+    //  - About tidak lagi punya panel admin (kontennya dianggap final),
+    //    halaman publik /tentang tetap dibaca dari tabel ms_about_profiles.
+    //  - Galeri hanya boleh diubah superadmin — lihat grup role:superadmin
+    //    tepat setelah blok ini.
 
     // CRUD Data Jadwal Trip (FR07)
     Route::resource('schedules', AdminScheduleController::class)->names('schedules');
@@ -216,4 +217,14 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
     // Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
     // Route::get('reports/pdf', [AdminReportController::class, 'pdf'])->name('reports.pdf');
     // Route::get('reports/csv', [AdminReportController::class, 'csv'])->name('reports.csv');
+});
+
+// Galeri Website — HANYA superadmin yang boleh mengubah.
+// Sengaja memakai prefix & name `admin.` yang sama supaya URL (/admin/gallery)
+// dan nama route (admin.gallery.*) tidak berubah; yang berubah hanya rule
+// role-nya: administrator kini mendapat 403.
+Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::resource('gallery', AdminGalleryController::class)
+        ->names('gallery')
+        ->only(['index', 'store', 'update', 'destroy']);
 });
