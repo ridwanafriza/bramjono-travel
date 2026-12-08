@@ -264,7 +264,7 @@ class AdminAboutGalleryTest extends TestCase
     }
 
     // =====================================================================
-    // Hak akses: Galeri HANYA superadmin
+    // Hak akses: About & Galeri HANYA superadmin
     // =====================================================================
 
     public function test_administrator_gets_403_on_gallery_routes(): void
@@ -287,20 +287,30 @@ class AdminAboutGalleryTest extends TestCase
         Storage::disk('public')->assertExists('gallery/lama.webp');
     }
 
-    public function test_administrator_does_not_see_gallery_menu(): void
+    public function test_administrator_does_not_see_konten_website_menu(): void
     {
         $this->actingAs($this->admin())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertDontSee('Konten Website');
+            ->assertDontSee('Konten Website')
+            ->assertDontSee(route('admin.about.index'), false)
+            ->assertDontSee(route('admin.gallery.index'), false);
     }
 
-    public function test_superadmin_sees_gallery_menu_and_page(): void
+    public function test_superadmin_sees_konten_website_menu(): void
     {
         $this->actingAs($this->superadmin())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Konten Website');
+            ->assertSee('Konten Website')
+            ->assertSee(route('admin.about.index'), false)
+            ->assertSee(route('admin.gallery.index'), false);
+    }
+
+    public function test_superadmin_can_open_about_and_gallery_pages(): void
+    {
+        $this->actingAs($this->superadmin())->get(route('admin.about.index'))->assertOk();
+        $this->actingAs($this->superadmin())->get(route('admin.about.create'))->assertOk();
 
         $this->makeGalleryItem();
 
@@ -312,18 +322,105 @@ class AdminAboutGalleryTest extends TestCase
     }
 
     // =====================================================================
-    // Panel admin About sudah dihapus (kontennya dianggap final)
+    // About — panel admin dipulihkan, HANYA superadmin yang boleh ubah
     // =====================================================================
 
-    public function test_admin_about_routes_are_removed(): void
+    public function test_superadmin_can_create_about_profile(): void
     {
-        foreach (['admin.about.index', 'admin.about.create', 'admin.about.store'] as $routeName) {
-            $this->assertFalse(Route::has($routeName), "Route {$routeName} seharusnya sudah dihapus.");
-        }
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.about.store'), [
+                'hero_judul' => 'Judul Hero',
+                'hero_deskripsi' => 'Deskripsi hero.',
+                'tentang_judul' => 'Tentang Kami',
+                'tentang_deskripsi' => 'Isi tentang.',
+                'foto_hero' => $this->fakeJpg('hero.jpg'),
+                'foto_story' => $this->fakeWebp('story.webp'),
+            ])
+            ->assertRedirect(route('admin.about.index'));
+
+        $about = AboutProfile::firstOrFail();
+
+        $this->assertSame('Judul Hero', $about->hero_judul);
+        $this->assertTrue(str_ends_with($about->foto_hero, '.jpg'));
+        Storage::disk('public')->assertExists($about->foto_hero);
+        Storage::disk('public')->assertExists($about->foto_story);
     }
 
-    public function test_public_about_route_still_exists(): void
+    public function test_non_image_about_photo_is_rejected(): void
     {
+        $this->actingAs($this->superadmin())
+            ->from(route('admin.about.create'))
+            ->post(route('admin.about.store'), [
+                'hero_judul' => 'Judul',
+                'foto_hero' => $this->fakeNonImage(),
+            ])
+            ->assertRedirect(route('admin.about.create'))
+            ->assertSessionHasErrors('foto_hero');
+
+        $this->assertDatabaseCount('ms_about_profiles', 0);
+    }
+
+    public function test_superadmin_can_update_and_delete_about(): void
+    {
+        $about = AboutProfile::create(['hero_judul' => 'Lama']);
+        Storage::disk('public')->put('about/lama.webp', 'lama');
+        $about->update(['foto_hero' => 'about/lama.webp']);
+
+        $this->actingAs($this->superadmin())
+            ->put(route('admin.about.update', $about), [
+                'hero_judul' => 'Baru',
+                'foto_hero' => $this->fakeJpg('baru.jpg'),
+            ])
+            ->assertRedirect(route('admin.about.index'));
+
+        $about->refresh();
+
+        $this->assertSame('Baru', $about->hero_judul);
+        Storage::disk('public')->assertMissing('about/lama.webp');
+        Storage::disk('public')->assertExists($about->foto_hero);
+
+        $this->actingAs($this->superadmin())
+            ->delete(route('admin.about.destroy', $about))
+            ->assertRedirect(route('admin.about.index'));
+
+        $this->assertDatabaseCount('ms_about_profiles', 0);
+    }
+
+    public function test_administrator_gets_403_on_about_routes(): void
+    {
+        $about = AboutProfile::create(['hero_judul' => 'Lama']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.about.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.about.create'))->assertForbidden();
+        $this->actingAs($admin)
+            ->post(route('admin.about.store'), ['hero_judul' => 'Baru'])
+            ->assertForbidden();
+        $this->actingAs($admin)
+            ->put(route('admin.about.update', $about), ['hero_judul' => 'Baru'])
+            ->assertForbidden();
+        $this->actingAs($admin)->delete(route('admin.about.destroy', $about))->assertForbidden();
+
+        // tidak ada satu pun yang berubah
+        $this->assertSame('Lama', $about->fresh()->hero_judul);
+        $this->assertDatabaseCount('ms_about_profiles', 1);
+    }
+
+    public function test_about_and_gallery_routes_use_expected_names(): void
+    {
+        foreach ([
+            'admin.about.index', 'admin.about.create', 'admin.about.store',
+            'admin.about.edit', 'admin.about.update', 'admin.about.destroy',
+            'admin.gallery.index', 'admin.gallery.store',
+            'admin.gallery.update', 'admin.gallery.destroy',
+        ] as $routeName) {
+            $this->assertTrue(Route::has($routeName), "Route {$routeName} seharusnya ada.");
+        }
+
+        // resource about sengaja tanpa 'show'
+        $this->assertFalse(Route::has('admin.about.show'));
+
+        // halaman publik tetap ada
         $this->assertTrue(Route::has('about'));
         $this->assertTrue(Route::has('gallery'));
     }

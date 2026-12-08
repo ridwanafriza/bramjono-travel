@@ -47,11 +47,14 @@
         <i data-lucide="car-front"></i><span>Kendaraan</span>
     </a>
 
-    {{-- Konten website (Galeri) hanya untuk superadmin — route-nya juga
-         memakai role:superadmin sehingga administrator mendapat 403.
-         Bagian About tidak lagi punya panel admin (kontennya final). --}}
+    {{-- Konten website (About & Galeri) hanya untuk superadmin — route-nya
+         juga memakai role:superadmin sehingga administrator mendapat 403. --}}
     @if ($me->isSuperadmin())
         <div class="side-label">Konten Website</div>
+        <a class="side-link {{ request()->routeIs('admin.about.*') ? 'active' : '' }}"
+            href="{{ route('admin.about.index') }}">
+            <i data-lucide="info"></i><span>About</span>
+        </a>
         <a class="side-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}"
             href="{{ route('admin.gallery.index') }}">
             <i data-lucide="images"></i><span>Galeri</span>
