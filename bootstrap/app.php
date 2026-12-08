@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // alias middleware role -> dipakai: Route::middleware('role:superadmin')
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+
+            // KEAMANAN: verifikasi dua faktor (pragmarx/google2fa-laravel).
+            // Custom, bukan middleware bawaan paket, karena versi ini juga
+            // menyimpan halaman yang diminta user supaya setelah OTP benar
+            // dia kembali ke situ, bukan melompat ke beranda.
+            // Dipasang di group auth routes/web.php (logout dikecualikan).
+            '2fa' => RequireTwoFactor::class,
         ]);
 
         // ===== KEAMANAN (audit Des 2026) =====

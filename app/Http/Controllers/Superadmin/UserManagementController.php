@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Superadmin;
 use App\Http\Controllers\Controller;
 use App\Models\CustomRequest;
 use App\Models\User;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -121,7 +122,7 @@ class UserManagementController extends Controller
                 'name' => ['required', 'string', 'max:150'],
                 'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
                 'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
                 // role divalidasi dari daftar User::roleValues()
                 'role' => ['required', 'string', Rule::in(User::roleValues())],
             ], [
@@ -136,7 +137,7 @@ class UserManagementController extends Controller
                 'password.min' => 'Password minimal 8 karakter.',
                 'password.confirmed' => 'Konfirmasi password tidak cocok.',
                 'role.in' => 'Role tidak dikenal.',
-            ]);
+            ] + PasswordPolicy::messages());
         } catch (ValidationException $e) {
             return $this->redirectModalBack($request, $e, 'superadmin.users.index');
         }
@@ -175,7 +176,7 @@ class UserManagementController extends Controller
                 'name' => ['required', 'string', 'max:150'],
                 'email' => ['required', 'email', 'max:150', Rule::unique('ms_users', 'email')->ignore($user->id)],
                 'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', Rule::unique('ms_users', 'phone')->ignore($user->id)],
-                'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+                'password' => ['nullable', 'string', 'confirmed', PasswordPolicy::rule()],
             ], [
                 'name.required' => 'Nama wajib diisi.',
                 'email.required' => 'Email wajib diisi.',
@@ -186,7 +187,7 @@ class UserManagementController extends Controller
                 'phone.unique' => 'No. WhatsApp sudah dipakai akun lain.',
                 'password.min' => 'Password baru minimal 8 karakter.',
                 'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            ]);
+            ] + PasswordPolicy::messages());
         } catch (ValidationException $e) {
             return $this->redirectModalBack($request, $e, 'superadmin.users.index', ['user' => $user->id]);
         }

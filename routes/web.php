@@ -26,6 +26,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\ProfileController as SuperadminProfileController;
 use App\Http\Controllers\Superadmin\UserManagementController;
+use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 // halaman depan - katalog paket travel
@@ -56,8 +57,11 @@ Route::get('api/csrf', function () {
 });
 
 // data user & riwayat pesanan untuk halaman statis (history/profile)
-Route::get('me', [AuthController::class, 'me'])->name('me');
-Route::get('api/bookings', [AuthController::class, 'bookings'])->name('bookings');
+// '2fa' ikut dipasang: dua endpoint ini membaca data user tanpa lewat group
+// auth di bawah. Untuk user tanpa 2FA (atau belum login) middleware ini lewat
+// tanpa gangguan, jadi perilaku lamanya tidak berubah.
+Route::get('me', [AuthController::class, 'me'])->middleware('2fa')->name('me');
+Route::get('api/bookings', [AuthController::class, 'bookings'])->middleware('2fa')->name('bookings');
 
 // guest = hanya untuk yang belum login
 // throttle = batasi percobaan biar tidak bisa ditebak password secara membabi buta
@@ -95,13 +99,45 @@ Route::get('dashboard', function () {
 })->name('dashboard');
 
 // auth = wajib login dulu
-Route::middleware('auth')->group(function () {
-    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+// '2fa' = verifikasi dua faktor. Hanya memberatkan user yang sudah MENGAKTIFKAN
+//         2FA (kolom google2fa_secret terisi); sisanya lewat tanpa gangguan,
+//         jadi tidak ada yang tiba-tiba terkunci. Lihat RequireTwoFactor.
+Route::middleware(['auth', '2fa'])->group(function () {
+    // logout sengaja DIKECUALIKAN dari '2fa': kalau tidak, user yang sedang
+    // terkunci di halaman kode (mis. autentikatornya hilang) justru tidak
+    // bisa keluar sama sekali — dia harus tetap bisa logout lalu minta
+    // superadmin menyetel ulang 2FA-nya.
+    Route::post('logout', [AuthController::class, 'logout'])
+        ->withoutMiddleware('2fa')
+        ->name('logout');
+
+    // ===== VERIFIKASI DUA FAKTOR (2FA) — admin & superadmin =====
+    // Customer tidak punya route aktivasi, jadi mustahil punya secret.
+    Route::middleware('role:administrator,superadmin')->group(function () {
+        // halaman atur: QR code (belum aktif) atau status + tombol matikan
+        Route::get('two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');
+        // throttle: kunci OTP cuma 6 digit -> wajib dibatasi. Ditaruh di dalam
+        // middleware RequireTwoFactor, BUKAN sebagai "throttle:..." di route:
+        // urutan middleware route ini auth -> 2fa -> role -> throttle, jadi
+        // kalau kode salah pipeline berhenti di '2fa' dan throttle route tidak
+        // pernah sempat menghitung (percobaan gagal jadi tak terbatas).
+        // Pengecualian: route AKTIVASI di bawah pakai throttle biasa karena
+        // saat secret belum tersimpan middleware '2fa' melewatkan request.
+        Route::post('two-factor', [TwoFactorController::class, 'store'])
+            ->middleware('throttle:two-factor-setup')
+            ->name('two-factor.store');
+        Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy');
+        // tujuan form di halaman tantangan. Yang memvalidasi kode-nya adalah
+        // middleware '2fa', bukan method ini — kalau kode salah, request tidak
+        // pernah sampai ke sini (dijawab halaman tantangan berstatus 422).
+        Route::post('two-factor/authenticate', [TwoFactorController::class, 'authenticate'])
+            ->name('two-factor.authenticate');
+    });
 
     // halaman profil (pengganti public/profile.html yang statis)
     Route::get('profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:password-change')->name('profile.password');
 
     // booking pemesanan (customer)
     Route::get('booking/{travelPackage}', [BookingController::class, 'create'])->name('booking.create');
@@ -147,11 +183,11 @@ Route::middleware('auth')->group(function () {
 });
 
 // panel superadmin — role:superadmin = hanya role superadmin yang boleh masuk
-Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+Route::middleware(['auth', '2fa', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/', [SuperadminDashboardController::class, 'show'])->name('dashboard');
     Route::get('profile', [SuperadminProfileController::class, 'show'])->name('profile.show');
     Route::put('profile', [SuperadminProfileController::class, 'update'])->name('profile.update');
-    Route::put('profile/password', [SuperadminProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('profile/password', [SuperadminProfileController::class, 'updatePassword'])->middleware('throttle:password-change')->name('profile.password');
 
     // kelola pengguna (fase 4) — tanpa 'show', semua route pakai prefix & name superadmin.*
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
@@ -166,12 +202,12 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
 
 // panel admin — profil + CRUD paket & jadwal
 // role:administrator,superadmin = FR07 jadwal (dan katalog) boleh diakses kedua role
-Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', '2fa', 'role:administrator,superadmin'])->prefix('admin')->name('admin.')->group(function () {
     // dashboard ringkasan semua modul (ditempatkan sebelum resource biar tidak tertangkap)
     Route::get('/', [AdminDashboardController::class, 'show'])->name('dashboard');
     Route::get('profile', [AdminProfileController::class, 'show'])->name('profile.show');
     Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
-    Route::put('profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('profile/password', [AdminProfileController::class, 'updatePassword'])->middleware('throttle:password-change')->name('profile.password');
 
     // CRUD Katalog Paket Travel
     Route::resource('packages', AdminPackageController::class)->names('packages');
@@ -222,7 +258,9 @@ Route::middleware(['auth', 'role:administrator,superadmin'])->prefix('admin')->n
 // Sengaja memakai prefix & name `admin.` yang sama supaya URL (/admin/about,
 // /admin/gallery) dan nama route (admin.about.*, admin.gallery.*) tidak
 // berubah; yang berubah hanya rule role-nya: administrator kini mendapat 403.
-Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
+// '2fa' ikut dipasang supaya konsisten dengan seluruh route panel lainnya:
+// superadmin yang sudah mengaktifkan 2FA tetap harus buktikan kode OTP dulu.
+Route::middleware(['auth', '2fa', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('about', AdminAboutController::class)
         ->names('about')
         ->except(['show']);

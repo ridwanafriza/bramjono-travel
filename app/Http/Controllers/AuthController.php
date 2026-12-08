@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\User;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -55,7 +57,15 @@ class AuthController extends Controller
         // di phpMyAdmin jadi kolomnya bisa tidak ada -> jangan dipakai biar nggak error
         $remember = $request->boolean('remember') && $this->hasRememberTokenColumn();
 
-        if (! $user || ! $this->attemptLogin($user->email, $credentials['password'], $remember)) {
+        // KEAMANAN: samakan waktu respons "akun tidak ada" dengan "password
+        // salah" — kalau akun tidak ditemukan, tetap lakukan satu kali
+        // Hash::check terhadap hash tetap supaya biaya bcrypt-nya sama
+        // (anti user-enumeration lewat selisih waktu respons).
+        $loginOk = $user
+            ? $this->attemptLogin($user->email, $credentials['password'], $remember)
+            : Hash::check($credentials['password'], $this->dummyPasswordHash());
+
+        if (! $loginOk) {
             // catat kegagalan (kedaluwarsa600 detik) — hit juga saat akun tidak
             // ada supaya penyerang tidak bisa membedakan "akun ada/tidak ada"
             RateLimiter::hit($loginKey, 600);
@@ -102,8 +112,8 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:ms_users,email'],
             'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'unique:ms_users,phone'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
+        ], PasswordPolicy::messages());
 
         $user = User::create([
             'name' => $data['name'],
@@ -176,8 +186,8 @@ class AuthController extends Controller
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ], [], [
+            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
+        ], PasswordPolicy::messages(), [
             'email' => 'Email',
             'password' => 'Password',
             'password_confirmation' => 'Konfirmasi password',
@@ -348,5 +358,20 @@ class AuthController extends Controller
 
             return Auth::attempt(['email' => $email, 'password' => $password], false);
         }
+    }
+
+    /**
+     * Hash tetap untuk Hash::check "bohong" saat akun tidak ada (lihat login()).
+     *
+     * Dibuat lewat Hash::make (bukan hash hardcoded) supaya cost/round bcrypt
+     * selalu persis sama dengan hash user sungguhan — kalau beda round, durasi
+     * check-nya beda dan celah timing-nya balik lagi. Dihitung sekali lalu
+     * disimpan (bcrypt make ≈ bcrypt check dalam biaya waktu).
+     */
+    private function dummyPasswordHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make('bramjono-timing-equalizer');
     }
 }

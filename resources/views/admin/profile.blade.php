@@ -71,12 +71,14 @@
                     <label>
                         Password Baru
                         <span class="field-wrap">
-                            <input name="password" type="password" autocomplete="new-password">
+                            <input name="password" type="password" autocomplete="new-password"
+                                placeholder="Min. 8 karakter, huruf &amp; angka">
                             <button type="button" class="pw-toggle" data-pw-toggle
                                 aria-label="Tampilkan password" title="Tampilkan password">
                                 <i data-lucide="eye"></i>
                             </button>
                         </span>
+                        <small class="field-hint">Minimal 8 karakter, memuat huruf dan angka.</small>
                         @error('password')
                             <span class="field-error">{{ $message }}</span>
                         @enderror
@@ -97,5 +99,7 @@
                 <button type="submit" class="btn btn-outline">Ganti Password</button>
             </form>
         </section>
+
+        @include('partials.two-factor-card')
     </div>
 @endsection

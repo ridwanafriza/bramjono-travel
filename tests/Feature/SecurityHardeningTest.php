@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
@@ -140,5 +141,39 @@ class SecurityHardeningTest extends TestCase
         // lingkungan test memakai sqlite -> perintah harus menolak dengan jelas
         // (jalur mysqldump sendiri diverifikasi manual di lingkungan MySQL)
         $this->artisan('db:backup')->assertFailed();
+    }
+
+    // ------------------------------------------- cookie Secure & timing login
+
+    public function test_session_cookie_flag_follows_app_url_scheme(): void
+    {
+        // APP_URL lokal http -> secure=false (kalau true, login lokal rusak:
+        // browser tidak mengirim cookie Secure lewat http)
+        $this->assertFalse(config('session.secure'));
+
+        // APP_URL https (produksi) -> SESSION_SECURE_COOKIE tidak di-set,
+        // tapi cookie tetap ditandai Secure otomatis (lihat config/session.php)
+        $original = env('APP_URL');
+
+        try {
+            Env::getRepository()->set('APP_URL', 'https://bramjono.test');
+
+            $session = require base_path('config/session.php');
+
+            $this->assertTrue($session['secure']);
+        } finally {
+            Env::getRepository()->set('APP_URL', $original);
+        }
+    }
+
+    public function test_login_with_unknown_account_still_returns_generic_error(): void
+    {
+        // akun tidak ada -> jalur Hash::check hash dummy (penyama waktu respons)
+        // tetap berjalan dan pesannya identik dengan "password salah"
+        $this->postJson('/login', [
+            'login' => 'tidak-ada@example.test',
+            'password' => 'apapun123',
+        ])->assertStatus(422)
+            ->assertJsonStructure(['message']);
     }
 }

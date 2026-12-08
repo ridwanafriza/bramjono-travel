@@ -2,6 +2,7 @@
 
 namespace App\Http\Concerns;
 
+use App\Support\PasswordPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -59,13 +60,14 @@ trait UpdatesProfile
 
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            // KEAMANAN: kebijakan password bersama (min 8 + huruf & angka,
+            // cek kebocoran HIBP) — lihat App\Support\PasswordPolicy
+            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
         ], [
             'current_password.required' => 'Password lama wajib diisi.',
             'password.required' => 'Password baru wajib diisi.',
-            'password.min' => 'Password baru minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
-        ]);
+        ] + PasswordPolicy::messages());
 
         if (! Hash::check($data['current_password'], $user->password)) {
             return back()

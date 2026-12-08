@@ -2804,6 +2804,36 @@ textarea:focus {
   font-size: 12.5px;
   font-weight: 600;
 }
+
+/* Petunjuk aturan password (kebijakan App\Support\PasswordPolicy):
+   minimal 8 karakter + wajib huruf & angka, supaya user tahu aturannya
+   sebelum kena pesan error. */
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* ---- Verifikasi dua faktor (2FA) ----
+   Wadah QR code di halaman atur 2FA. SVG dari pragmarx/google2fa-qrcode
+   sudah membawa lebar/tingginya sendiri; ini hanya memastikan tidak pernah
+   melebihi lebar kartu form di layar kecil. */
+.two-factor-qr {
+  display: inline-block;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  line-height: 0;
+}
+.two-factor-qr svg {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+}
 .input-error,
 input.input-error {
   border-color: #d0402f;

@@ -85,7 +85,7 @@
     @endif
 
     <div class="side-label">Akses</div>
-    <a class="side-link {{ request()->routeIs('superadmin.profile.*', 'admin.profile.*') ? 'active' : '' }}"
+    <a class="side-link {{ request()->routeIs('superadmin.profile.*', 'admin.profile.*', 'two-factor.*') ? 'active' : '' }}"
         href="{{ route($profileRoute) }}">
         <i data-lucide="user-cog"></i><span>Profil Saya</span>
     </a>

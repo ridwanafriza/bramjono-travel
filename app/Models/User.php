@@ -41,6 +41,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        // rahasia 2FA: tidak boleh ikut terkirim di JSON / view apa pun
+        'google2fa_secret',
     ];
 
     protected function casts(): array
@@ -114,5 +116,16 @@ class User extends Authenticatable
     public function isManageable(): bool
     {
         return $this->isAdmin() || $this->isSuperadmin();
+    }
+
+    /**
+     * Apakah user ini sudah mengaktifkan verifikasi dua faktor?
+     *
+     * NULL = belum aktif -> middleware RequireTwoFactor membiarkannya lewat,
+     * jadi 2FA di aplikasi ini bersifat aktif-sendiri (opt-in), bukan memaksa.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->google2fa_secret);
     }
 }

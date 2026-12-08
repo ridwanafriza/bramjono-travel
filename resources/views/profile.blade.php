@@ -101,13 +101,14 @@
                                 Password Baru
                                 <span class="field-wrap">
                                     <input id="password" name="password" type="password" autocomplete="new-password"
-                                        placeholder="Minimal 8 karakter"
+                                        placeholder="Min. 8 karakter, huruf &amp; angka"
                                         class="@error('password') input-error @enderror">
                                     <button type="button" class="pw-toggle" data-pw-toggle
                                         aria-label="Tampilkan password" title="Tampilkan password">
                                         <i data-lucide="eye"></i>
                                     </button>
                                 </span>
+                                <small class="field-hint">Minimal 8 karakter, memuat huruf dan angka.</small>
                                 @error('password')
                                     <span class="field-error">{{ $message }}</span>
                                 @enderror

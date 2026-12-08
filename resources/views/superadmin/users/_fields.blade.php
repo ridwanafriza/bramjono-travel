@@ -74,12 +74,14 @@
     <span class="field-wrap">
         {{-- tanpa old(): password tidak ditampilkan ulang --}}
         <input name="password" type="password" autocomplete="new-password"
-            @if ($isEdit) placeholder="Biarkan kosong kalau tidak diganti" @else required @endif>
+            placeholder="{{ $isEdit ? 'Biarkan kosong kalau tidak diganti' : 'Min. 8 karakter, huruf & angka' }}"
+            @if ($isEdit) @else required @endif>
         <button type="button" class="pw-toggle" data-pw-toggle
             aria-label="Tampilkan password" title="Tampilkan password">
             <i data-lucide="eye"></i>
         </button>
     </span>
+    <small class="field-hint">Minimal 8 karakter, memuat huruf dan angka.</small>
     @if ($useOld)
         @error('password')
             <span class="field-error">{{ $message }}</span>

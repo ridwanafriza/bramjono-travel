@@ -76,7 +76,7 @@ class SuperadminUserManagementTest extends TestCase
         $superadmin = User::factory()->create(['role' => 'superadmin']);
         $admin = User::factory()->create(['role' => 'administrator']);
         $data = ['name' => 'Admin Baru', 'email' => 'admin-baru@example.com', 'phone' => '081234567891'];
-        $password = 'password-baru';
+        $password = 'password-baru1';
         $updateUrl = route('superadmin.users.update', $admin);
 
         $this->actingAs($superadmin)
@@ -104,7 +104,7 @@ class SuperadminUserManagementTest extends TestCase
         $superadmin = User::factory()->create(['role' => 'superadmin']);
         $profileUrl = route('superadmin.profile.show');
         $data = ['name' => 'Nama Baru', 'email' => 'profil-baru@example.com', 'phone' => '081234567892'];
-        $password = 'password-baru';
+        $password = 'password-baru1';
 
         $this->actingAs($superadmin)
             ->put(route('superadmin.profile.update'), $data + ['role' => 'customer'])

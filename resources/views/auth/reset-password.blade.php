@@ -32,7 +32,8 @@
                 <label for="password">
                     Password Baru
                     <span class="field-wrap">
-                        <input id="password" name="password" type="password" placeholder="Minimal 8 karakter"
+                        <input id="password" name="password" type="password"
+                            placeholder="Min. 8 karakter, huruf &amp; angka"
                             required minlength="8" autocomplete="new-password"
                             class="@error('password') input-error @enderror">
                         <button type="button" class="pw-toggle" data-pw-toggle
@@ -40,6 +41,7 @@
                             <i data-lucide="eye"></i>
                         </button>
                     </span>
+                    <small class="field-hint">Minimal 8 karakter, memuat huruf dan angka.</small>
                     @error('password')
                         <span class="field-error">{{ $message }}</span>
                     @enderror

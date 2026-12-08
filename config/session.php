@@ -167,9 +167,15 @@ return [
     | to the server if the browser has a HTTPS connection. This will keep
     | the cookie from being sent to you when it can't be done securely.
     |
+    | KEAMANAN: kalau SESSION_SECURE_COOKIE tidak di-set, nilai ini ikut
+    | APP_URL — https otomatis dapat cookie Secure, http (localhost) tetap
+    | jalan. Sama dengan logika URL::forceScheme('https') di AppServiceProvider.
+    | Set SESSION_SECURE_COOKIE di .env untuk menimpa secara manual.
+    |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE')
+        ?? str_starts_with((string) env('APP_URL', ''), 'https://'),
 
     /*
     |--------------------------------------------------------------------------
