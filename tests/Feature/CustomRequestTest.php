@@ -34,7 +34,7 @@ class CustomRequestTest extends TestCase
 
     private function makeRequest(User $sender): CustomRequest
     {
-        return CustomRequest::create($this->payload([
+        return CustomRequest::forceCreate($this->payload([
             'user_id' => $sender->id,
             'status' => 'menunggu',
         ]));
@@ -149,7 +149,7 @@ class CustomRequestTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        return Booking::create([
+        return Booking::forceCreate([
             'user_id' => $customer->id,
             'schedule_id' => $schedule?->id,
             'package_id' => $package->id,

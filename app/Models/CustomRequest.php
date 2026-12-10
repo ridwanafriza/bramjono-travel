@@ -20,10 +20,15 @@ class CustomRequest extends Model
 {
     protected $table = 'tr_custom_requests';
 
+    /**
+     * status, alasan_penolakan, dan handled_by sengaja TIDAK fillable:
+     * customer hanya boleh mengisi data permintaan, sedangkan status dan
+     * siapa admin yang menangani hanya boleh di-set eksplisit oleh controller
+     * admin (lihat ScheduleController::updateCustomStatus).
+     */
     protected $fillable = [
         'user_id',
         'package_id',
-        'handled_by',
         'nama',
         'no_hp',
         'jenis_permintaan',
@@ -33,8 +38,6 @@ class CustomRequest extends Model
         'durasi',
         'opsi_makan',
         'detail_kebutuhan',
-        'status',
-        'alasan_penolakan',
     ];
 
     protected $casts = [

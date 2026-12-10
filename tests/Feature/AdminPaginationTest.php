@@ -39,7 +39,7 @@ class AdminPaginationTest extends TestCase
         ]);
 
         for ($i = 1; $i <= $jumlah; $i++) {
-            Booking::create([
+            Booking::forceCreate([
                 'user_id' => $customer->id,
                 'schedule_id' => $schedule->id,
                 'package_id' => $package->id,

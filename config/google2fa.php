@@ -1,5 +1,7 @@
 <?php
 
+use PragmaRX\Google2FALaravel\Support\Constants;
+
 return [
 
     /*
@@ -76,9 +78,9 @@ return [
      * One Time Password error message.
      */
     'error_messages' => [
-        'wrong_otp'       => 'Kode tidak cocok. Ambil kode terbaru di aplikasi autentikator, lalu coba lagi.',
+        'wrong_otp' => 'Kode tidak cocok. Ambil kode terbaru di aplikasi autentikator, lalu coba lagi.',
         'cannot_be_empty' => 'Kode 6 digit wajib diisi.',
-        'unknown'         => 'Verifikasi gagal. Coba lagi.',
+        'unknown' => 'Verifikasi gagal. Coba lagi.',
     ],
 
     /*
@@ -91,6 +93,6 @@ return [
      *
      * Supports imagemagick, svg and eps
      */
-    'qrcode_image_backend' => \PragmaRX\Google2FALaravel\Support\Constants::QRCODE_IMAGE_BACKEND_SVG,
+    'qrcode_image_backend' => Constants::QRCODE_IMAGE_BACKEND_SVG,
 
 ];

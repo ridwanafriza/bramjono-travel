@@ -59,7 +59,7 @@ class WhatsappTest extends TestCase
 
     private function makeBooking(User $customer, TravelPackage $package, Schedule $schedule): Booking
     {
-        return Booking::create([
+        return Booking::forceCreate([
             'user_id' => $customer->id,
             'package_id' => $package->id,
             'schedule_id' => $schedule->id,

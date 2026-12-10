@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedOrPlaintext;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -49,6 +50,11 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            // KEAMANAN: secret 2FA = kunci utama TOTP. Nilai di database
+            // dienkripsi dengan APP_KEY, jadi kalau dump DB bocor penyerang
+            // tidak bisa langsung membuat kode OTP. Cast ini juga membaca
+            // secret lama yang masih plaintext supaya user tidak terkunci.
+            'google2fa_secret' => EncryptedOrPlaintext::class,
         ];
     }
 

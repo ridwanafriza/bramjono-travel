@@ -13,12 +13,16 @@ class Pelunasan extends Model
 {
     protected $table = 'tr_pelunasan';
 
+    /**
+     * status dan alasan_penolakan sengaja TIDAK fillable: keduanya hanya
+     * di-set eksplisit oleh customer (status awal menunggu_verifikasi) dan
+     * admin saat verifikasi/penolakan. Mencegah status "disetujui" palsu
+     * lewat mass assignment.
+     */
     protected $fillable = [
         'booking_id',
         'nominal_bayar',
         'bukti_transfer',
-        'status',
-        'alasan_penolakan',
     ];
 
     protected $casts = [

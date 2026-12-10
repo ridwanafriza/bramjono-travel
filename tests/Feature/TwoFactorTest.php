@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -267,5 +269,49 @@ class TwoFactorTest extends TestCase
         $this->assertNotEmpty($secret);
         $this->assertArrayNotHasKey('google2fa_secret', $superadmin->toArray());
         $this->assertStringNotContainsString($secret, json_encode($superadmin));
+    }
+
+    // ------------------------------------------------ enkripsi secret 2FA
+
+    public function test_two_factor_secret_is_encrypted_at_rest_but_still_usable(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $secret = app('pragmarx.google2fa')->generateSecretKey();
+
+        $admin->forceFill(['google2fa_secret' => $secret])->save();
+
+        $raw = DB::table('ms_users')->where('id', $admin->id)->value('google2fa_secret');
+
+        $this->assertNotSame($secret, $raw, 'Secret 2FA tidak boleh tersimpan plaintext.');
+        $this->assertSame($secret, Crypt::decryptString($raw));
+        $this->assertSame($secret, $admin->fresh()->google2fa_secret);
+
+        // Kode OTP tetap valid setelah secret dienkripsi.
+        $otp = app('pragmarx.google2fa')->getCurrentOtp($secret);
+        $this->assertTrue(
+            app('pragmarx.google2fa')->verifyKey($admin->fresh()->google2fa_secret, $otp)
+        );
+    }
+
+    public function test_legacy_plaintext_secret_still_readable_and_reencrypted_on_save(): void
+    {
+        $admin = User::factory()->create(['role' => 'administrator']);
+        $lama = app('pragmarx.google2fa')->generateSecretKey();
+
+        // Simulasi data lama: kolom diisi plaintext sebelum cast diaktifkan.
+        DB::table('ms_users')->where('id', $admin->id)->update([
+            'google2fa_secret' => $lama,
+        ]);
+
+        // Tidak boleh DecryptException / user terkunci.
+        $this->assertSame($lama, $admin->fresh()->google2fa_secret);
+
+        // Begitu nilai di-set ulang, versi barunya tersimpan terenkripsi.
+        $baru = app('pragmarx.google2fa')->generateSecretKey();
+        $admin->forceFill(['google2fa_secret' => $baru])->save();
+
+        $raw = DB::table('ms_users')->where('id', $admin->id)->value('google2fa_secret');
+        $this->assertNotSame($baru, $raw);
+        $this->assertSame($baru, Crypt::decryptString($raw));
     }
 }

@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
+use App\Models\CustomRequest;
+use App\Models\Pelunasan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -175,5 +179,69 @@ class SecurityHardeningTest extends TestCase
             'password' => 'apapun123',
         ])->assertStatus(422)
             ->assertJsonStructure(['message']);
+    }
+
+    // --------------------------------------- header pada respons error (419/404)
+
+    public function test_security_headers_are_sent_on_404_response(): void
+    {
+        $this->get('/__halaman-tidak-ada-'.uniqid())
+            ->assertNotFound()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    }
+
+    public function test_security_headers_are_sent_on_419_response(): void
+    {
+        // 419 dari middleware CSRF berhenti sebelum group web selesai.
+        // SecurityHeaders harus tetap menempel karena dipasang global.
+        $uri = '/__uji-419-'.uniqid();
+        Route::get($uri, fn () => abort(419));
+
+        $this->get($uri)
+            ->assertStatus(419)
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    // ------------------------------------------- status tidak mass-assignable
+
+    public function test_booking_status_is_not_mass_assignable(): void
+    {
+        $booking = new Booking;
+        $booking->fill([
+            'status_booking' => 'disetujui',
+            'status_pembayaran' => 'lunas',
+            'alasan_penolakan' => 'palsu',
+        ]);
+
+        $this->assertNull($booking->status_booking);
+        $this->assertNull($booking->status_pembayaran);
+        $this->assertNull($booking->alasan_penolakan);
+    }
+
+    public function test_custom_request_and_pelunasan_status_are_not_mass_assignable(): void
+    {
+        $customRequest = new CustomRequest;
+        $customRequest->fill([
+            'status' => 'disetujui',
+            'alasan_penolakan' => 'palsu',
+            'handled_by' => 1,
+        ]);
+
+        $this->assertNull($customRequest->status);
+        $this->assertNull($customRequest->alasan_penolakan);
+        $this->assertNull($customRequest->handled_by);
+
+        $pelunasan = new Pelunasan;
+        $pelunasan->fill([
+            'status' => 'disetujui',
+            'alasan_penolakan' => 'palsu',
+        ]);
+
+        $this->assertNull($pelunasan->status);
+        $this->assertNull($pelunasan->alasan_penolakan);
     }
 }

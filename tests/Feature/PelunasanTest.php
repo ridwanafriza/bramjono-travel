@@ -42,7 +42,7 @@ class PelunasanTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        return Booking::create(array_merge([
+        return Booking::forceCreate(array_merge([
             'user_id' => $customer->id,
             'schedule_id' => $schedule->id,
             'nama_pemesan' => $customer->name,
@@ -59,7 +59,7 @@ class PelunasanTest extends TestCase
 
     private function makePelunasan(Booking $booking, array $overrides = []): Pelunasan
     {
-        return Pelunasan::create(array_merge([
+        return Pelunasan::forceCreate(array_merge([
             'booking_id' => $booking->id,
             'nominal_bayar' => 500000,
             'bukti_transfer' => 'bookings/bukti-pelunasan.jpg',

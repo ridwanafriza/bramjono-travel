@@ -41,7 +41,7 @@ class DpReminderTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        return Booking::create(array_merge([
+        return Booking::forceCreate(array_merge([
             'user_id' => $customer->id,
             'schedule_id' => $schedule->id,
             'nama_pemesan' => $customer->name,
@@ -195,7 +195,7 @@ class DpReminderTest extends TestCase
     public function test_pending_pelunasan_blocks_hangus_until_admin_verifies(): void
     {
         $booking = $this->makeDpBooking(1);
-        Pelunasan::create([
+        Pelunasan::forceCreate([
             'booking_id' => $booking->id,
             'nominal_bayar' => 500000,
             'bukti_transfer' => 'bookings/bukti-pelunasan.jpg',
@@ -246,7 +246,7 @@ class DpReminderTest extends TestCase
     public function test_rejected_pelunasan_gets_hangus_on_next_run(): void
     {
         $booking = $this->makeDpBooking(1);
-        Pelunasan::create([
+        Pelunasan::forceCreate([
             'booking_id' => $booking->id,
             'nominal_bayar' => 500000,
             'bukti_transfer' => 'bookings/bukti-pelunasan.jpg',

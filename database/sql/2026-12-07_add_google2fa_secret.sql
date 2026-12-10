@@ -24,9 +24,11 @@ SET @ada = (
      AND COLUMN_NAME  = 'google2fa_secret'
 );
 
+-- TEXT, bukan VARCHAR(64): nilai disimpan terenkripsi (cast
+-- EncryptedOrPlaintext) dengan panjang payload ~228 karakter.
 SET @sql = IF(
   @ada = 0,
-  'ALTER TABLE `ms_users` ADD COLUMN `google2fa_secret` VARCHAR(64) NULL',
+  'ALTER TABLE `ms_users` ADD COLUMN `google2fa_secret` TEXT NULL',
   'SELECT ''google2fa_secret sudah ada, tidak ada perubahan.'' AS hasil'
 );
 

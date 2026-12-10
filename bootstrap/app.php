@@ -37,8 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // dibuang — hash sesinya diisi saat request pertama (migrasi mulus).
         $middleware->web(append: [
             AuthenticateSession::class,
-            SecurityHeaders::class,
         ]);
+
+        // SecurityHeaders dipasang GLOBAL, bukan hanya di group web.
+        // Dengan begitu header tetap terkirim pada respons yang berhenti
+        // sebelum/tanpa group web — mis. 404 (route tidak ada) dan 419
+        // (token CSRF salah). Kalau hanya di group web, middleware CSRF
+        // menghentikan pipeline lebih dulu sehingga SecurityHeaders tidak
+        // pernah sempat menempelkan header.
+        $middleware->prepend(SecurityHeaders::class);
 
         // user sudah login tapi buka /login atau /register -> kembalikan ke halamannya
         $middleware->redirectUsersTo(function ($request) {

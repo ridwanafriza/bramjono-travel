@@ -175,7 +175,7 @@ class BookingVerificationTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        return Booking::create(array_merge([
+        return Booking::forceCreate(array_merge([
             'user_id' => $customer->id,
             'schedule_id' => $schedule->id,
             'nama_pemesan' => $customer->name,

@@ -48,7 +48,7 @@ class ScheduleStatusSyncTest extends TestCase
     {
         $customer = User::factory()->create(['role' => 'customer']);
 
-        return Booking::create(array_merge([
+        return Booking::forceCreate(array_merge([
             'user_id' => $customer->id,
             'schedule_id' => $schedule->id,
             'package_id' => $schedule->package_id,

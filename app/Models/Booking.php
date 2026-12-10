@@ -10,6 +10,15 @@ class Booking extends Model
 {
     protected $table = 'tr_bookings';
 
+    /**
+     * Kolom di luar daftar ini TIDAK boleh diisi lewat mass assignment.
+     *
+     * status_booking, status_pembayaran, alasan_penolakan, dan whatsapp_sent_at
+     * sengaja tidak ada di sini: nilainya hanya boleh di-set eksplisit oleh
+     * controller/command (verify(), cancel(), AutoCompleteBooking, dll).
+     * Dengan begitu request customer tidak bisa memalsukan status "lunas"
+     * atau "disetujui" lewat field tambahan di form.
+     */
     protected $fillable = [
         'user_id',
         'schedule_id',
@@ -21,12 +30,8 @@ class Booking extends Model
         'catatan_tambahan',
         'jumlah_peserta',
         'total_harga',
-        'status_pembayaran',
         'bukti_transfer',
         'nominal_bayar',
-        'status_booking',
-        'alasan_penolakan',
-        'whatsapp_sent_at',
     ];
 
     protected $casts = [

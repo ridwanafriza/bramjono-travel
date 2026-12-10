@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Schema;
  * `google2fa.otp_secret_column` — nilai kolom ini yang divalidasi terhadap
  * kode 6 digit dari aplikasi autentikator (Google Authenticator, dll).
  *
- * Tabel ms_users dibuat manual di phpMyAdmin, jadi migration ini harus
- * dijalanin juga di produksi: `php artisan migrate` (aman — ada guard
- * hasTable + hasColumn, jadi tidak error kalau kolomnya sudah ada).
+ * Sesuai Aturan Emas tim, database produksi 100% manual (file SQL di
+ * database/sql). Migration ini dipakai oleh test/CI (SQLite in-memory),
+ * bukan untuk mengubah DB proyek.
  *
  * NULL = user belum mengaktifkan 2FA (dan karena itu tidak akan pernah
  * diminta kode oleh middleware RequireTwoFactor).
@@ -27,8 +27,9 @@ return new class extends Migration
         }
 
         Schema::table('ms_users', function (Blueprint $table) {
-            // secret base32 Google2FA umumnya 32 karakter; 64 biar ada margin
-            $table->string('google2fa_secret', 64)->nullable();
+            // Disimpan sebagai ciphertext (cast EncryptedOrPlaintext):
+            // payload Laravel ~228 karakter, jadi pakai TEXT, bukan VARCHAR(64).
+            $table->text('google2fa_secret')->nullable();
         });
     }
 

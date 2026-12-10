@@ -36,7 +36,7 @@ class InvoiceReportExportTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        return Booking::create(array_merge([
+        return Booking::forceCreate(array_merge([
             'user_id' => $owner->id,
             'schedule_id' => $schedule->id,
             'package_id' => $package->id,

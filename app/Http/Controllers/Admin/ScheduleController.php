@@ -216,11 +216,12 @@ class ScheduleController extends Controller
             return $this->redirectModalBack($request, $e, 'admin.schedules.index', ['custom' => $customRequest->id]);
         }
 
-        $customRequest->update([
-            'status' => $data['status'],
-            'alasan_penolakan' => $data['status'] === 'ditolak' ? ($data['alasan'] ?? null) : null,
-            'handled_by' => $request->user()?->id,
-        ]);
+        // Set eksplisit: status/alasan_penolakan/handled_by tidak fillable,
+        // supaya tidak bisa ikut terisi lewat mass assignment.
+        $customRequest->status = $data['status'];
+        $customRequest->alasan_penolakan = $data['status'] === 'ditolak' ? ($data['alasan'] ?? null) : null;
+        $customRequest->handled_by = $request->user()?->id;
+        $customRequest->save();
 
         return redirect()
             ->route('admin.schedules.index')

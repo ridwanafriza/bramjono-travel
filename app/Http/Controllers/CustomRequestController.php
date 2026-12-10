@@ -48,10 +48,13 @@ class CustomRequestController extends Controller
             'package_id.exists' => 'Paket acuan tidak valid.',
         ]);
 
-        CustomRequest::create($data + [
-            'user_id' => $request->user()->id,
-            'status' => 'menunggu',
-        ]);
+        // user_id & status di-set eksplisit (bukan mass assignment): customer
+        // tidak boleh menentukan status atau siapa admin yang menanganinya.
+        $customRequest = new CustomRequest;
+        $customRequest->fill($data);
+        $customRequest->user_id = $request->user()->id;
+        $customRequest->status = 'menunggu';
+        $customRequest->save();
 
         return redirect()
             ->route('packages.custom-travel')

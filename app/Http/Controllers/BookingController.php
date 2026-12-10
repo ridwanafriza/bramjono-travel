@@ -184,7 +184,12 @@ class BookingController extends Controller
                     ' orang. Silakan kurangi jumlah peserta atau pilih jadwal lain.'];
             }
 
-            $booking = Booking::create([
+            // Status di-set EKSPLISIT setelah fill(), bukan lewat mass
+            // assignment: status_booking/status_pembayaran tidak ada di
+            // $fillable Booking supaya request customer tidak bisa memalsukan
+            // "lunas"/"disetujui" dengan menambah field di form.
+            $booking = new Booking;
+            $booking->fill([
                 'user_id' => Auth::id(),
                 'package_id' => $package->id,
                 'schedule_id' => $schedule->id,
@@ -196,11 +201,12 @@ class BookingController extends Controller
                 'catatan_tambahan' => $data['catatan_tambahan'] ?? null,
                 'jumlah_peserta' => $jumlahPeserta,
                 'total_harga' => $totalHarga,
-                'status_pembayaran' => $data['payment_method'] === 'full' ? 'lunas' : 'dp',
                 'bukti_transfer' => $buktiPath,
                 'nominal_bayar' => $data['nominal_bayar'],
-                'status_booking' => 'menunggu_verifikasi',
             ]);
+            $booking->status_pembayaran = $data['payment_method'] === 'full' ? 'lunas' : 'dp';
+            $booking->status_booking = 'menunggu_verifikasi';
+            $booking->save();
 
             // kursi baru terisi -> status jadwal disinkronkan (tersedia/hampir_penuh/penuh)
             $schedule->syncStatus();
@@ -401,12 +407,15 @@ class BookingController extends Controller
 
         $buktiPath = $request->file('bukti_transfer')->store('bookings', 'local');
 
-        Pelunasan::create([
+        // Status eksplisit: kolom status tidak fillable (anti mass assignment).
+        $pelunasan = new Pelunasan;
+        $pelunasan->fill([
             'booking_id' => $booking->id,
             'nominal_bayar' => $data['nominal_bayar'],
             'bukti_transfer' => $buktiPath,
-            'status' => 'menunggu_verifikasi',
         ]);
+        $pelunasan->status = 'menunggu_verifikasi';
+        $pelunasan->save();
 
         return redirect()
             ->route('booking.history')
