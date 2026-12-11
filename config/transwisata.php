@@ -13,6 +13,6 @@ return [
     |
     */
 
-    'whatsapp_admin' => env('WHATSAPP_ADMIN', '6282112345678'),
+    'whatsapp_admin' => env('WHATSAPP_ADMIN', '6285850369765'),
 
 ];

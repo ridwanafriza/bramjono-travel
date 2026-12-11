@@ -1288,6 +1288,22 @@ img {
   margin: 8px 0;
 }
 
+.footer a.footer-icon-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer a.footer-icon-link svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.footer a.footer-icon-link:hover {
+  color: #fff;
+}
+
 .footer-bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   margin-top: 30px;
