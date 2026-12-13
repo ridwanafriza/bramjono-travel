@@ -19,9 +19,20 @@
         <div class="container nav-inner">
             <a class="brand" href="{{ route('home') }}"><img src="{{ asset('assets/logo-bramjono.png') }}"
                     alt="Bramjono Transwisata" /><span>Bramjono<small>TRANSWISATA</small></span></a>
-            <button class="mobile-toggle" onclick="toggleMenu()" aria-label="Buka menu">
-                <i data-lucide="menu"></i>
-            </button>
+            {{--
+                Tombol Masuk versi mobile: sengaja di LUAR .nav-links (burger)
+                supaya kelihatan langsung tanpa buka menu — 1 tap login.
+                Hanya untuk guest; saat sudah login ikut tersembunyi (hidden).
+                "Daftar" tetap di dalam burger (ruang navbar terbatas).
+                Di desktop elemen ini display:none, jadi tampilannya tidak
+                berubah — tetap pakai .nav-actions di dalam .nav-links.
+            --}}
+            <div class="nav-tools">
+                <a class="btn btn-primary nav-login" href="{{ route('login') }}" @auth hidden @endauth>Masuk</a>
+                <button class="mobile-toggle" onclick="toggleMenu()" aria-label="Buka menu">
+                    <i data-lucide="menu"></i>
+                </button>
+            </div>
             <nav class="nav-links">
                 <a class="" href="{{ route('home') }}">Beranda</a>
                 <div class="nav-dropdown">

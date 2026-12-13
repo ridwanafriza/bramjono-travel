@@ -201,28 +201,30 @@
                 @if ($package->schedules->isEmpty())
                     <p class="muted" style="margin: 8px 0 0">Belum ada jadwal untuk paket ini.</p>
                 @else
-                    <table class="table" style="margin-top: 8px">
-                        <thead>
-                            <tr>
-                                <th>Berangkat</th>
-                                <th>Pulang</th>
-                                <th>Kuota</th>
-                                <th>Terisi</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($package->schedules->take(5) as $schedule)
+                    <div class="table-wrap" style="margin-top: 8px">
+                        <table class="table">
+                            <thead>
                                 <tr>
-                                    <td>{{ $schedule->tanggal_berangkat?->format('d M Y') ?? '-' }}</td>
-                                    <td>{{ $schedule->tanggal_pulang?->format('d M Y') ?? '-' }}</td>
-                                    <td>{{ $schedule->kuota_kursi }}</td>
-                                    <td>{{ $schedule->kursi_terisi ?? 0 }}</td>
-                                    <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
+                                    <th>Berangkat</th>
+                                    <th>Pulang</th>
+                                    <th>Kuota</th>
+                                    <th>Terisi</th>
+                                    <th>Status</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach ($package->schedules->take(5) as $schedule)
+                                    <tr>
+                                        <td>{{ $schedule->tanggal_berangkat?->format('d M Y') ?? '-' }}</td>
+                                        <td>{{ $schedule->tanggal_pulang?->format('d M Y') ?? '-' }}</td>
+                                        <td>{{ $schedule->kuota_kursi }}</td>
+                                        <td>{{ $schedule->kursi_terisi ?? 0 }}</td>
+                                        <td><span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                     @if ($package->schedules->count() > 5)
                         <small class="muted">+{{ $package->schedules->count() - 5 }} jadwal lainnya</small>
                     @endif

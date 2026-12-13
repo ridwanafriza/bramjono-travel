@@ -16,7 +16,7 @@
                 @include('superadmin.users._fields', ['editing' => $user])
             </div>
 
-            <div style="display: flex; gap: 8px">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
                 <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 <a class="btn btn-outline" href="{{ route('superadmin.users.index') }}">Batal</a>
             </div>

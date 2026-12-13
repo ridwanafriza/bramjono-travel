@@ -28,7 +28,7 @@
                 </div>
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: 18px">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
                 <button class="btn btn-primary" type="submit">Simpan</button>
                 <a class="btn btn-outline" href="{{ route('admin.schedules.index') }}">Batal</a>
             </div>

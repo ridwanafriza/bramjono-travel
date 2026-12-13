@@ -13,7 +13,7 @@
         </section>
 
         <section class="section">
-            <div class="container" style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; align-items: start">
+            <div class="container split-layout split-layout--narrow">
 
                 {{-- Kolom kiri: info + form / status --}}
                 <div class="form-card">
@@ -62,7 +62,7 @@
                                 border-left: 4px solid #ef4444; margin-bottom: 16px; color: #b91c1c">
                                 <strong>Bukti pelunasan ditolak.</strong>
                                 @if ($pelunasan->alasan_penolakan)
-                                    <div style="margin-top: 6px; white-space: pre-wrap">
+                                    <div style="margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere">
                                         Alasan: {{ $pelunasan->alasan_penolakan }}</div>
                                 @endif
                                 <div style="margin-top: 6px; font-size: 14px">

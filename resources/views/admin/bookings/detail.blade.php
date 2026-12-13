@@ -202,7 +202,7 @@
                         </form>
 
                         <form method="POST" data-loading-form action="{{ route('admin.pelunasan.reject', $pelunasan) }}"
-                            style="display: inline">
+                            style="flex: 1 1 260px; min-width: 0">
                             @csrf
                             @method('PUT')
                             <label style="margin-right: 8px; display: block; margin-bottom: 6px">
@@ -266,7 +266,7 @@
 
                 {{-- Tolak --}}
                 <form method="POST" data-loading-form action="{{ route('admin.bookings.reject', $booking) }}"
-                    style="display: inline">
+                    style="flex: 1 1 260px; min-width: 0">
                     @csrf
                     @method('PUT')
 
@@ -291,7 +291,7 @@
         @if (in_array($booking->status_booking, ['menunggu_verifikasi', 'disetujui'], true))
             <div style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap">
                 <form method="POST" data-loading-form action="{{ route('admin.bookings.batal', $booking) }}"
-                    style="display: inline">
+                    style="flex: 1 1 260px; min-width: 0">
                     @csrf
                     @method('PUT')
 

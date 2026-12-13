@@ -12,7 +12,7 @@
                 • {{ $vehicle->kapasitas ? $vehicle->kapasitas . ' kursi' : 'kapasitas tidak diisi' }}
             </p>
         </div>
-        <div style="display: flex; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
             {{-- Edit lewat modal di halaman data kendaraan --}}
             <a class="btn btn-soft"
                 href="{{ route('admin.vehicles.index', ['modal' => 'edit', 'vehicle' => $vehicle->id]) }}">Edit</a>
@@ -96,7 +96,7 @@
     {{-- navigasi halaman: maks 10 paket per halaman, tombol di bawah --}}
     <x-pagination :paginator="$packages" />
 
-    <div style="display: flex; gap: 10px; margin-top: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
         <form method="POST" action="{{ route('admin.vehicles.destroy', $vehicle) }}" style="display: inline">
             @csrf
             @method('DELETE')

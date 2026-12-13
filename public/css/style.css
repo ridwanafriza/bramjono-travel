@@ -16,6 +16,12 @@
   --danger: #c94848;
   --shadow: 0 14px 38px rgba(24, 54, 58, 0.08);
   --radius: 18px;
+
+  /* brand dipakai highlight notifikasi belum-dibaca & opsi metode bayar.
+     Dulu cuma ada di resources/css/app.css (Vite, tidak dimuat halaman ini)
+     sehingga var(--brand) kosong dan highlight-nya hilang. */
+  --brand: #e8890c;
+  --brand-soft: #fdeedd;
 }
 
 * {
@@ -336,6 +342,13 @@ img {
   background: #fff0f0;
   color: var(--danger);
   border-color: #ffd8d8;
+}
+
+/* wadah [tombol Masuk versi HP + ikon burger] — hanya tampil di ≤760px
+   (lihat aturan .nav-tools di blok media 760). Desktop: display:none,
+   jadi burger & tombol Masuk tetap seperti semula. */
+.nav-tools {
+  display: none;
 }
 
 .mobile-toggle {
@@ -896,6 +909,37 @@ img {
   gap: 26px;
 }
 
+/* Layout 2 kolom konten utama + kartu sampingan (detail paket,
+   pelunasan DP). Harus pakai class ini — BUKAN inline style — supaya
+   ikut media query yang melipatnya jadi 1 kolom di layar kecil. */
+.split-layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+  align-items: start;
+}
+
+/* varian rapat untuk pelunasan DP (kolom kiri lebih ramping) */
+.split-layout--narrow {
+  grid-template-columns: 1.4fr 1fr;
+  gap: 22px;
+}
+
+/* Anak grid WAJIB min-width:0. Tanpa ini, track tidak boleh menyusut di
+   bawah min-content anaknya — dan kartu kiri berisi .table (min-width:760px)
+   sehingga track dipaksa 760px → halaman overflow horizontal 372px di HP
+   (terukur: docScrollWidth 812 vs viewport 440). Dengan min-width:0,
+   track mengikuti viewport dan tabel scroll di dalam .table-wrap. */
+.split-layout>* {
+  min-width: 0;
+}
+
+/* pencegahan sama untuk layout booking (form + ringkasan): anak grid
+   tidak boleh memaksa track melebar dari konten intrinsiknya */
+.booking-layout>* {
+  min-width: 0;
+}
+
 .detail-image {
   background: #fff;
   border: 1px solid var(--line);
@@ -1047,11 +1091,13 @@ img {
 
 .page-list {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
+  max-width: 100%;
 }
 
 .page-btn {
@@ -1403,6 +1449,13 @@ img {
   font-family: "Plus Jakarta Sans";
   font-size: 20px;
   margin: 0;
+  /* judul panjang (mis. "Manajemen Paket Travel & Open Trip") dipotong
+     dengan elipsis, bukan mendorong topbar melebar → anti scroll
+     horizontal. min-width:0 wajib supaya flex item boleh menyusut. */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-user {
@@ -1436,8 +1489,11 @@ img {
    dirender server-side, lalu disegarkan tiap detik oleh public/js/clock.js. */
 .admin-top-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  justify-content: flex-end;
+  gap: 6px 18px;
+  min-width: 0;
 }
 
 .admin-clock {
@@ -1551,7 +1607,10 @@ img {
 
 .modal-card {
   width: min(520px, 100%);
+  /* 100dvh (viewport dinamis saat toolbar HP menyusut) + fallback vh
+     untuk browser lama → tombol aksi bawah modal tidak terpotong */
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -1642,6 +1701,7 @@ img {
 
   .hero-grid,
   .detail-grid,
+  .split-layout,
   .booking-layout,
   .profile-grid {
     grid-template-columns: 1fr;
@@ -1753,6 +1813,27 @@ img {
     display: flex;
     margin: 12px 0 0;
     gap: 8px;
+  }
+
+  /* ---- tombol Masuk di navbar (di LUAR burger) ----
+     .nav-tools berisi [Masuk] + ikon burger, didorong ke kanan oleh
+     margin-left:auto. "Masuk" hanya untuk guest; saat login elemennya
+     sudah [hidden], tinggal ikon burger yang tampil. */
+  .nav-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .nav-tools .mobile-toggle {
+    margin-left: 0;
+  }
+
+  /* "Masuk" tidak ikut di dalam menu burger lagi (sudah tampil di navbar),
+     jadi tinggal "Daftar" yang mengisi penuh baris aksi di menu */
+  .nav-actions .btn-outline {
+    display: none;
   }
 
   .nav-actions .btn {
@@ -2626,9 +2707,16 @@ textarea:focus {
 
 .summary-total {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding-top: 17px;
   font-size: 19px;
+}
+
+/* small "Estimasi…" / "Batas: …" turun ke baris sendiri di layar sempit
+   supaya tidak menempel di antara label dan nominal */
+.summary-total small {
+  flex-basis: 100%;
 }
 
 .history-list {
@@ -2951,8 +3039,19 @@ textarea:focus {
   }
 
   .detail-grid,
+  .split-layout,
   .booking-layout {
     grid-template-columns: 1fr;
+  }
+
+  /* filter katalog (search + select + tombol): di tablet portrait
+     3 kolom jadi terlalu sempit → jadi 2 kolom, tombol turun ke baris 2 */
+  .filter-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-bar .btn {
+    grid-column: 1 / -1;
   }
 
   .summary {
@@ -3227,7 +3326,7 @@ textarea:focus {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  max-width: 340px;
+  max-width: min(340px, calc(100vw - 32px));
   background: #fff;
   border: 1px solid #ececea;
   border-radius: 12px;
@@ -3756,12 +3855,13 @@ input.input-error {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
 
   /* topbar: nama user disembunyikan — avatar & tombol keluar tetap ada
      (avatar tetap membuka halaman profil, sama seperti nama).
-     520px, bukan 460px: di lebar 461-496px nama + jam bersama-sama membuat
-     isi topbar 497px sehingga terdorong keluar layar (terukur 497 > 461). */
+     600px, bukan 520px: sejak tombol bell notifikasi (+~56px) masuk
+     topbar, rentang 521-580px dengan nama panjang masih bisa mendorong
+     topbar keluar viewport. h1 sudah ellipsis, jadi judul tetap aman. */
   .admin-user>a:not(.admin-avatar) {
     display: none;
   }
@@ -3813,6 +3913,11 @@ input.input-error {
 }
 
 @media (max-width: 460px) {
+
+  /* fakta/about: 2 kolom di 360px bikin tiap kartu sempit banget → 1 kolom */
+  .facts {
+    grid-template-columns: 1fr;
+  }
 
   /* modal: padding dirapatkan supaya isi form lebih lega,
      tombol aksi boleh turun baris kalau labelnya panjang */

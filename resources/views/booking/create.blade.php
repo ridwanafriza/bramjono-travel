@@ -99,15 +99,15 @@
                             {{-- Metode pembayaran (Full / DP 50%) --}}
                             <label class="full">
                                 Metode Pembayaran <span style="color: #dc2626">*</span>
-                                <div style="display: flex; gap: 10px; margin-top: 6px">
-                                    <label style="flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+                                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px">
+                                    <label style="flex: 1 1 130px; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
                                         {{ old('payment_method', 'full') === 'full' ? 'border-color: var(--brand); background: var(--brand-soft)' : '' }}">
                                         <input type="radio" name="payment_method" value="full"
                                             @checked(old('payment_method', 'full') === 'full')
                                             style="width: auto">
                                         <span>Full (Lunas)</span>
                                     </label>
-                                    <label style="flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+                                    <label style="flex: 1 1 130px; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
                                         {{ old('payment_method') === 'dp' ? 'border-color: var(--brand); background: var(--brand-soft)' : '' }}">
                                         <input type="radio" name="payment_method" value="dp"
                                             @checked(old('payment_method') === 'dp')
@@ -157,7 +157,7 @@
                         </label>
                     </div>
 
-                    <div style="display: flex; gap: 10px; margin-top: 18px">
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
                         <button class="btn btn-primary" type="submit" data-loading-label="Memesan...">
                             Kirim Pemesanan <i data-lucide="arrow-right"></i>
                         </button>

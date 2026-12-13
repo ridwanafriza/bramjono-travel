@@ -12,7 +12,7 @@
                 • terdaftar {{ $user->created_at?->format('d M Y') ?? '-' }}
             </p>
         </div>
-        <div style="display: flex; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
             @if ($user->isManageable())
                 <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Edit</a>
             @endif
@@ -55,7 +55,7 @@
         @endif
     </div>
 
-    <div style="display: flex; gap: 10px; margin-top: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
         @if ($user->isManageable())
             <a class="btn btn-soft" href="{{ route('superadmin.users.edit', $user) }}">Ubah Data</a>
         @endif

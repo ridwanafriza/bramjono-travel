@@ -21,7 +21,7 @@
                 @include('admin.about._fields', ['editing' => $about])
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: 18px">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
                 <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
                 <a class="btn btn-outline" href="{{ route('admin.about.index') }}">Batal</a>
             </div>

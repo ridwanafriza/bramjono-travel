@@ -9,7 +9,7 @@
             <h2 style="font-size: 26px">{{ $package->nama_paket }}</h2>
             <p>{{ $package->kategori_label }} • {{ $package->is_active ? 'Aktif' : 'Nonaktif' }}</p>
         </div>
-        <div style="display: flex; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
             {{-- Edit lewat modal di halaman index --}}
             <a class="btn btn-soft" href="{{ route('admin.packages.index', ['modal' => 'edit', 'package' => $package->id]) }}">Edit</a>
             <a class="btn btn-outline" href="{{ route('admin.packages.index') }}">Kembali</a>

@@ -164,28 +164,30 @@
                         Belum ada paket yang memakai kendaraan ini.
                     </p>
                 @else
-                    <table class="table" style="margin-top: 8px">
-                        <thead>
-                            <tr>
-                                <th>Paket</th>
-                                <th>Kategori</th>
-                                <th>Harga / Orang</th>
-                                <th>Jadwal</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($vehicle->packages as $package)
+                    <div class="table-wrap" style="margin-top: 8px">
+                        <table class="table">
+                            <thead>
                                 <tr>
-                                    <td><strong>{{ $package->nama_paket }}</strong></td>
-                                    <td>{{ $package->kategori_label }}</td>
-                                    <td>{{ $package->harga_label }}</td>
-                                    <td>{{ $package->schedules_count }} jadwal</td>
-                                    <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
+                                    <th>Paket</th>
+                                    <th>Kategori</th>
+                                    <th>Harga / Orang</th>
+                                    <th>Jadwal</th>
+                                    <th>Status</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach ($vehicle->packages as $package)
+                                    <tr>
+                                        <td><strong>{{ $package->nama_paket }}</strong></td>
+                                        <td>{{ $package->kategori_label }}</td>
+                                        <td>{{ $package->harga_label }}</td>
+                                        <td>{{ $package->schedules_count }} jadwal</td>
+                                        <td><span class="status {{ $package->is_active ? 'success' : 'pending' }}">{{ $package->is_active_label }}</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
 

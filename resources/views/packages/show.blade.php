@@ -12,7 +12,7 @@
         </div>
       </section>
       <section class="section">
-        <div class="container" style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px">
+        <div class="container split-layout">
           <div>
             <div class="card">
               <div class="card-img">
@@ -24,7 +24,7 @@
               </div>
               <div class="card-body">
                 <h2>Deskripsi</h2>
-                <p style="white-space: pre-wrap">{{ $package->deskripsi ?: 'Deskripsi paket akan diinformasikan oleh tim kami.' }}</p>
+                <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ $package->deskripsi ?: 'Deskripsi paket akan diinformasikan oleh tim kami.' }}</p>
 
                 <h2 style="margin-top: 24px">Fasilitas & Informasi</h2>
                 <ul>

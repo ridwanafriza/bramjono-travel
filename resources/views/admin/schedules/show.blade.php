@@ -12,7 +12,7 @@
                 • <span class="status {{ $schedule->statusBadgeClass() }}">{{ $schedule->status_label }}</span>
             </p>
         </div>
-        <div style="display: flex; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
             {{-- Edit lewat modal di halaman data jadwal --}}
             <a class="btn btn-soft"
                 href="{{ route('admin.schedules.index', ['modal' => 'edit', 'schedule' => $schedule->id]) }}">Edit</a>
@@ -65,7 +65,7 @@
         </div>
     </div>
 
-    <div style="display: flex; gap: 10px; margin-top: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px">
         <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}">
             @csrf
             @method('DELETE')
