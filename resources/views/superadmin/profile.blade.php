@@ -101,6 +101,9 @@
             </form>
         </section>
 
-        @include('partials.two-factor-card')
+        {{-- Kartu 2FA dinonaktifkan (Des 2026) — 2FA over-engineered untuk sistem ini.
+             Untuk mengaktifkan lagi: uncomment baris @include di bawah + route
+             /two-factor di routes/web.php. --}}
+        {{-- @include('partials.two-factor-card') --}}
     </div>
 @endsection

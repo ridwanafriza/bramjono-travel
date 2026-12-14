@@ -11,6 +11,11 @@ use Tests\TestCase;
 /**
  * Verifikasi dua faktor (2FA) — pragmarx/google2fa-laravel (Des 2026).
  *
+ * ⚠ SELURUH SUITE INI NONAKTIF (Des 2026): fitur 2FA dinyatakan
+ * over-engineered dan route-nya dikomentari di routes/web.php.
+ * Untuk mengaktifkan lagi: uncomment route /two-factor + baris use di
+ * routes/web.php, lalu hapus method setUp() di bawah.
+ *
  * Yang dijaga:
  * - Opt-in: user tanpa google2fa_secret lewat tanpa gangguan.
  * - Aktif tapi belum OTP -> halaman tantangan (challenge), bukan data asli.
@@ -24,6 +29,23 @@ use Tests\TestCase;
 class TwoFactorTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * SEMUA TEST 2FA DINONAKTIFKAN (Des 2026).
+     *
+     * Route /two-factor sudah dikomentari di routes/web.php, jadi setiap test
+     * di kelas ini akan gagal dengan RouteNotFoundException. Method ini
+     * melewati seluruhnya supaya suite tetap hijau tanpa menghapus kodenya.
+     *
+     * Cara mengaktifkan kembali: uncomment route + baris use di routes/web.php,
+     * lalu hapus method ini.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->markTestSkipped('Fitur 2FA dinonaktifkan (Des 2026) — route /two-factor dikomentari di routes/web.php.');
+    }
 
     /**
      * Superadmin dengan 2FA sudah aktif (secret tersimpan di DB).

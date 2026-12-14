@@ -101,7 +101,7 @@ Status: MENUNGGU VERIFIKASI
 1. **Pelunasan DP paling lambat H-2** sebelum tanggal berangkat. Belum lunas di **H-1 → pesanan hangus otomatis** (kursi dilepas kembali, DP hangus).
 2. **Customer tidak dapat membatalkan pesanan sendiri** — pembatalan hanya dilakukan admin/superadmin dengan alasan.
 3. **Fitur Laporan dan Lupa/Reset Password saat ini dinonaktifkan** (lihat Bagian 9). Reset password dilakukan superadmin lewat menu Pengguna.
-4. **Verifikasi 2FA** berlaku untuk admin & superadmin bila sudah diaktifkan.
+4. **Verifikasi 2FA sudah dinonaktifkan** — login admin & superadmin cukup email + password (lihat Bagian 3.5).
 
 ---
 
@@ -143,22 +143,13 @@ Klik menu/ikon akun → **Keluar** (atau tombol **Keluar** di halaman Dashboard)
 
 > Password lama wajib diketahui. Jika lupa, hubungi superadmin untuk direset.
 
-## 3.5 Verifikasi Dua Faktor (2FA) — Admin & Superadmin
+## 3.5 Verifikasi Dua Faktor (2FA) — DINONAKTIFKAN
 
-2FA hanya tersedia untuk **Administrator** dan **Superadmin** (customer tidak memilikinya).
-
-**Mengaktifkan:**
-
-1. Buka menu **Profil Saya** → kartu **Dua Faktor**, atau buka halaman pengaturan 2FA.
-2. Buka aplikasi autentikator (Google Authenticator / Authy / dll.) di HP.
-3. Pindai **QR code** yang tampil, atau masukkan **kode manual** secara manual.
-4. Masukkan **kode 6 digit** hasil aplikasi autentikator untuk membuktikan pemindaian berhasil, lalu simpan.
-
-**Saat login:** setelah password benar, sistem meminta **kode verifikasi** 6 digit dari aplikasi autentikator. Masukkan lalu klik **Verifikasi**.
-
-**Menonaktifkan:** buka halaman yang sama, klik tombol matikan dan masukkan password akun.
-
-> **Lupa / kehilangan autentikator?** Logout dulu, lalu hubungi superadmin untuk menyetel ulang 2FA akun Anda.
+> **Status: fitur dinonaktifkan** (keputusan tim, Desember 2026) karena dinilai **over-engineered** untuk kebutuhan sistem ini.
+>
+> **Yang berlaku sekarang:** login admin & superadmin **hanya membutuhkan email + password** — tidak ada kode OTP, tidak ada aplikasi autentikator, dan tidak ada menu pengaktifan.
+>
+> Tidak ada tindakan apa pun yang perlu dilakukan oleh pengguna. Bila di masa depan fitur ini diaktifkan kembali, panduannya akan ditambahkan ke dokumen ini.
 
 ---
 
@@ -319,7 +310,7 @@ Buka **Profil** untuk:
 | Sistem | Pengguna *(hanya Superadmin)* |
 | Akses | Profil Saya, Lihat Website |
 
-> Setelah login, bila 2FA aktif, Anda akan diminta **kode verifikasi** terlebih dahulu.
+> Login panel hanya meminta **email + password** — verifikasi 2FA dinonaktifkan (Bagian 3.5).
 
 ## 5.1 Dashboard
 
@@ -451,7 +442,7 @@ Menu **About** dan **Galeri** hanya tampil — dan hanya bisa diakses — oleh *
 
 - Ubah **nama**, **email**, **no. WhatsApp**.
 - Ganti **password** (butuh password lama).
-- Kartu **Dua Faktor** untuk mengaktifkan/menonaktifkan 2FA (Bagian 3.5).
+- **2FA tidak tampil** — kartu "Verifikasi Dua Faktor" dinonaktifkan (Bagian 3.5).
 - **Lihat Website** untuk kembali ke halaman publik.
 
 ---
@@ -504,7 +495,7 @@ Akses dari menu **About** dan **Galeri** pada sidebar (prefix tetap `/admin/abou
 
 ## 6.4 Profil & Keamanan Superadmin
 
-Sama dengan profil admin: ubah data diri, ganti password, dan atur **2FA**. Mengaktifkan 2FA sangat disarankan untuk akun superadmin.
+Sama dengan profil admin: ubah data diri dan ganti password. (Fitur 2FA dinonaktifkan — Bagian 3.5.)
 
 ---
 
@@ -574,7 +565,7 @@ Fitur berikut **sengaja dimatikan** dan **tidak boleh ditulis/dijelaskan sebagai
 | **Laporan** (cetak PDF/Excel) | Belum dipakai client | Data tetap bisa dilihat & difilter di menu Pemesanan |
 | **Lupa / Reset Password** (link lewat email) | Konfigurasi email belum memakai server SMTP sungguhan — tautan reset berisiko bocor ke log | **Superadmin mereset password** lewat menu Pengguna |
 | **Pembatalan pesanan oleh customer** | Dihapus agar pembatalan terkontrol | Customer hubungi admin via tombol **WhatsApp Admin** |
-| **QR Code 2FA versi cetak** | — | Aktivasi via aplikasi autentikator (pindai QR di layar) |
+| **Verifikasi Dua Faktor (2FA)** | Over-engineered untuk skala sistem ini (keputusan tim) | Login cukup email + password |
 
 ---
 
@@ -589,8 +580,8 @@ A: Pastikan pemesanan berstatus *Menunggu Verifikasi*, **sudah ada pembayaran**,
 **Q: Saya lupa password.**
 A: Hubungi **superadmin** untuk reset lewat menu Pengguna (fitur lupa password dinonaktifkan).
 
-**Q: Saya kehilangan aplikasi autentikator (2FA).**
-A: **Logout**, lalu minta superadmin menyetel ulang 2FA akun Anda. Anda tetap bisa logout karena halaman keluar tidak meminta kode 2FA.
+**Q: Kenapa login admin tidak meminta kode OTP / 2FA?**
+A: Fitur verifikasi dua faktor (2FA) **dinonaktifkan** sejak Desember 2026. Cukup gunakan email + password.
 
 **Q: Pesanan DP saya tiba-tiba hangus.**
 A: Batas pelunasan adalah **H-2**; pada **H-1** sistem otomatis membatalkan dan melepas kursi. Lihat Bagian 4.6.
@@ -651,7 +642,6 @@ A: Seluruh halaman sudah responsif; tabel dapat digeser ke samping. Gunakan laya
 | About *(superadmin)* | `/admin/about` |
 | Galeri *(superadmin)* | `/admin/gallery` |
 | Profil | `/admin/profile` |
-| Pengaturan 2FA | `/two-factor` |
 
 ## 11.4 Panel Superadmin (`/superadmin`)
 
@@ -667,7 +657,7 @@ A: Seluruh halaman sudah responsif; tabel dapat digeser ke samping. Gunakan laya
 
 1. **Jangan pernah** menjalankan perintah penghapusan/migrasi database tanpa instruksi teknis — struktur database sistem ini dikelola terpisah.
 2. Selalu gunakan **dialog konfirmasi** (batal jika ragu) pada aksi verifikasi, penolakan, pembatalan, dan penghapusan.
-3. Perbarui **password** secara berkala dan **aktifkan 2FA** untuk akun admin/superadmin.
+3. Perbarui **password** secara berkala untuk akun admin/superadmin — karena 2FA dinonaktifkan, password adalah satu-satunya gerbang masuk. Jangan dibagikan.
 4. Dokumen ini mengikuti perilaku sistem per **Desember 2026**. Bila terdapat perubahan fitur, perbarui bagian terkait.
 
 **— Akhir Dokumen —**

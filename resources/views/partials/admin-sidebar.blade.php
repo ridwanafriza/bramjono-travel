@@ -85,7 +85,9 @@
     @endif
 
     <div class="side-label">Akses</div>
-    <a class="side-link {{ request()->routeIs('superadmin.profile.*', 'admin.profile.*', 'two-factor.*') ? 'active' : '' }}"
+    {{-- 'two-factor.*' dicabut saat fitur 2FA dinonaktifkan (Des 2026) —
+         kembalikan route name-nya di sini bila 2FA diaktifkan lagi. --}}
+    <a class="side-link {{ request()->routeIs('superadmin.profile.*', 'admin.profile.*') ? 'active' : '' }}"
         href="{{ route($profileRoute) }}">
         <i data-lucide="user-cog"></i><span>Profil Saya</span>
     </a>
